@@ -1,0 +1,36 @@
+Inventario de afirmaciones auditables · slep_2027_filtro · FASE R (escrito antes de auditar)
+
+FASE 0
+R-01 H1: origin slep_simce_adecuado; HEAD y origin/main d61d3af; rama main; stash 0; indice 0
+R-02 Arbol: las 7 lineas ?? del expediente
+R-03 H3: md5 de 50_0_entorno_esperado.txt y de las cuatro sondas iguales a los de 10 del encargo
+R-04 H2: md5 del xlsx nuevo 52602cd9bc9b5acddeffe8c02589e6f7; ignorado por .gitignore; listado versionado
+R-05 Sonda de entorno: rc 0, comparadas 8, difieren 0
+R-06 Linea base: BUILD f0 rc 0; TAGREG 9/9; MD5S pre = MD5S f0; SLEPS f0 2337/36 con m0 f493dcddacf2b3f04caced138d82eaf6; ALT f0 (6 lineas); MOTOR f0 TRUE TRUE; VMOTOR 12/12; VTRAY 35/35
+R-07 encargo_md5 00d13419b061220381ded9958fbf2797
+R-08 Commit docs(encargo) e2f4459 con las 7 rutas del expediente, sobre d61d3af
+
+T1
+R-09 T1 filtra el catalogo de la vista y de la bateria por OLAS_FUTURAS / OLAS_POR_TRASPASAR_IND (D37-3)
+R-10 BUILD T1 rc 0; VTRAY T1 35/35; MD5S T1, SLEPS T1 y MOTOR T1 iguales a FASE 0
+R-11 Commit 5ed5957 con las 2 rutas de T1
+
+T2
+R-12 RUT del xlsx nuevo: 1 hoja, 8720 celdas, 0 calces, 0 columnas_id; control con plantar calces=1
+R-13 git grep del listado en codigo: 0 archivos; ANIO_EN_CURSO <- 2026L una vez
+R-14 BUILD T2 rc 0 sin aviso de ANIO_EN_CURSO; TAGREG 9/9; VMOTOR 12/12; VTRAY 35/35; MD5S igual a f0
+R-15 SLEPS T2: filas 3057, slep 45, previos_md5 = m0, nuevos 9 / 48 comunas / 720 rbd, codigos 201,502,504,602,703,806,1001,1308,1316, anios hasta 2027
+R-16 ALT T2: las 6 lineas de ALT f0 mas 2027 9 48 720
+R-17 MOTOR T2: resto_igual TRUE, sleps_previos_igual TRUE, previos 2337, nuevos_slep 9, nuevos_rbd 720
+R-18 Rutas de datos versionadas: 29 antes y despues (retiro y alta)
+R-19 Commit 237785a con las 7 rutas de T2 (A xlsx nuevo, D listado, 5 M)
+R-20 Textos de documentacion de T2 (cuatro cambios de 50_datos_versionados_autorizados.md, seccion del manifiesto, L21 de gobernanza, seis de documentar.R) aplicados como dice el encargo
+
+Global
+R-21 Alcance global: arbol limpio salvo log y anexos; md5 del encargo igual a encargo_md5
+R-22 Invariante 1 (cifras publicadas): MD5S, previos_md5, MOTOR, VTRAY
+R-23 Invariante 2 (sin atribucion)
+R-24 Invariante 3 (solo las 9 rutas de T1 y T2 fuera del expediente)
+R-25 Invariante 4 (docs/ intacto)
+R-26 Contrato de arranque: lecturas previas declaradas
+R-27 Errores propios de forma registrados (EP-01 a EP-04)
