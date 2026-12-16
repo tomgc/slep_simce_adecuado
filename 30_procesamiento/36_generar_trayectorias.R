@@ -19,8 +19,9 @@
 #
 # Flujo:
 #   1. Lee simce_rbd, sleps_chile, comunas_chile y establecimientos_chile
-#      (40_salidas/intermedios/) y el catálogo de olas dim_slep_comunas.csv
-#      (20_insumos/auxiliares/).
+#      (40_salidas/intermedios/) y el catálogo de olas, que sale del directorio
+#      de Servicios Locales por comuna 20261126_directorio_slep_total_comuna.xlsx
+#      (20_insumos/auxiliares/, D37-5).
 #   2. Construye DATA con 36_funciones_trayectorias.R, con las cohortes por
 #      traspasar (D35-2, sesión 35).
 #   3. Inserta el rango de años (D35-19), el año inicial de la pista y los años
@@ -95,9 +96,8 @@ botones_cohortes <- function(DATA) {
 
 message("[36] Vista de trayectorias: leyendo insumos...")
 insumos_tray <- leer_insumos_trayectorias()
-message(sprintf("    simce_rbd.parquet: %d filas; sleps_chile.parquet: %d filas; %s: %d filas",
-                nrow(insumos_tray$simce), nrow(insumos_tray$sleps), ARCHIVO_OLAS,
-                nrow(insumos_tray$olas)))
+message(sprintf("    simce_rbd.parquet: %d filas; sleps_chile.parquet: %d filas; catálogo de olas: %d comunas, sin las postergadas",
+                nrow(insumos_tray$simce), nrow(insumos_tray$sleps), nrow(insumos_tray$olas)))
 
 DATA_TRAY  <- construir_datos_trayectorias(insumos_tray)
 json_tray  <- datos_a_json(DATA_TRAY)

@@ -448,9 +448,9 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
    </div>
    <div class="bloque">
    <h4>Cohortes por traspasar</h4>
-   <p>Las cohortes __NOTA_OLA_PRIMERA__ a __NOTA_OLA_ULTIMA__ reúnen __NOTA_N_FUTURAS__ unidades: cada Servicio Local con las comunas que se le traspasan ese año según el catálogo público de comunas por Servicio Local y año de traspaso. Suman __NOTA_N_EST_FUTURAS__ establecimientos, los que el directorio oficial registra como municipales en esas comunas, y la lista se actualiza cuando se actualiza el directorio. Sus cifras siguen las mismas reglas que las demás cohortes y, como todavía no se traspasan, todo su itinerario es previo al traspaso. Un Servicio Local de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__ que recibe comunas en una ola posterior aparece también en esa ola, con la mención «comunas que se traspasan en» y el año. Fuera de este apartado y del marco de los ejes, las cifras de estas notas que hablan de Servicios Locales se refieren a los __NOTA_N_VIGENTES__ de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__.</p>
+   <p>Las cohortes __NOTA_OLA_PRIMERA__ a __NOTA_OLA_ULTIMA__ reúnen __NOTA_N_FUTURAS__ unidades: cada Servicio Local con las comunas que se le traspasan ese año según el directorio público de Servicios Locales por comuna, que registra las postergaciones. Suman __NOTA_N_EST_FUTURAS__ establecimientos, los que el directorio oficial registra como municipales en esas comunas, y la lista se actualiza cuando se actualiza el directorio. Sus cifras siguen las mismas reglas que las demás cohortes y, como todavía no se traspasan, todo su itinerario es previo al traspaso. Un Servicio Local de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__ que recibe comunas en una ola posterior aparece también en esa ola, con la mención «comunas que se traspasan en» y el año. Fuera de este apartado y del marco de los ejes, las cifras de estas notas que hablan de Servicios Locales se refieren a los __NOTA_N_VIGENTES__ de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__.</p>
    </div>
-   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en los nueve años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
+   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en los nueve años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra__NOTA_REF_SIN_OLA__. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
    <p>El interruptor «Sostenedores municipales» dibuja una nube con un punto por comuna (__NOTA_N_COMUNAS__ en total), cada una con sus escuelas municipales agregadas y sin estela. Sirve para ver dónde cae un Servicio Local dentro de la distribución completa de la educación municipal, y no solo respecto de su promedio. Con la nube encendida, los ejes del promedio municipal parten el plano en cuadrantes, y cada punto entrega su comuna y sus cifras al pasar el cursor. Ojo con los extremos: las posiciones más llamativas suelen ser comunas muy chicas (Palena aparece con 72,7% en Adecuado sobre 11 estudiantes evaluados), y por eso su punto es también el más pequeño.</p>
    <div class="bloque">
    <h4>Cómo leer el plano</h4>
@@ -472,7 +472,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
    </div>
    <div class="bloque">
    <h4>Cómo se calculan las cifras</h4>
-   <p>Fuente: resultados Simce por establecimiento de la Agencia de Calidad de la Educación, __ANIO_MIN__ a __ANIO_MAX__, cruzados con el catálogo de Servicios Locales de Educación Pública y, para las cohortes por traspasar, con el catálogo de comunas por año de traspaso y el directorio oficial de establecimientos.</p>
+   <p>Fuente: resultados Simce por establecimiento de la Agencia de Calidad de la Educación, __ANIO_MIN__ a __ANIO_MAX__, cruzados con el catálogo de Servicios Locales de Educación Pública y, para las cohortes por traspasar, con el directorio de Servicios Locales por comuna y el directorio oficial de establecimientos.</p>
    </div>
    <p>Se acumulan los numeradores crudos (estudiantes evaluados por el porcentaje de cada nivel) y se redondea una sola vez al final. Cada establecimiento pesa según su número de estudiantes evaluados, así que la cifra del Servicio Local es la de sus estudiantes y no el promedio de sus escuelas.</p>
    <div class="bloque">
@@ -940,23 +940,36 @@ function chrome(){
 }
 /* Rótulo del referente (D35-1, con el conteo de D35-4): el tamaño del grupo
    (META.REF.cat), municipales en el primer año de la serie, que es su año ancla
-   (filas_referente() en 36_funciones_trayectorias.R); cuántos siguen en el
-   directorio y se traspasan (META.REF.vig), con el rango de las olas que
-   traspasan alguno; y, aparte, cuántos tienen resultado en el año, la prueba, el
-   grupo y la cobertura en pantalla (su `e`). Si la serie llega a una ola
-   (META.REF.marcas no vacío), dice además cuántos de los `vig` siguen
-   municipales en el año en pantalla: el grupo pierde cada ola en su marca, y los
-   cerrados antes de su traspaso no se cuentan desde el inicio. */
+   (filas_referente() en 36_funciones_trayectorias.R); cuántos se traspasan (la
+   suma de META.REF.olas), con el rango de las olas que traspasan alguno; cuántos
+   están en comunas que postergaron su traspaso sin fecha (META.REF.vig menos esa
+   suma, D37-5), si hay alguno; y, aparte, cuántos tienen resultado en el año, la
+   prueba, el grupo y la cobertura en pantalla (su `e`). Si la serie llega a una
+   ola (META.REF.marcas no vacío), dice además cuántos de los `vig` (los
+   presentes en el directorio, postergados incluidos) siguen municipales en el
+   año en pantalla: el grupo pierde cada ola en su marca, y los cerrados antes de
+   su traspaso no se cuentan desde el inicio. */
 function rotuloReferente(){
   var idR=Object.keys(META).filter(esRef)[0];
   if(!idR)return '';
   var R=META[idR],yr=anioAct(),d=(S_(clave())[idR]||{})[yr],marcas=R.marcas||[],porOla=R.olas||{};
-  var hayVig=typeof R.vig==='number';
+  var hayVig=typeof R.vig==='number',tras=sumaOlas(porOla),sinOla=hayVig?R.vig-tras:0;
   var salen=marcas.reduce(function(a,m){return a+(m.anio<=yr?(porOla[m.ola]||0):0);},0);
   return '<span class="it"><span class="d rf"></span>Referente: '+fmt(R.cat)+' municipales en '+ANIOS[0]+
-    (hayVig?' · '+fmt(R.vig)+' '+rangoOlas(porOla):'')+
+    (hayVig?' · '+fmt(tras)+' '+rangoOlas(porOla):'')+
+    (sinOla>0?' · '+textoSinOla(sinOla):'')+
     ' · con resultado en '+yr+': '+fmt(d?d.e:0)+
     (marcas.length&&hayVig?' · '+fmt(R.vig-salen)+' de '+fmt(R.vig)+' aún municipales':'')+'</span>';
+}
+/* Cuántos establecimientos del referente traspasan las olas (META.REF.olas, D35-4):
+   la suma de sus conteos. */
+function sumaOlas(porOla){
+  return Object.keys(porOla||{}).reduce(function(a,o){return a+(+porOla[o]||0);},0);
+}
+/* Los establecimientos del referente en comunas que postergaron su traspaso sin
+   fecha (D37-5), en palabras. Lo usan el rótulo y el tooltip del referente. */
+function textoSinOla(n){
+  return fmt(n)+(n===1?' en una comuna':' en comunas')+' con traspaso postergado';
 }
 /* Rango de las olas que traspasan algún establecimiento del referente
    (META.REF.olas con conteo mayor que 0, D35-4), en palabras. Lo usan el rótulo
@@ -969,19 +982,24 @@ function rangoOlas(porOla){
 }
 /* Descripción del referente en su tooltip (Q-26, encargo pendientes s35c): el
    tamaño del grupo (META.REF.cat), municipales en el primer año de la serie, que
-   es su año ancla; cuántos están en el directorio y se traspasan (META.REF.vig),
-   con el rango de olas del rótulo; y cuántos cerraron antes de su traspaso
-   (cat - vig: ya no están en el directorio, D35-4). Todas las cifras salen de
-   DATA; sin `vig`, solo el tamaño y el año. Antes decía «Municipales en 2014 que
-   no están en los … Servicios Locales del catálogo: los traspasan las olas
-   siguientes», con el año escrito aquí y sin los cerrados. */
+   es su año ancla; cuántos se traspasan (la suma de META.REF.olas), con el rango
+   de olas del rótulo; cuántos están en comunas que postergaron su traspaso sin
+   fecha (vig menos esa suma, D37-5), si hay alguno; y cuántos cerraron antes de
+   su traspaso (cat - vig: ya no están en el directorio, D35-4). Todas las cifras
+   salen de DATA; sin `vig`, solo el tamaño y el año. Antes decía «Municipales en
+   2014 que no están en los … Servicios Locales del catálogo: los traspasan las
+   olas siguientes», con el año escrito aquí y sin los cerrados. */
 function descripcionReferente(){
   var idR=Object.keys(META).filter(esRef)[0];
   if(!idR)return '';
   var R=META[idR],hayVig=typeof R.vig==='number',cerr=hayVig?R.cat-R.vig:0;
+  var tras=sumaOlas(R.olas),sinOla=hayVig?R.vig-tras:0;
+  var partes=hayVig?[fmt(tras)+' '+rangoOlas(R.olas)]:[];
+  if(sinOla>0)partes.push(textoSinOla(sinOla));
+  if(cerr>0)partes.push(fmt(cerr)+(cerr===1?' cerró':' cerraron')+' antes de su traspaso');
+  var lista=partes.length>1?partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1]:partes.join('');
   return fmt(R.cat)+' municipales en '+ANIOS[0]+' que no figuran en el catálogo de Servicios Locales'+
-    (hayVig?': '+fmt(R.vig)+' '+rangoOlas(R.olas)+
-      (cerr>0?' y '+fmt(cerr)+(cerr===1?' cerró':' cerraron')+' antes de su traspaso':''):'')+
+    (lista?': '+lista:'')+
     '. Conjunto fijo; la marca no usa la escala de tamaño';
 }
 

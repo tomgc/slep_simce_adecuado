@@ -20,13 +20,14 @@
 #   - comunas_chile.parquet  nombres de comuna
 #   - establecimientos_chile.parquet  directorio (RBD, comuna, dependencia)
 # y (20_insumos/auxiliares/):
-#   - dim_slep_comunas.csv   catálogo de olas: comuna × Servicio Local × año de
-#                            traspaso, copia de slep_central_datos
-#                            (manifiesto_insumos.md, sesión 35)
+#   - 20261126_directorio_slep_total_comuna.xlsx  directorio de Servicios
+#                            Locales por comuna; de él sale el catálogo de olas
+#                            (comuna × Servicio Local × año de traspaso, con el
+#                            año de agno_mes_traspaso_educ: D37-1, D37-5)
 #
 # Expone:
-#   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas,
-#     con la lectura validada.
+#   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas
+#     (leer_olas_directorio()), con la lectura validada.
 #   - base_valida(simce): filas con los tres niveles publicados y coherentes.
 #   - unidades_futuras(insumos, tras_vigentes): las unidades de las olas
 #     OLAS_FUTURAS (D35-2), validadas contra el catálogo de olas.
@@ -74,7 +75,9 @@
 #     agrega cuántos de sus establecimientos están presentes en el directorio
 #     (`vig`), cuántos traspasa cada ola de OLAS_FUTURAS (por la comuna que el
 #     directorio les registra) y los años de marca de ola, que la vista dibuja en
-#     la pista. No cambia ninguna fila de `datos`.
+#     la pista. Los presentes en comunas postergadas sin fecha cuentan en `vig`
+#     pero en ninguna ola (D37-5): la vista los nombra aparte. No cambia ninguna
+#     fila de `datos`.
 # ----------------------------------------------------------------------------
 
 
@@ -124,7 +127,10 @@ ORDEN_SLEP <- c(
 # Olas de traspaso que entran a la vista como cohortes por traspasar (D35-2).
 # Se declaran aquí para que una ola nueva del catálogo no entre sin decisión:
 # si el catálogo trae un año que no es cohorte vigente ni está en esta lista,
-# unidades_futuras() se detiene.
+# unidades_futuras() se detiene. Un año posterior a la última ola es una
+# postergación sin fecha (D37-5): leer_olas_directorio() deja esas comunas fuera
+# del catálogo de olas e informa cuántas son, y sus establecimientos siguen en
+# el referente.
 OLAS_FUTURAS <- c(2027L, 2028L, 2029L)
 
 # Regiones de norte a sur, con la Metropolitana al final: ordenan las unidades
@@ -133,14 +139,18 @@ ORDEN_REGIONES <- c(15, 1, 2, 3, 4, 5, 6, 7, 16, 8, 9, 14, 10, 11, 12, 13)
 
 # Identificador de una unidad futura: <cod_slep><SEP_ID_FUTURO><año>. Nunca
 # coincide con el código de una unidad vigente, aunque el Servicio Local ya
-# tenga una cohorte (Petorca y Valle Diguillín reciben comunas en 2027).
+# tenga una cohorte (con el catálogo de la sesión 35, Petorca y Valle Diguillín
+# recibían comunas en 2027; con el directorio de 2026-11-26 no hay casos).
 SEP_ID_FUTURO <- "_"
 
 # Nombre de una unidad futura cuyo código ya existe en ORDEN_SLEP.
 SUFIJO_FUTURA <- " (comunas que se traspasan en %d)"
 
-# Catálogo de olas en 20_insumos/auxiliares/ y columnas que usa el paso.
-ARCHIVO_OLAS  <- "dim_slep_comunas.csv"
+# Directorio de Servicios Locales por comuna en 20_insumos/auxiliares/ (D37-5):
+# de él sale el catálogo de olas, con el mismo año de traspaso que usa el motor
+# (D37-1). Columnas del catálogo de olas que usa el paso.
+ARCHIVO_OLAS  <- "20261126_directorio_slep_total_comuna.xlsx"
+HOJA_OLAS     <- "Sheet 1"
 COLUMNAS_OLAS <- c("cod_comuna", "cod_slep", "slep_formato", "num_region",
                    "anio_traspaso")
 
@@ -160,33 +170,47 @@ leer_intermedio <- function(archivo, columnas) {
   df
 }
 
-# Hermana de leer_intermedio() para un CSV de 20_insumos/auxiliares/ separado
-# por `;`: lee todas las columnas como texto (sin convertir vacíos en NA) y
-# comprueba que no hubo problemas de lectura, que trae una fila por línea del
-# archivo (menos el encabezado) y las columnas que el paso usa.
-leer_auxiliar_csv <- function(archivo, columnas) {
-  ruta <- here::here("20_insumos", "auxiliares", archivo)
+# Catálogo de olas desde el directorio de Servicios Locales por comuna (D37-5):
+# lee la hoja HOJA_OLAS de ARCHIVO_OLAS como texto y devuelve una fila por
+# comuna con COLUMNAS_OLAS; anio_traspaso es el año de agno_mes_traspaso_educ
+# (D37-1). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
+# la última ola de OLAS_FUTURAS) e informa cuántas comunas leyó y cuántas dejó
+# fuera. Se detiene si falta una columna, si una comuna viene vacía o repetida,
+# o si un año no es numérico.
+leer_olas_directorio <- function() {
+  ruta <- here::here("20_insumos", "auxiliares", ARCHIVO_OLAS)
   if (!file.exists(ruta)) stop("No existe ", ruta, ". Ver manifiesto_insumos.md.")
-  df <- readr::read_delim(
-    ruta, delim = ";",
-    col_types = readr::cols(.default = readr::col_character()),
-    na = character(), trim_ws = FALSE,
-    locale = readr::locale(encoding = "UTF-8"),
-    show_col_types = FALSE, progress = FALSE
-  )
-  if (nrow(readr::problems(df)) > 0) {
-    stop(archivo, ": ", nrow(readr::problems(df)), " problemas de lectura")
-  }
-  lineas <- length(readLines(ruta, encoding = "UTF-8", warn = FALSE))
-  if (nrow(df) != lineas - 1L) {
-    stop(archivo, ": se leyeron ", nrow(df), " filas para ", lineas - 1L,
-         " líneas de datos")
-  }
-  faltan <- setdiff(columnas, names(df))
+  d <- readxl::read_excel(ruta, sheet = HOJA_OLAS, col_types = "text")
+  requeridas <- c("cod_com_rbd", "cod_slep", "nombre_slep_formato", "num_region",
+                  "agno_mes_traspaso_educ")
+  faltan <- setdiff(requeridas, names(d))
   if (length(faltan) > 0) {
-    stop(archivo, " no trae las columnas: ", paste(faltan, collapse = ", "))
+    stop(ARCHIVO_OLAS, " no trae las columnas: ", paste(faltan, collapse = ", "))
   }
-  df
+  olas <- d |>
+    dplyr::transmute(
+      cod_comuna    = .data$cod_com_rbd,
+      cod_slep      = .data$cod_slep,
+      slep_formato  = .data$nombre_slep_formato,
+      num_region    = .data$num_region,
+      anio_traspaso = sub("-.*$", "", .data$agno_mes_traspaso_educ)
+    )
+  if (anyNA(olas$cod_comuna) || any(olas$cod_comuna == "")) {
+    stop(ARCHIVO_OLAS, ": comunas sin código")
+  }
+  if (anyDuplicated(olas$cod_comuna) > 0) {
+    stop(ARCHIVO_OLAS, ": comunas repetidas: ",
+         paste(unique(olas$cod_comuna[duplicated(olas$cod_comuna)]), collapse = ", "))
+  }
+  anio <- suppressWarnings(as.integer(olas$anio_traspaso))
+  if (anyNA(anio)) stop(ARCHIVO_OLAS, ": agno_mes_traspaso_educ sin año numérico")
+  sin_fecha <- anio > max(OLAS_FUTURAS)
+  message(sprintf(
+    "    %s: %d comunas; %d postergadas sin fecha (traspaso posterior a %d: %s), sin ola (D37-5).",
+    ARCHIVO_OLAS, nrow(olas), sum(sin_fecha), max(OLAS_FUTURAS),
+    if (any(sin_fecha)) paste(sort(unique(anio[sin_fecha])), collapse = ", ") else "ninguna"
+  ))
+  olas[!sin_fecha, COLUMNAS_OLAS]
 }
 
 leer_insumos_trayectorias <- function() {
@@ -212,7 +236,7 @@ leer_insumos_trayectorias <- function() {
       "establecimientos_chile.parquet",
       c("rbd", "nom_rbd", "cod_com_rbd", "nom_com_rbd", "cod_depe2")
     ),
-    olas = leer_auxiliar_csv(ARCHIVO_OLAS, COLUMNAS_OLAS)
+    olas = leer_olas_directorio()
   )
 }
 
@@ -544,10 +568,12 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
   meta_ref <- list(nom = NOM_REFERENTE, tras = 0L, post = -1L,
                    cat = dplyr::n_distinct(municipal$rbd))
   # Directorio, olas y marcas de ola del referente (D35-1 y D35-4): `vig` son
-  # los presentes en el directorio, que el rótulo dice que se traspasan y de los
-  # que descuenta cada ola ya alcanzada; `olas` da el rango de años del rótulo y
-  # cuántos salen en cada marca; `marcas`, los años de la pista donde el grupo
-  # pierde una ola.
+  # los presentes en el directorio, de los que el rótulo descuenta cada ola ya
+  # alcanzada; `olas` da cuántos se traspasan, el rango de años del rótulo y
+  # cuántos salen en cada marca; los presentes que no están en ninguna ola son
+  # los de comunas postergadas sin fecha (`vig` menos la suma de `olas`, D37-5),
+  # que siguen municipales; `marcas`, los años de la pista donde el grupo pierde
+  # una ola.
   if (incluir_futuras) {
     presentes <- referente_en_directorio(municipal, insumos$establecimientos)
     olas_ref  <- olas_referente(presentes, insumos$olas)
@@ -666,7 +692,9 @@ cambios_anuales <- function(df, claves) {
 # y OLA_* describen solo las cohortes por traspasar. N_CERRADOS (D35-1) cuenta
 # los establecimientos del referente que no están en el directorio oficial, y
 # N_REF_DIRECTORIO (D35-4), los que sí están (meta$REF$vig): los dos suman el
-# referente.
+# referente. REF_SIN_OLA (D37-5) es la cláusula de la nota que nombra a los
+# presentes en comunas postergadas sin fecha (meta$REF$vig menos la suma de
+# meta$REF$olas), o el texto vacío si no hay ninguno.
 #
 # Devuelve una lista con nombre: cada elemento es el texto que reemplaza al
 # marcador __NOTA_<nombre>__.
@@ -731,6 +759,15 @@ cifras_notas <- function(insumos, DATA) {
     stop("cifras_notas(): los presentes en el directorio (meta$REF$vig) y los cerrados (",
          n_cerrados, ") no suman el referente (", length(rbd_ref), ")")
   }
+  # Presentes sin ola (D37-5): en comunas postergadas sin fecha.
+  n_sin_ola <- n_ref_dir - sum(unlist(DATA$meta[[ID_REFERENTE]]$olas))
+  if (n_sin_ola < 0L) {
+    stop("cifras_notas(): las olas del referente suman más que sus presentes (meta$REF$vig)")
+  }
+  clausula_sin_ola <- if (n_sin_ola == 0L) "" else if (n_sin_ola == 1L)
+    ", salvo 1 en una comuna que postergó su traspaso sin fecha, que el rótulo cuenta aparte" else
+    sprintf(", salvo %s en comunas que postergaron su traspaso sin fecha, que el rótulo cuenta aparte",
+            fmt_entero(n_sin_ola))
 
   # -- Movimiento anual: Servicios Locales, referente y país --
   series <- DATA$datos |>
@@ -759,6 +796,7 @@ cifras_notas <- function(insumos, DATA) {
     ANIO_ANCLA       = as.character(anio_ancla),
     N_CERRADOS       = fmt_entero(n_cerrados),
     N_REF_DIRECTORIO = fmt_entero(n_ref_dir),
+    REF_SIN_OLA      = clausula_sin_ola,
     N_COMUNAS        = fmt_entero(length(DATA$comunas)),
     MOV_MEDIANA      = fmt_decimal(stats::median(abs(mov_slep$d_ade)), 1),
     MOV_REF_MAX      = fmt_decimal(max(abs(mov_ref$d_ade)), 1),
