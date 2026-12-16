@@ -1,0 +1,120 @@
+diff --git a/30_procesamiento/30_construir_auxiliares.R b/30_procesamiento/30_construir_auxiliares.R
+index 3b5182b..8a21381 100644
+--- a/30_procesamiento/30_construir_auxiliares.R
++++ b/30_procesamiento/30_construir_auxiliares.R
+@@ -318,11 +318,11 @@ message(sprintf(
+ #
+ # (b) SLEP con traspaso prospectivo
+ #     (ANIO_DATOS_VIGENTE < anio_traspaso <= ANIO_EN_CURSO + 1, D37-2):
+-#     administran sus establecimientos desde este año, pero en el directorio
+-#     (corte 30-abr del año vigente) aún aparecen como municipales
++#     ya administran sus establecimientos o están por recibirlos, y en el
++#     directorio (corte 30-abr del año vigente) aún aparecen como municipales
+ #     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen esos RBDs para que
+-#     el SLEP pueda hacer diagnóstico sobre los establecimientos que ya
+-#     administra. El motor los marca: sus resultados corresponden íntegramente
++#     el SLEP pueda hacer diagnóstico sobre los establecimientos que
++#     administra o administrará. El motor los marca: sus resultados corresponden íntegramente
+ #     a la administración municipal previa al traspaso.
+ #
+ # SLEP con anio_traspaso > ANIO_EN_CURSO + 1 NO se incluyen: su traspaso
+diff --git a/50_documentacion/activa/backlog_acumulativo.md b/50_documentacion/activa/backlog_acumulativo.md
+index a9f9926..ddffa01 100644
+--- a/50_documentacion/activa/backlog_acumulativo.md
++++ b/50_documentacion/activa/backlog_acumulativo.md
+@@ -97,7 +97,7 @@ detalle.
+ | 33 | v33 | 5 | no registrado | Vista de trayectorias con la regla de filas del motor, su identidad visual compartida y sin los defectos de forma heredados del mockup |
+ | 34 | v34 | 6 | no registrado | Vista de trayectorias publicada y enlazada desde el motor, con guarda de locale, encabezado común y contraste de las cifras rescatadas |
+ | 35 | v35 | 37 | no registrado | Referente y cohortes futuras decididos y todos los pendientes de v34 cerrados en encargos autónomos |
+-| 36 | v36 | 13 | no registrado | inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
++| 36 | v36 | 13 | no registrado | Inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
+ | **Total** | | **266** | | |
+ 
+ ## Detalle cronológico
+diff --git a/50_documentacion/activa/manifiesto_insumos.md b/50_documentacion/activa/manifiesto_insumos.md
+index 7764176..1ad0d6a 100644
+--- a/50_documentacion/activa/manifiesto_insumos.md
++++ b/50_documentacion/activa/manifiesto_insumos.md
+@@ -69,18 +69,20 @@ Su lectura y reglas de negocio derivadas están documentadas en
+ 
+ `20_insumos/auxiliares/dim_slep_comunas.csv` es el catálogo público de comunas
+ por Servicio Local y año de traspaso: una fila por comuna (346 más el
+-encabezado), separado por `;`, en UTF-8. La vista de trayectorias lo usa para
++encabezado), separado por `;`, en UTF-8. La vista de trayectorias lo usó para
+ armar las cohortes de las olas 2027 a 2029 (decisión D35-2,
+-`decisiones/20260924_decision_referente_traspasos.md`).
++`decisiones/20260924_decision_referente_traspasos.md`) hasta la sesión 37:
++desde D37-5 las olas salen del directorio de SLEP por comuna (sección
++siguiente) y este catálogo queda versionado y sin uso, hasta que la ordenación
++del repositorio lo retire.
+ 
+ - **Origen:** repositorio `slep_central_datos`, archivo
+   `30_procesamiento/catalogo/dim_slep_comunas.csv`, en el commit `d7a8ec6`
+   (último que lo modifica).
+ - **md5:** `fdb3015da12264d370a9d670c6886c0b` (igual en el origen y en la copia).
+ - **Fecha de copia:** 2026-09-25 (sesión 35).
+-- **Regla de actualización:** se recopia cuando cambie el catálogo de origen, y
+-  se actualizan aquí el commit, el md5 y la fecha. El build no lee el otro
+-  repositorio: solo esta copia (POLITICA §5.2).
++- **Regla de actualización:** sin uso desde D37-5, no se recopia. Mientras se
++  usó, se recopiaba cuando cambiaba el catálogo de origen (POLITICA §5.2).
+ - **Versionado:** se versiona. Es un catálogo público de territorio e
+   institución, sin persona natural, cubierto por la entrada
+   `20_insumos/auxiliares/*.csv` de `50_datos_versionados_autorizados.md`.
+@@ -92,7 +94,9 @@ directorio público de Servicios Locales por comuna: una hoja (`Sheet 1`),
+ 346 filas SLEP × comuna y 26 columnas en minúsculas. El paso 30 lo lee para
+ armar `sleps_chile.parquet`; el año de traspaso de cada comuna es el año de
+ `agno_mes_traspaso_educ`, que registra las postergaciones (D37-1). Reemplaza
+-a `listado_slep_2026.xlsx` (sesión 37).
++a `listado_slep_2026.xlsx` (sesión 37). El paso 36 también lo lee: de él salen
++las olas 2027 a 2029 de la vista de trayectorias, y una comuna con traspaso
++posterior a 2029 queda como postergada sin fecha (D37-5).
+ 
+ - **Origen:** repositorio `slep_categoria_desempeno`, archivo
+   `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`, en el
+diff --git a/50_documentacion/suite/documentar.R b/50_documentacion/suite/documentar.R
+index 1436e43..b9c5b0f 100644
+--- a/50_documentacion/suite/documentar.R
++++ b/50_documentacion/suite/documentar.R
+@@ -118,13 +118,13 @@ cfg <- list(
+     list(t='anexo_indicadores_simce.xlsx', badge='xlsx',
+          d='Hoja <span class="code-sm">00_RBDs_no_SIMCE</span><br>RBDs que no rinden Simce (excluidos del flag)'),
+     list(t='dim_slep_comunas.csv', badge='csv',
+-         d='Catálogo público de comunas por Servicio Local y año de traspaso (olas)<br>Copia versionada; origen, md5 y fecha en <span class="code-sm">manifiesto_insumos.md</span><br>Arma las cohortes por traspasar de la vista de trayectorias')
++         d='Catálogo público de comunas por Servicio Local y año de traspaso (olas)<br>Copia versionada; origen, md5 y fecha en <span class="code-sm">manifiesto_insumos.md</span><br>Sin uso desde D37-5 (sesión 37): las olas salen del directorio de SLEP por comuna')
+   ),
+   aux_uses = c(
+     '↘ <code>30_construir_auxiliares.R</code> catálogos territoriales y de establecimientos',
+     '↘ <code>31_leer_normalizar.R</code> recuperación de comuna y dependencia por RBD',
+     '↘ <code>establecimientos_chile.parquet</code> resolución de nombre, comuna y dependencia',
+-    '↘ <code>36_generar_trayectorias.R</code> cohortes por traspasar desde <code>dim_slep_comunas.csv</code> y el directorio'
++    '↘ <code>36_generar_trayectorias.R</code> cohortes por traspasar desde <code>20261126_directorio_slep_total_comuna.xlsx</code> y el directorio'
+   ),
+ 
+   etapas = list(
+@@ -155,7 +155,7 @@ cfg <- list(
+          norm=list()),
+     list(n=6, titulo='Generación de la vista de trayectorias', sub='30_procesamiento/',
+          head='<span class="code">36_generar_trayectorias.R</span> <span class="bg bg--r">R</span> + <span class="code">36_funciones_trayectorias.R</span> <span class="bg bg--r">R</span> + <span class="code">36_trayectorias_template.html</span> <span class="bg bg--html">HTML</span>',
+-         d='Lee <span class="code-sm">simce_rbd</span>, <span class="code-sm">sleps_chile</span>, <span class="code-sm">comunas_chile</span> y <span class="code-sm">establecimientos_chile</span>, más el catálogo de olas <span class="code-sm">dim_slep_comunas.csv</span><br>Muestra, por <strong>cohorte de traspaso</strong>, el itinerario anual de cada Servicio Local en un plano de <strong>% Adecuado</strong> (eje horizontal) y <strong>% Insuficiente</strong> (eje vertical), antes y después de su traspaso; describe trayectorias, no mide el efecto del traspaso<br><strong>Referente municipal</strong> anclado en 2014, el primer año de la serie: los establecimientos que ese año eran municipales y no figuran en el catálogo de Servicios Locales; una marca de ola señala el año en que una ola sale del grupo (D35-1)<br><strong>Cohortes 2027 a 2029</strong>: una unidad por Servicio Local y año de traspaso del catálogo de olas, con los establecimientos que el directorio registra como municipales en sus comunas; todo su itinerario es previo al traspaso (D35-2)<br>Misma regla de filas que el motor (sin marca de la Agencia y al menos 10 evaluados); las cifras de las notas metodológicas salen de los datos<br>Escritura atómica &rarr; <strong>trayectorias_traspasos.html</strong>',
++         d='Lee <span class="code-sm">simce_rbd</span>, <span class="code-sm">sleps_chile</span>, <span class="code-sm">comunas_chile</span> y <span class="code-sm">establecimientos_chile</span>, más el directorio de SLEP por comuna <span class="code-sm">20261126_directorio_slep_total_comuna.xlsx</span>, del que salen las olas (D37-5)<br>Muestra, por <strong>cohorte de traspaso</strong>, el itinerario anual de cada Servicio Local en un plano de <strong>% Adecuado</strong> (eje horizontal) y <strong>% Insuficiente</strong> (eje vertical), antes y después de su traspaso; describe trayectorias, no mide el efecto del traspaso<br><strong>Referente municipal</strong> anclado en 2014, el primer año de la serie: los establecimientos que ese año eran municipales y no figuran en el catálogo de Servicios Locales; una marca de ola señala el año en que una ola sale del grupo (D35-1)<br><strong>Cohortes 2027 a 2029</strong>: una unidad por Servicio Local y año de traspaso del catálogo de olas, con los establecimientos que el directorio registra como municipales en sus comunas; todo su itinerario es previo al traspaso (D35-2)<br>Misma regla de filas que el motor (sin marca de la Agencia y al menos 10 evaluados); las cifras de las notas metodológicas salen de los datos<br>Escritura atómica &rarr; <strong>trayectorias_traspasos.html</strong>',
+          flags=c('Sin carga por red: el build se detiene si el HTML trae src o href a http','Mismo encabezado, menú y tipografía gobCL que el motor','Las cohortes por traspasar no tocan sleps_chile.parquet ni el motor'),
+          norm=list())
+   ),
+diff --git a/README.md b/README.md
+index 3bc0656..74e43cc 100644
+--- a/README.md
++++ b/README.md
+@@ -200,8 +200,10 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
+ - **`33_generar_html.R`**: construye el JSON consolidado y lo embebe en
+   `33_motor_template.html` para producir el motor final.
+ - **`36_generar_trayectorias.R`**: calcula los datos de la vista con
+-  `36_funciones_trayectorias.R`, a partir de los intermedios y del catálogo de
+-  olas (`20_insumos/auxiliares/dim_slep_comunas.csv`); los inserta en
++  `36_funciones_trayectorias.R`, a partir de los intermedios y del directorio
++  de Servicios Locales por comuna
++  (`20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`, D37-5),
++  del que salen las olas de traspaso; los inserta en
+   `36_trayectorias_template.html` y escribe `40_salidas/trayectorias_traspasos.html`.
+ - **`33_verificar_motor.R`** y **`36_verificar_trayectorias.R`**: baterías del
+   motor y de la vista. Leen las salidas de `40_salidas/` (las pruebas de

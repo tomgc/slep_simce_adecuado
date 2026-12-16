@@ -1,0 +1,653 @@
+diff --git a/30_procesamiento/36_funciones_trayectorias.R b/30_procesamiento/36_funciones_trayectorias.R
+index 9aa76ec..7e701a8 100644
+--- a/30_procesamiento/36_funciones_trayectorias.R
++++ b/30_procesamiento/36_funciones_trayectorias.R
+@@ -20,13 +20,14 @@
+ #   - comunas_chile.parquet  nombres de comuna
+ #   - establecimientos_chile.parquet  directorio (RBD, comuna, dependencia)
+ # y (20_insumos/auxiliares/):
+-#   - dim_slep_comunas.csv   catálogo de olas: comuna × Servicio Local × año de
+-#                            traspaso, copia de slep_central_datos
+-#                            (manifiesto_insumos.md, sesión 35)
++#   - 20261126_directorio_slep_total_comuna.xlsx  directorio de Servicios
++#                            Locales por comuna; de él sale el catálogo de olas
++#                            (comuna × Servicio Local × año de traspaso, con el
++#                            año de agno_mes_traspaso_educ: D37-1, D37-5)
+ #
+ # Expone:
+-#   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas,
+-#     con la lectura validada.
++#   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas
++#     (leer_olas_directorio()), con la lectura validada.
+ #   - base_valida(simce): filas con los tres niveles publicados y coherentes.
+ #   - unidades_futuras(insumos, tras_vigentes): las unidades de las olas
+ #     OLAS_FUTURAS (D35-2), validadas contra el catálogo de olas.
+@@ -74,7 +75,9 @@
+ #     agrega cuántos de sus establecimientos están presentes en el directorio
+ #     (`vig`), cuántos traspasa cada ola de OLAS_FUTURAS (por la comuna que el
+ #     directorio les registra) y los años de marca de ola, que la vista dibuja en
+-#     la pista. No cambia ninguna fila de `datos`.
++#     la pista. Los presentes en comunas postergadas sin fecha cuentan en `vig`
++#     pero en ninguna ola (D37-5): la vista los nombra aparte. No cambia ninguna
++#     fila de `datos`.
+ # ----------------------------------------------------------------------------
+ 
+ 
+@@ -124,7 +127,10 @@ ORDEN_SLEP <- c(
+ # Olas de traspaso que entran a la vista como cohortes por traspasar (D35-2).
+ # Se declaran aquí para que una ola nueva del catálogo no entre sin decisión:
+ # si el catálogo trae un año que no es cohorte vigente ni está en esta lista,
+-# unidades_futuras() se detiene.
++# unidades_futuras() se detiene. Un año posterior a la última ola es una
++# postergación sin fecha (D37-5): leer_olas_directorio() deja esas comunas fuera
++# del catálogo de olas e informa cuántas son, y sus establecimientos siguen en
++# el referente.
+ OLAS_FUTURAS <- c(2027L, 2028L, 2029L)
+ 
+ # Regiones de norte a sur, con la Metropolitana al final: ordenan las unidades
+@@ -133,14 +139,18 @@ ORDEN_REGIONES <- c(15, 1, 2, 3, 4, 5, 6, 7, 16, 8, 9, 14, 10, 11, 12, 13)
+ 
+ # Identificador de una unidad futura: <cod_slep><SEP_ID_FUTURO><año>. Nunca
+ # coincide con el código de una unidad vigente, aunque el Servicio Local ya
+-# tenga una cohorte (Petorca y Valle Diguillín reciben comunas en 2027).
++# tenga una cohorte (con el catálogo de la sesión 35, Petorca y Valle Diguillín
++# recibían comunas en 2027; con el directorio de 2026-11-26 no hay casos).
+ SEP_ID_FUTURO <- "_"
+ 
+ # Nombre de una unidad futura cuyo código ya existe en ORDEN_SLEP.
+ SUFIJO_FUTURA <- " (comunas que se traspasan en %d)"
+ 
+-# Catálogo de olas en 20_insumos/auxiliares/ y columnas que usa el paso.
+-ARCHIVO_OLAS  <- "dim_slep_comunas.csv"
++# Directorio de Servicios Locales por comuna en 20_insumos/auxiliares/ (D37-5):
++# de él sale el catálogo de olas, con el mismo año de traspaso que usa el motor
++# (D37-1). Columnas del catálogo de olas que usa el paso.
++ARCHIVO_OLAS  <- "20261126_directorio_slep_total_comuna.xlsx"
++HOJA_OLAS     <- "Sheet 1"
+ COLUMNAS_OLAS <- c("cod_comuna", "cod_slep", "slep_formato", "num_region",
+                    "anio_traspaso")
+ 
+@@ -160,33 +170,47 @@ leer_intermedio <- function(archivo, columnas) {
+   df
+ }
+ 
+-# Hermana de leer_intermedio() para un CSV de 20_insumos/auxiliares/ separado
+-# por `;`: lee todas las columnas como texto (sin convertir vacíos en NA) y
+-# comprueba que no hubo problemas de lectura, que trae una fila por línea del
+-# archivo (menos el encabezado) y las columnas que el paso usa.
+-leer_auxiliar_csv <- function(archivo, columnas) {
+-  ruta <- here::here("20_insumos", "auxiliares", archivo)
++# Catálogo de olas desde el directorio de Servicios Locales por comuna (D37-5):
++# lee la hoja HOJA_OLAS de ARCHIVO_OLAS como texto y devuelve una fila por
++# comuna con COLUMNAS_OLAS; anio_traspaso es el año de agno_mes_traspaso_educ
++# (D37-1). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
++# la última ola de OLAS_FUTURAS) e informa cuántas comunas leyó y cuántas dejó
++# fuera. Se detiene si falta una columna, si una comuna viene vacía o repetida,
++# o si un año no es numérico.
++leer_olas_directorio <- function() {
++  ruta <- here::here("20_insumos", "auxiliares", ARCHIVO_OLAS)
+   if (!file.exists(ruta)) stop("No existe ", ruta, ". Ver manifiesto_insumos.md.")
+-  df <- readr::read_delim(
+-    ruta, delim = ";",
+-    col_types = readr::cols(.default = readr::col_character()),
+-    na = character(), trim_ws = FALSE,
+-    locale = readr::locale(encoding = "UTF-8"),
+-    show_col_types = FALSE, progress = FALSE
+-  )
+-  if (nrow(readr::problems(df)) > 0) {
+-    stop(archivo, ": ", nrow(readr::problems(df)), " problemas de lectura")
++  d <- readxl::read_excel(ruta, sheet = HOJA_OLAS, col_types = "text")
++  requeridas <- c("cod_com_rbd", "cod_slep", "nombre_slep_formato", "num_region",
++                  "agno_mes_traspaso_educ")
++  faltan <- setdiff(requeridas, names(d))
++  if (length(faltan) > 0) {
++    stop(ARCHIVO_OLAS, " no trae las columnas: ", paste(faltan, collapse = ", "))
+   }
+-  lineas <- length(readLines(ruta, encoding = "UTF-8", warn = FALSE))
+-  if (nrow(df) != lineas - 1L) {
+-    stop(archivo, ": se leyeron ", nrow(df), " filas para ", lineas - 1L,
+-         " líneas de datos")
++  olas <- d |>
++    dplyr::transmute(
++      cod_comuna    = .data$cod_com_rbd,
++      cod_slep      = .data$cod_slep,
++      slep_formato  = .data$nombre_slep_formato,
++      num_region    = .data$num_region,
++      anio_traspaso = sub("-.*$", "", .data$agno_mes_traspaso_educ)
++    )
++  if (anyNA(olas$cod_comuna) || any(olas$cod_comuna == "")) {
++    stop(ARCHIVO_OLAS, ": comunas sin código")
+   }
+-  faltan <- setdiff(columnas, names(df))
+-  if (length(faltan) > 0) {
+-    stop(archivo, " no trae las columnas: ", paste(faltan, collapse = ", "))
++  if (anyDuplicated(olas$cod_comuna) > 0) {
++    stop(ARCHIVO_OLAS, ": comunas repetidas: ",
++         paste(unique(olas$cod_comuna[duplicated(olas$cod_comuna)]), collapse = ", "))
+   }
+-  df
++  anio <- suppressWarnings(as.integer(olas$anio_traspaso))
++  if (anyNA(anio)) stop(ARCHIVO_OLAS, ": agno_mes_traspaso_educ sin año numérico")
++  sin_fecha <- anio > max(OLAS_FUTURAS)
++  message(sprintf(
++    "    %s: %d comunas; %d postergadas sin fecha (traspaso posterior a %d: %s), sin ola (D37-5).",
++    ARCHIVO_OLAS, nrow(olas), sum(sin_fecha), max(OLAS_FUTURAS),
++    if (any(sin_fecha)) paste(sort(unique(anio[sin_fecha])), collapse = ", ") else "ninguna"
++  ))
++  olas[!sin_fecha, COLUMNAS_OLAS]
+ }
+ 
+ leer_insumos_trayectorias <- function() {
+@@ -212,7 +236,7 @@ leer_insumos_trayectorias <- function() {
+       "establecimientos_chile.parquet",
+       c("rbd", "nom_rbd", "cod_com_rbd", "nom_com_rbd", "cod_depe2")
+     ),
+-    olas = leer_auxiliar_csv(ARCHIVO_OLAS, COLUMNAS_OLAS)
++    olas = leer_olas_directorio()
+   )
+ }
+ 
+@@ -544,10 +568,12 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
+   meta_ref <- list(nom = NOM_REFERENTE, tras = 0L, post = -1L,
+                    cat = dplyr::n_distinct(municipal$rbd))
+   # Directorio, olas y marcas de ola del referente (D35-1 y D35-4): `vig` son
+-  # los presentes en el directorio, que el rótulo dice que se traspasan y de los
+-  # que descuenta cada ola ya alcanzada; `olas` da el rango de años del rótulo y
+-  # cuántos salen en cada marca; `marcas`, los años de la pista donde el grupo
+-  # pierde una ola.
++  # los presentes en el directorio, de los que el rótulo descuenta cada ola ya
++  # alcanzada; `olas` da cuántos se traspasan, el rango de años del rótulo y
++  # cuántos salen en cada marca; los presentes que no están en ninguna ola son
++  # los de comunas postergadas sin fecha (`vig` menos la suma de `olas`, D37-5),
++  # que siguen municipales; `marcas`, los años de la pista donde el grupo pierde
++  # una ola.
+   if (incluir_futuras) {
+     presentes <- referente_en_directorio(municipal, insumos$establecimientos)
+     olas_ref  <- olas_referente(presentes, insumos$olas)
+@@ -666,7 +692,9 @@ cambios_anuales <- function(df, claves) {
+ # y OLA_* describen solo las cohortes por traspasar. N_CERRADOS (D35-1) cuenta
+ # los establecimientos del referente que no están en el directorio oficial, y
+ # N_REF_DIRECTORIO (D35-4), los que sí están (meta$REF$vig): los dos suman el
+-# referente.
++# referente. REF_SIN_OLA (D37-5) es la cláusula de la nota que nombra a los
++# presentes en comunas postergadas sin fecha (meta$REF$vig menos la suma de
++# meta$REF$olas), o el texto vacío si no hay ninguno.
+ #
+ # Devuelve una lista con nombre: cada elemento es el texto que reemplaza al
+ # marcador __NOTA_<nombre>__.
+@@ -731,6 +759,15 @@ cifras_notas <- function(insumos, DATA) {
+     stop("cifras_notas(): los presentes en el directorio (meta$REF$vig) y los cerrados (",
+          n_cerrados, ") no suman el referente (", length(rbd_ref), ")")
+   }
++  # Presentes sin ola (D37-5): en comunas postergadas sin fecha.
++  n_sin_ola <- n_ref_dir - sum(unlist(DATA$meta[[ID_REFERENTE]]$olas))
++  if (n_sin_ola < 0L) {
++    stop("cifras_notas(): las olas del referente suman más que sus presentes (meta$REF$vig)")
++  }
++  clausula_sin_ola <- if (n_sin_ola == 0L) "" else if (n_sin_ola == 1L)
++    ", salvo 1 en una comuna que postergó su traspaso sin fecha, que el rótulo cuenta aparte" else
++    sprintf(", salvo %s en comunas que postergaron su traspaso sin fecha, que el rótulo cuenta aparte",
++            fmt_entero(n_sin_ola))
+ 
+   # -- Movimiento anual: Servicios Locales, referente y país --
+   series <- DATA$datos |>
+@@ -759,6 +796,7 @@ cifras_notas <- function(insumos, DATA) {
+     ANIO_ANCLA       = as.character(anio_ancla),
+     N_CERRADOS       = fmt_entero(n_cerrados),
+     N_REF_DIRECTORIO = fmt_entero(n_ref_dir),
++    REF_SIN_OLA      = clausula_sin_ola,
+     N_COMUNAS        = fmt_entero(length(DATA$comunas)),
+     MOV_MEDIANA      = fmt_decimal(stats::median(abs(mov_slep$d_ade)), 1),
+     MOV_REF_MAX      = fmt_decimal(max(abs(mov_ref$d_ade)), 1),
+diff --git a/30_procesamiento/36_generar_trayectorias.R b/30_procesamiento/36_generar_trayectorias.R
+index 208e1e4..6636bee 100644
+--- a/30_procesamiento/36_generar_trayectorias.R
++++ b/30_procesamiento/36_generar_trayectorias.R
+@@ -19,8 +19,9 @@
+ #
+ # Flujo:
+ #   1. Lee simce_rbd, sleps_chile, comunas_chile y establecimientos_chile
+-#      (40_salidas/intermedios/) y el catálogo de olas dim_slep_comunas.csv
+-#      (20_insumos/auxiliares/).
++#      (40_salidas/intermedios/) y el catálogo de olas, que sale del directorio
++#      de Servicios Locales por comuna 20261126_directorio_slep_total_comuna.xlsx
++#      (20_insumos/auxiliares/, D37-5).
+ #   2. Construye DATA con 36_funciones_trayectorias.R, con las cohortes por
+ #      traspasar (D35-2, sesión 35).
+ #   3. Inserta el rango de años (D35-19), el año inicial de la pista y los años
+@@ -95,9 +96,8 @@ botones_cohortes <- function(DATA) {
+ 
+ message("[36] Vista de trayectorias: leyendo insumos...")
+ insumos_tray <- leer_insumos_trayectorias()
+-message(sprintf("    simce_rbd.parquet: %d filas; sleps_chile.parquet: %d filas; %s: %d filas",
+-                nrow(insumos_tray$simce), nrow(insumos_tray$sleps), ARCHIVO_OLAS,
+-                nrow(insumos_tray$olas)))
++message(sprintf("    simce_rbd.parquet: %d filas; sleps_chile.parquet: %d filas; catálogo de olas: %d comunas, sin las postergadas",
++                nrow(insumos_tray$simce), nrow(insumos_tray$sleps), nrow(insumos_tray$olas)))
+ 
+ DATA_TRAY  <- construir_datos_trayectorias(insumos_tray)
+ json_tray  <- datos_a_json(DATA_TRAY)
+diff --git a/30_procesamiento/36_trayectorias_template.html b/30_procesamiento/36_trayectorias_template.html
+index 863effe..1f54156 100644
+--- a/30_procesamiento/36_trayectorias_template.html
++++ b/30_procesamiento/36_trayectorias_template.html
+@@ -448,9 +448,9 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
+    </div>
+    <div class="bloque">
+    <h4>Cohortes por traspasar</h4>
+-   <p>Las cohortes __NOTA_OLA_PRIMERA__ a __NOTA_OLA_ULTIMA__ reúnen __NOTA_N_FUTURAS__ unidades: cada Servicio Local con las comunas que se le traspasan ese año según el catálogo público de comunas por Servicio Local y año de traspaso. Suman __NOTA_N_EST_FUTURAS__ establecimientos, los que el directorio oficial registra como municipales en esas comunas, y la lista se actualiza cuando se actualiza el directorio. Sus cifras siguen las mismas reglas que las demás cohortes y, como todavía no se traspasan, todo su itinerario es previo al traspaso. Un Servicio Local de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__ que recibe comunas en una ola posterior aparece también en esa ola, con la mención «comunas que se traspasan en» y el año. Fuera de este apartado y del marco de los ejes, las cifras de estas notas que hablan de Servicios Locales se refieren a los __NOTA_N_VIGENTES__ de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__.</p>
++   <p>Las cohortes __NOTA_OLA_PRIMERA__ a __NOTA_OLA_ULTIMA__ reúnen __NOTA_N_FUTURAS__ unidades: cada Servicio Local con las comunas que se le traspasan ese año según el directorio público de Servicios Locales por comuna, que registra las postergaciones. Suman __NOTA_N_EST_FUTURAS__ establecimientos, los que el directorio oficial registra como municipales en esas comunas, y la lista se actualiza cuando se actualiza el directorio. Sus cifras siguen las mismas reglas que las demás cohortes y, como todavía no se traspasan, todo su itinerario es previo al traspaso. Un Servicio Local de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__ que recibe comunas en una ola posterior aparece también en esa ola, con la mención «comunas que se traspasan en» y el año. Fuera de este apartado y del marco de los ejes, las cifras de estas notas que hablan de Servicios Locales se refieren a los __NOTA_N_VIGENTES__ de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__.</p>
+    </div>
+-   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en los nueve años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
++   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en los nueve años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra__NOTA_REF_SIN_OLA__. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
+    <p>El interruptor «Sostenedores municipales» dibuja una nube con un punto por comuna (__NOTA_N_COMUNAS__ en total), cada una con sus escuelas municipales agregadas y sin estela. Sirve para ver dónde cae un Servicio Local dentro de la distribución completa de la educación municipal, y no solo respecto de su promedio. Con la nube encendida, los ejes del promedio municipal parten el plano en cuadrantes, y cada punto entrega su comuna y sus cifras al pasar el cursor. Ojo con los extremos: las posiciones más llamativas suelen ser comunas muy chicas (Palena aparece con 72,7% en Adecuado sobre 11 estudiantes evaluados), y por eso su punto es también el más pequeño.</p>
+    <div class="bloque">
+    <h4>Cómo leer el plano</h4>
+@@ -472,7 +472,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
+    </div>
+    <div class="bloque">
+    <h4>Cómo se calculan las cifras</h4>
+-   <p>Fuente: resultados Simce por establecimiento de la Agencia de Calidad de la Educación, __ANIO_MIN__ a __ANIO_MAX__, cruzados con el catálogo de Servicios Locales de Educación Pública y, para las cohortes por traspasar, con el catálogo de comunas por año de traspaso y el directorio oficial de establecimientos.</p>
++   <p>Fuente: resultados Simce por establecimiento de la Agencia de Calidad de la Educación, __ANIO_MIN__ a __ANIO_MAX__, cruzados con el catálogo de Servicios Locales de Educación Pública y, para las cohortes por traspasar, con el directorio de Servicios Locales por comuna y el directorio oficial de establecimientos.</p>
+    </div>
+    <p>Se acumulan los numeradores crudos (estudiantes evaluados por el porcentaje de cada nivel) y se redondea una sola vez al final. Cada establecimiento pesa según su número de estudiantes evaluados, así que la cifra del Servicio Local es la de sus estudiantes y no el promedio de sus escuelas.</p>
+    <div class="bloque">
+@@ -940,24 +940,37 @@ function chrome(){
+ }
+ /* Rótulo del referente (D35-1, con el conteo de D35-4): el tamaño del grupo
+    (META.REF.cat), municipales en el primer año de la serie, que es su año ancla
+-   (filas_referente() en 36_funciones_trayectorias.R); cuántos siguen en el
+-   directorio y se traspasan (META.REF.vig), con el rango de las olas que
+-   traspasan alguno; y, aparte, cuántos tienen resultado en el año, la prueba, el
+-   grupo y la cobertura en pantalla (su `e`). Si la serie llega a una ola
+-   (META.REF.marcas no vacío), dice además cuántos de los `vig` siguen
+-   municipales en el año en pantalla: el grupo pierde cada ola en su marca, y los
+-   cerrados antes de su traspaso no se cuentan desde el inicio. */
++   (filas_referente() en 36_funciones_trayectorias.R); cuántos se traspasan (la
++   suma de META.REF.olas), con el rango de las olas que traspasan alguno; cuántos
++   están en comunas que postergaron su traspaso sin fecha (META.REF.vig menos esa
++   suma, D37-5), si hay alguno; y, aparte, cuántos tienen resultado en el año, la
++   prueba, el grupo y la cobertura en pantalla (su `e`). Si la serie llega a una
++   ola (META.REF.marcas no vacío), dice además cuántos de los `vig` (los
++   presentes en el directorio, postergados incluidos) siguen municipales en el
++   año en pantalla: el grupo pierde cada ola en su marca, y los cerrados antes de
++   su traspaso no se cuentan desde el inicio. */
+ function rotuloReferente(){
+   var idR=Object.keys(META).filter(esRef)[0];
+   if(!idR)return '';
+   var R=META[idR],yr=anioAct(),d=(S_(clave())[idR]||{})[yr],marcas=R.marcas||[],porOla=R.olas||{};
+-  var hayVig=typeof R.vig==='number';
++  var hayVig=typeof R.vig==='number',tras=sumaOlas(porOla),sinOla=hayVig?R.vig-tras:0;
+   var salen=marcas.reduce(function(a,m){return a+(m.anio<=yr?(porOla[m.ola]||0):0);},0);
+   return '<span class="it"><span class="d rf"></span>Referente: '+fmt(R.cat)+' municipales en '+ANIOS[0]+
+-    (hayVig?' · '+fmt(R.vig)+' '+rangoOlas(porOla):'')+
++    (hayVig?' · '+fmt(tras)+' '+rangoOlas(porOla):'')+
++    (sinOla>0?' · '+textoSinOla(sinOla):'')+
+     ' · con resultado en '+yr+': '+fmt(d?d.e:0)+
+     (marcas.length&&hayVig?' · '+fmt(R.vig-salen)+' de '+fmt(R.vig)+' aún municipales':'')+'</span>';
+ }
++/* Cuántos establecimientos del referente traspasan las olas (META.REF.olas, D35-4):
++   la suma de sus conteos. */
++function sumaOlas(porOla){
++  return Object.keys(porOla||{}).reduce(function(a,o){return a+(+porOla[o]||0);},0);
++}
++/* Los establecimientos del referente en comunas que postergaron su traspaso sin
++   fecha (D37-5), en palabras. Lo usan el rótulo y el tooltip del referente. */
++function textoSinOla(n){
++  return fmt(n)+(n===1?' en una comuna':' en comunas')+' con traspaso postergado';
++}
+ /* Rango de las olas que traspasan algún establecimiento del referente
+    (META.REF.olas con conteo mayor que 0, D35-4), en palabras. Lo usan el rótulo
+    y el tooltip del referente, para que digan lo mismo. */
+@@ -969,19 +982,24 @@ function rangoOlas(porOla){
+ }
+ /* Descripción del referente en su tooltip (Q-26, encargo pendientes s35c): el
+    tamaño del grupo (META.REF.cat), municipales en el primer año de la serie, que
+-   es su año ancla; cuántos están en el directorio y se traspasan (META.REF.vig),
+-   con el rango de olas del rótulo; y cuántos cerraron antes de su traspaso
+-   (cat - vig: ya no están en el directorio, D35-4). Todas las cifras salen de
+-   DATA; sin `vig`, solo el tamaño y el año. Antes decía «Municipales en 2014 que
+-   no están en los … Servicios Locales del catálogo: los traspasan las olas
+-   siguientes», con el año escrito aquí y sin los cerrados. */
++   es su año ancla; cuántos se traspasan (la suma de META.REF.olas), con el rango
++   de olas del rótulo; cuántos están en comunas que postergaron su traspaso sin
++   fecha (vig menos esa suma, D37-5), si hay alguno; y cuántos cerraron antes de
++   su traspaso (cat - vig: ya no están en el directorio, D35-4). Todas las cifras
++   salen de DATA; sin `vig`, solo el tamaño y el año. Antes decía «Municipales en
++   2014 que no están en los … Servicios Locales del catálogo: los traspasan las
++   olas siguientes», con el año escrito aquí y sin los cerrados. */
+ function descripcionReferente(){
+   var idR=Object.keys(META).filter(esRef)[0];
+   if(!idR)return '';
+   var R=META[idR],hayVig=typeof R.vig==='number',cerr=hayVig?R.cat-R.vig:0;
++  var tras=sumaOlas(R.olas),sinOla=hayVig?R.vig-tras:0;
++  var partes=hayVig?[fmt(tras)+' '+rangoOlas(R.olas)]:[];
++  if(sinOla>0)partes.push(textoSinOla(sinOla));
++  if(cerr>0)partes.push(fmt(cerr)+(cerr===1?' cerró':' cerraron')+' antes de su traspaso');
++  var lista=partes.length>1?partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1]:partes.join('');
+   return fmt(R.cat)+' municipales en '+ANIOS[0]+' que no figuran en el catálogo de Servicios Locales'+
+-    (hayVig?': '+fmt(R.vig)+' '+rangoOlas(R.olas)+
+-      (cerr>0?' y '+fmt(cerr)+(cerr===1?' cerró':' cerraron')+' antes de su traspaso':''):'')+
++    (lista?': '+lista:'')+
+     '. Conjunto fijo; la marca no usa la escala de tamaño';
+ }
+ 
+diff --git a/30_procesamiento/36_verificar_trayectorias.R b/30_procesamiento/36_verificar_trayectorias.R
+index 9601fe0..33ec847 100644
+--- a/30_procesamiento/36_verificar_trayectorias.R
++++ b/30_procesamiento/36_verificar_trayectorias.R
+@@ -22,7 +22,10 @@
+ # recuento independiente de D9, con su control positivo D9f. R7 (encargo
+ # pendientes s35c, Q-26) comprueba que el tooltip del referente dice sus
+ # cifras desde DATA. C6 (encargo s35g, Q-58) comprueba que el año de cada
+-# botón de cohorte llega en el HTML escrito, en su propio span.tx. FC1 y FC2
++# botón de cohorte llega en el HTML escrito, en su propio span.tx. R8 (encargo
++# 20261216_olas_directorio, D37-5) comprueba que la nota y el código de la vista
++# nombran a los establecimientos del referente en comunas que postergaron su
++# traspaso sin fecha. FC1 y FC2
+ # (encargo s35i, v30-5) comprueban que la tabla de la tarjeta y el plano
+ # muestran lo mismo.
+ # Cada prueba mide la afirmación, no un síntoma cercano, y las de ausencia
+@@ -40,10 +43,11 @@
+ #            D14, D14c, C1, C2, C3, C4, C5, R1, R3, R5
+ #   B        R2, R4, R6, R7
+ #   C        FC1, FC2
+-#   D        D11, D12, D12c, C6
++#   D        D11, D12, D12c, C6, R8
+ #
+ # Insumos:  40_salidas/intermedios/{simce_rbd,sleps_chile,establecimientos_chile}.parquet
+-#           20_insumos/auxiliares/dim_slep_comunas.csv
++#           20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx
++#           (catálogo de olas, D37-5)
+ #           40_salidas/trayectorias_traspasos.html (correr antes el paso 36)
+ #           50_documentacion/andamios/mockup_trayectoria_traspasos.html
+ # Requiere: chromote y Chrome (R2, R4, R6, R7, FC1 y FC2 leen la vista en el
+@@ -226,22 +230,31 @@ base_g  <- base_valida(insumos$simce)
+ 
+ # ---- Catálogo de olas, leído por cuenta propia (D35-2) ---------------------
+ # Las olas de traspaso posteriores a la última cohorte del catálogo de
+-# Servicios Locales, leídas sin pasar por 36_funciones_trayectorias.R. Las usan
+-# el recuento de D9 y las pruebas de las cohortes futuras y del referente. Un
+-# error de lectura queda guardado: C1 a R6 lo informan como FALLA y D9 se
+-# detiene, igual que la lectura de insumos de arriba.
++# Servicios Locales, leídas del directorio de Servicios Locales por comuna
++# (D37-5) sin pasar por 36_funciones_trayectorias.R: el año de traspaso es el
++# de agno_mes_traspaso_educ (D37-1), y las comunas con traspaso posterior a la
++# última ola (postergadas sin fecha) quedan fuera. Las usan el recuento de D9 y
++# las pruebas de las cohortes futuras y del referente. Un error de lectura queda
++# guardado: C1 a R8 lo informan como FALLA y D9 se detiene, igual que la lectura
++# de insumos de arriba.
+ 
+ intentar <- function(expr) tryCatch(expr, error = function(e) e)
+ exigir   <- function(x) if (inherits(x, "error")) stop(conditionMessage(x), call. = FALSE) else x
+ 
+ ultima_vigente <- max(as.integer(sleps$anio_traspaso))
++dir_ind <- intentar({
++  d <- readxl::read_excel(
++    here::here("20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"),
++    sheet = "Sheet 1", col_types = "text"
++  )
++  data.frame(cod_comuna = d$cod_com_rbd, cod_slep = d$cod_slep,
++             anio_traspaso = sub("-.*$", "", d$agno_mes_traspaso_educ),
++             stringsAsFactors = FALSE)
++})
+ olas_ind <- intentar(
+-  readr::read_delim(
+-    here::here("20_insumos", "auxiliares", "dim_slep_comunas.csv"), delim = ";",
+-    col_types = readr::cols(.default = readr::col_character()),
+-    locale = readr::locale(encoding = "UTF-8"), show_col_types = FALSE, progress = FALSE
+-  ) |>
+-    filter(as.integer(anio_traspaso) > ultima_vigente)
++  exigir(dir_ind) |>
++    filter(as.integer(anio_traspaso) > ultima_vigente,
++           as.integer(anio_traspaso) <= max(OLAS_POR_TRASPASAR_IND))
+ )
+ 
+ # ---- D9. El total T es la suma de todos los grupos del parquet --------------
+@@ -545,11 +558,14 @@ comprobar(
+ # escribieron antes del código (sesión 35): un error de construcción se informa
+ # como FALLA de la prueba y no detiene la batería.
+ 
+-# Valores esperados con los insumos vigentes (catálogo de slep_central_datos en
+-# d7a8ec6 y directorio de establecimientos_chile.parquet). Cambian solo cuando
+-# se recopia el catálogo o se actualiza el directorio (decisión D35-2).
+-ESPERADO_POR_OLA     <- c("2027" = 13L, "2028" = 11L, "2029" = 13L)
+-ESPERADO_EST_FUTURAS <- 2564L
++# Valores esperados con los insumos vigentes (directorio de Servicios Locales
++# por comuna del 2026-11-26 y directorio de establecimientos_chile.parquet).
++# Cambian solo cuando se recopia alguno de los dos (decisiones D35-2 y D37-5).
++# Desde el encargo 20261216_olas_directorio (D37-5), recontados por su sonda
++# 50_sonda_olas.R; con el catálogo de slep_central_datos (sesión 35) eran 13, 11
++# y 13 unidades y 2.564 establecimientos.
++ESPERADO_POR_OLA     <- c("2027" = 9L, "2028" = 12L, "2029" = 13L)
++ESPERADO_EST_FUTURAS <- 2534L
+ 
+ evaluar <- function(expr) {
+   tryCatch(expr, error = function(e) list(ok = FALSE, detalle = paste("error:", conditionMessage(e))))
+@@ -576,7 +592,7 @@ campo_futuras <- function(meta, campo) {
+ }
+ a_texto <- function(x) paste(names(x), x, sep = "=", collapse = ", ")
+ 
+-# ---- C1. Hay 37 unidades futuras, con 13, 11 y 13 por ola -------------------
++# ---- C1. Hay 34 unidades futuras, con 9, 12 y 13 por ola --------------------
+ # Además, las unidades son exactamente los pares (Servicio Local, ola) del
+ # catálogo.
+ 
+@@ -595,7 +611,7 @@ c1 <- evaluar({
+                          length(ids_futuras(meta)), a_texto(por_ola), a_texto(por_ola_ind),
+                          mismos_pares))
+ })
+-comprobar("C1", "Hay 37 unidades futuras, con 13, 11 y 13 por ola", c1$ok, c1$detalle)
++comprobar("C1", "Hay 34 unidades futuras, con 9, 12 y 13 por ola", c1$ok, c1$detalle)
+ 
+ # ---- C2. Ningún identificador futuro coincide con uno vigente ---------------
+ # Tampoco se repiten entre sí, y las unidades vigentes siguen siendo las de
+@@ -647,7 +663,7 @@ c4 <- evaluar({
+ })
+ comprobar("C4", "Toda unidad futura tiene post == 0 con los datos actuales", c4$ok, c4$detalle)
+ 
+-# ---- C5. Las unidades futuras suman 2.564 establecimientos ------------------
++# ---- C5. Las unidades futuras suman 2.534 establecimientos ------------------
+ # Recuento independiente: RBD que el directorio registra con cod_depe2 == "1"
+ # en las comunas de las olas futuras del catálogo.
+ 
+@@ -660,7 +676,7 @@ c5 <- evaluar({
+                          format(ind, big.mark = ".", decimal.mark = ","),
+                          format(ESPERADO_EST_FUTURAS, big.mark = ".", decimal.mark = ",")))
+ })
+-comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.564", c5$ok, c5$detalle)
++comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.534", c5$ok, c5$detalle)
+ 
+ # ---- C6. Cada botón de cohorte trae su año en un span.tx (Q-58) -------------
+ # Lee el HTML escrito, no el DOM: el año debe venir del generador
+@@ -717,7 +733,11 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
+ # cuántos de sus establecimientos están presentes en el directorio y cuántos
+ # traspasa cada ola, según la comuna que el directorio les registra y el
+ # catálogo de olas. Los 17 que faltan para 1.333 cerraron antes de su traspaso y
+-# no están en el directorio. Hasta el encargo pendientes s35b, las olas se
++# no están en el directorio. Desde D37-5 (encargo 20261216_olas_directorio), 7
++# de los 1.316 presentes están en comunas que postergaron su traspaso sin fecha
++# y no están en ninguna ola: las olas suman 1.309 (420, 481 y 408, según la
++# sonda 50_sonda_olas.R de ese encargo; antes, con el catálogo de
++# slep_central_datos, 491, 417 y 408, que sumaban los 1.316). Hasta el encargo pendientes s35b, las olas se
+ # contaban por la comuna de la fila más reciente en simce_rbd (479, 407 y 408,
+ # con 12 de los 17 cerrados dentro). Con la regla de filas de D36-1 (encargo
+ # 20261109_inclusion_resultados_simbologia) el referente gana los 34
+@@ -727,7 +747,8 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
+ # Servicios Locales y el catálogo de olas (log del encargo, FASE T2).
+ ESPERADO_REF_CAT  <- 1333L
+ ESPERADO_REF_VIG  <- 1316L
+-ESPERADO_REF_OLAS <- c("2027" = 491L, "2028" = 417L, "2029" = 408L)
++ESPERADO_REF_OLAS <- c("2027" = 420L, "2028" = 481L, "2029" = 408L)
++ESPERADO_REF_SIN_OLA <- 7L
+ # R3 agrega un año sintético que copia el último año publicado del referente;
+ # los establecimientos de OLA_SINTETICA pasan a la dependencia de un Servicio
+ # Local (cod_depe2 "5"), como si se hubieran traspasado.
+@@ -995,13 +1016,15 @@ comprobar("R4", "Las marcas de ola salen de los datos: ninguna con los datos act
+ # independiente por el directorio (presentes_ind y ola_ref_ind) se declaran con
+ # los del referente, antes de R1: R3 y R4 usan la misma regla.
+ 
+-# ---- R5. El referente se cuenta por ola con el directorio: 491, 417 y 408 ------
+-# meta$REF$olas vale lo esperado por ola, suma 1.316 y coincide con meta$REF$vig;
++# ---- R5. El referente se cuenta por ola con el directorio: 420, 481 y 408 ------
++# meta$REF$olas vale lo esperado por ola y suma 1.309; meta$REF$vig vale 1.316,
++# y la diferencia son los 7 presentes en comunas postergadas sin fecha (D37-5);
+ # el recuento independiente da lo mismo. Control positivo: un reparto con un
+ # establecimiento de más en la primera ola se detecta.
+ 
+ r5_ok <- function(olas, vig) {
+-  identical(olas, ESPERADO_REF_OLAS) && sum(olas) == ESPERADO_REF_VIG &&
++  identical(olas, ESPERADO_REF_OLAS) &&
++    sum(olas) + ESPERADO_REF_SIN_OLA == ESPERADO_REF_VIG &&
+     identical(as.integer(vig), ESPERADO_REF_VIG)
+ }
+ r5 <- evaluar({
+@@ -1014,30 +1037,35 @@ r5 <- evaluar({
+   control    <- !r5_ok(plantado, vig_ind)
+   list(ok = r5_ok(olas_datos, ref$vig) && r5_ok(olas_dir, vig_ind) && control,
+        detalle = sprintf(paste0("olas en DATA %s, vig en DATA %s; recuento independiente por el directorio %s, ",
+-                                "presentes %s y fuera del directorio %s; esperado %s y %s; control plantado detectado: %s"),
++                                "presentes %s, sin ola %s y fuera del directorio %s; esperado %s, %s y %s sin ola; ",
++                                "control plantado detectado: %s"),
+                          if (length(olas_datos)) a_texto(olas_datos) else "(sin olas)",
+                          if (is.null(ref$vig)) "(sin campo)" else fmt_entero(ref$vig),
+                          a_texto(olas_dir), fmt_entero(vig_ind),
++                         fmt_entero(vig_ind - sum(olas_dir)),
+                          fmt_entero(length(ref_ind) - vig_ind),
+-                         a_texto(ESPERADO_REF_OLAS), fmt_entero(ESPERADO_REF_VIG), control))
++                         a_texto(ESPERADO_REF_OLAS), fmt_entero(ESPERADO_REF_VIG),
++                         fmt_entero(ESPERADO_REF_SIN_OLA), control))
+ })
+-comprobar("R5", "El referente se cuenta por ola con el directorio: 491, 417 y 408, que suman 1.316",
++comprobar("R5", "El referente se cuenta por ola con el directorio: 420, 481 y 408, que suman 1.309, más 7 sin ola",
+           r5$ok, r5$detalle)
+ 
+-# ---- R6. Con la copia de R3, la leyenda dice «825 de 1.316 aún municipales» ---
++# ---- R6. Con la copia de R3, la leyenda dice «896 de 1.316 aún municipales» ---
+ # La vista escrita con el DATA de la copia de R3, en su último año (el
+-# sintético, que ya pasó la ola OLA_SINTETICA), trae el rótulo de D35-4 completo:
+-# «Referente: 1.333 municipales en 2014 · 1.316 se traspasan entre 2027 y 2029 ·
+-# con resultado en 2027: <e> · 825 de 1.316 aún municipales». Las cifras
+-# esperadas salen de las constantes de D35-4 (825 = 1.316 - 491), no del DATA de
+-# la copia; el año ancla es el primero de la serie y `e` se lee de la copia.
+-# Control positivo: la misma leyenda no pasa con un establecimiento más de los
+-# que siguen municipales.
++# sintético, que ya pasó la ola OLA_SINTETICA), trae el rótulo de D35-4 completo,
++# con los postergados sin fecha de D37-5: «Referente: 1.333 municipales en 2014 ·
++# 1.309 se traspasan entre 2027 y 2029 · 7 en comunas con traspaso postergado ·
++# con resultado en 2027: <e> · 896 de 1.316 aún municipales». Las cifras
++# esperadas salen de las constantes de D35-4 y D37-5 (1.309 = 1.316 - 7 y
++# 896 = 1.316 - 420), no del DATA de la copia; el año ancla es el primero de la
++# serie y `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
++# un establecimiento más de los que siguen municipales.
+ 
+ rotulo_d354 <- function(anio_ancla, anio, e, siguen) {
+   olas <- as.integer(names(ESPERADO_REF_OLAS)[ESPERADO_REF_OLAS > 0])
+-  sprintf("Referente: %s municipales en %s · %s se traspasan entre %s y %s · con resultado en %s: %s · %s de %s %s",
+-          fmt_entero(ESPERADO_REF_CAT), anio_ancla, fmt_entero(ESPERADO_REF_VIG), min(olas), max(olas),
++  sprintf("Referente: %s municipales en %s · %s se traspasan entre %s y %s · %s en comunas con traspaso postergado · con resultado en %s: %s · %s de %s %s",
++          fmt_entero(ESPERADO_REF_CAT), anio_ancla, fmt_entero(sum(ESPERADO_REF_OLAS)), min(olas), max(olas),
++          fmt_entero(ESPERADO_REF_SIN_OLA),
+           anio, fmt_entero(e), fmt_entero(siguen), fmt_entero(ESPERADO_REF_VIG), TEXTO_AUN_MUNICIPALES)
+ }
+ r6 <- evaluar({
+@@ -1055,7 +1083,7 @@ r6 <- evaluar({
+        detalle = sprintf("año en pantalla %s; esperado «%s»; leyenda «%s»; control plantado detectado: %s",
+                          ctrl$yr, esperado, ctrl$lg, control))
+ })
+-comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 y «825 de 1.316 aún municipales»",
++comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los 7 postergados y «896 de 1.316 aún municipales»",
+           r6$ok, r6$detalle)
+ 
+ # ---- R7. El tooltip del referente dice sus cifras desde DATA (Q-26) ----------
+@@ -1063,9 +1091,10 @@ comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 y «825
+ # del referente (un mousemove sobre el elemento que el navegador encuentra en el
+ # centro de la marca, como el paso del cursor): el tooltip se titula «Referente
+ # municipal» y su descripción trae el año ancla (el primero de la serie), el
+-# tamaño del grupo (meta$REF$cat), cuántos están en el directorio y se traspasan
+-# (meta$REF$vig), con el rango de las olas que traspasan alguno (el mismo del
+-# rótulo), y cuántos cerraron antes de su traspaso (cat - vig, enmienda D35-4);
++# tamaño del grupo (meta$REF$cat), cuántos se traspasan (la suma de
++# meta$REF$olas), con el rango de las olas que traspasan alguno (el mismo del
++# rótulo), cuántos están en comunas postergadas sin fecha (vig menos esa suma,
++# D37-5) y cuántos cerraron antes de su traspaso (cat - vig, enmienda D35-4);
+ # conserva «Conjunto fijo; la marca no usa la escala de tamaño». Todas las
+ # cifras de la descripción salen de DATA: no hay otras. Hasta el encargo
+ # pendientes s35c decía «Municipales en 2014 que no están en los 36 Servicios
+@@ -1098,17 +1127,22 @@ cifras_texto <- function(x) {
+ }
+ # La descripción del referente trae cada cifra de DATA en su frase y ninguna otra.
+ tooltip_ref_ok <- function(texto, ref, anio_ancla, cerrados) {
+-  olas <- olas_de(ref)
+-  olas <- sort(as.integer(names(olas)[olas > 0]))
++  por_ola_ref <- olas_de(ref)
++  tras   <- sum(por_ola_ref)
++  sin_ola <- as.integer(ref$vig) - tras
++  olas <- sort(as.integer(names(por_ola_ref)[por_ola_ref > 0]))
+   rango <- if (length(olas) > 1) sprintf("se traspasan entre %d y %d", min(olas), max(olas)) else
+     if (length(olas) == 1) sprintf("se traspasan en %d", olas) else "por traspasar"
+   partes <- c(sprintf("%s municipales en %s", fmt_entero(ref$cat), anio_ancla),
+-              sprintf("%s %s", fmt_entero(ref$vig), rango),
++              sprintf("%s %s", fmt_entero(tras), rango),
++              if (sin_ola > 0) sprintf("%s %s con traspaso postergado", fmt_entero(sin_ola),
++                                       if (sin_ola == 1) "en una comuna" else "en comunas"),
+               if (cerrados > 0) sprintf("%s %s antes de su traspaso", fmt_entero(cerrados),
+                                         if (cerrados == 1) "cerró" else "cerraron"),
+               TEXTO_CONJUNTO_FIJO)
+-  cifras_esp <- sort(as.integer(c(ref$cat, anio_ancla, ref$vig,
++  cifras_esp <- sort(as.integer(c(ref$cat, anio_ancla, tras,
+                                   if (length(olas) > 1) range(olas) else olas,
++                                  if (sin_ola > 0) sin_ola,
+                                   if (cerrados > 0) cerrados)))
+   all(vapply(partes, grepl, logical(1), x = texto, fixed = TRUE)) &&
+     identical(cifras_texto(texto), cifras_esp)
+@@ -1131,9 +1165,48 @@ r7 <- evaluar({
+                          a_texto(olas_de(ref)),
+                          paste(cifras_texto(descripcion), collapse = "/"), descripcion, control))
+ })
+-comprobar("R7", "El tooltip del referente dice el año ancla, el tamaño, los que se traspasan y los cerrados desde DATA",
++comprobar("R7", "El tooltip del referente dice el año ancla, el tamaño, los que se traspasan, los postergados y los cerrados desde DATA",
+           r7$ok, r7$detalle)
+ 
++# ---- R8. La vista nombra a los postergados sin fecha (D37-5) -----------------
++# Recuento independiente, por dos caminos: los presentes del referente en el
++# directorio cuya comuna no está en ninguna ola del catálogo de olas leído por
++# la batería, y los presentes cuya comuna tiene en el directorio de Servicios
++# Locales un año de traspaso posterior a la última ola (postergadas sin fecha);
++# los dos tienen que dar lo mismo. La nota metodológica de la vista escrita los
++# nombra con esa cifra, y el código de la vista escrita trae, como cadenas de
++# JavaScript, el texto con que el rótulo y el tooltip los nombran (el texto de
++# la interfaz se verifica en la pieza construida como cadena de JavaScript,
++# A36-1; R6 y R7 lo leen ya armado en Chrome). Control positivo: la misma
++# cláusula con uno de más no está en la nota.
++
++clausula_sin_ola <- function(n) {
++  if (n == 0L) "" else
++  if (n == 1L) ", salvo 1 en una comuna que postergó su traspaso sin fecha, que el rótulo cuenta aparte" else
++    sprintf(", salvo %s en comunas que postergaron su traspaso sin fecha, que el rótulo cuenta aparte",
++            fmt_entero(n))
++}
++CADENAS_SIN_OLA_JS <- c("' en una comuna'", "' en comunas'", "' con traspaso postergado'")
++r8 <- evaluar({
++  sin_ola_ind <- nrow(exigir(presentes_ind)) - nrow(exigir(ola_ref_ind))
++  d <- exigir(dir_ind)
++  com_postergadas <- d$cod_comuna[as.integer(d$anio_traspaso) > max(OLAS_POR_TRASPASAR_IND)]
++  postergados_ind <- sum(exigir(presentes_ind)$cod_com_rbd %in% com_postergadas)
++  nota_ok  <- grepl(paste0("que el directorio les registra", clausula_sin_ola(sin_ola_ind), "."),
++                    html, fixed = TRUE)
++  js_ok    <- all(vapply(CADENAS_SIN_OLA_JS, grepl, logical(1), x = html, fixed = TRUE))
++  control  <- !grepl(clausula_sin_ola(sin_ola_ind + 1L), html, fixed = TRUE)
++  list(ok = sin_ola_ind == ESPERADO_REF_SIN_OLA && postergados_ind == sin_ola_ind &&
++         nota_ok && js_ok && control,
++       detalle = sprintf(paste0("presentes sin ola %s y presentes en comunas postergadas %s, recuento independiente ",
++                                "(esperado %s); cláusula en la nota: %s; cadenas de JavaScript en la vista: %s; ",
++                                "control plantado detectado: %s"),
++                         fmt_entero(sin_ola_ind), fmt_entero(postergados_ind),
++                         fmt_entero(ESPERADO_REF_SIN_OLA), nota_ok, js_ok, control))
++})
++comprobar("R8", "La nota y el código de la vista nombran a los 7 presentes en comunas postergadas sin fecha",
++          r8$ok, r8$detalle)
++
+ # ---- Coherencia entre la tabla y el plano (familia C) -------------------------
+ # La tabla de la tarjeta lateral y el plano deben mostrar lo mismo para el mismo
+ # estado (familia C de la auditoría de la sesión 30; encargo s35i, v30-5). FC1 y
