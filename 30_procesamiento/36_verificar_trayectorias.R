@@ -99,7 +99,10 @@ extraer_data <- function(ruta) {
 # ---- Lectura y reconstrucción independiente de los agregados (D1-D8) --------
 
 simce <- read_parquet(file.path(RUTA, "simce_rbd.parquet"))
-sleps <- read_parquet(file.path(RUTA, "sleps_chile.parquet"))
+# Olas por traspasar, propias de la batería: fuera del catálogo de cohortes (D37-3).
+OLAS_POR_TRASPASAR_IND <- c(2027L, 2028L, 2029L)
+sleps <- read_parquet(file.path(RUTA, "sleps_chile.parquet")) |>
+  filter(!as.integer(anio_traspaso) %in% OLAS_POR_TRASPASAR_IND)
 stopifnot(nrow(simce) > 0, nrow(sleps) > 0)
 
 # Regla de filas de D36-1, escrita aquí por cuenta propia: los tres niveles

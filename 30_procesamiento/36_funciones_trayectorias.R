@@ -197,10 +197,13 @@ leer_insumos_trayectorias <- function() {
         "cod_depe2", "nalu", "palu_eda_ade", "palu_eda_ele", "palu_eda_ins",
         "marca", "simbologia")
     ),
+    # El catálogo del motor trae los SLEP de la rama prospectiva (D37-2); la
+    # vista sigue tratando los años de OLAS_FUTURAS como olas, no cohortes (D37-3).
     sleps = leer_intermedio(
       "sleps_chile.parquet",
       c("cod_slep", "nombre_slep", "anio_traspaso", "rbd")
-    ),
+    ) |>
+      dplyr::filter(!as.integer(.data$anio_traspaso) %in% OLAS_FUTURAS),
     comunas = leer_intermedio(
       "comunas_chile.parquet",
       c("cod_com_rbd", "nom_com_rbd")
