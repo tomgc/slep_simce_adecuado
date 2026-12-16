@@ -1,0 +1,27 @@
+Inventario de afirmaciones auditables (FASE R, encargo 20261216_olas_directorio)
+R-01 FASE 0: H1, arbol, H3, H2 y BASE f0 iguales a lo esperado (repo, HEAD 1996d6e, origin d61d3af, anexos y archivos base)
+R-02 FASE 0: los dos parches pasan git apply --check sobre 1996d6e
+R-03 FASE 0: linea base BUILD rc 0, TAGREG 9/9, VMOTOR 12/12, VTRAY 35/35
+R-04 FASE 0: OLAS_CSV reproduce las cifras viejas (13/11/13, 2564, 491/417/408, sin ola 0)
+R-05 FASE 0: OLAS f0 da las cifras nuevas (9/12/13, 2534, 420/481/408, sin ola 7, 3 comunas)
+R-06 FASE 0: VISTA f0 13/11/13 vig 1316 y TEXTOS f0 js 0 nota 0; TRAY f0 e0681b9e...
+R-07 FASE 0: commit docs(encargo) 0f733d4 con 9 rutas; ARBOL 1
+R-08 T1: parche aplicado tal cual (BASE T1 y numstat iguales a los de la sesion redactora)
+R-09 T1: el build imprime el mensaje del directorio (346 comunas; 3 postergadas, 2035)
+R-10 T1: VISTA T1 9/12/13 vig 1316 olas 420/481/408; TEXTOS T1 js 1 nota 1
+R-11 T1: VTRAY T1 36/36 con R8
+R-12 T1: TRAY T1 e9233256... distinta de f0 e igual a la hipotesis
+R-13 T1: commit e94d2a9 con los 4 archivos; ARBOL 1
+R-14 T2: parche aplicado tal cual (BASE T2 y numstat iguales a los de la sesion redactora)
+R-15 T2: BUILD rc 0; TRAY y VISTA iguales a T1 (T2 no cambia la vista)
+R-16 T2: commit e7eb194 con 6 rutas (decision incluida); ARBOL 0
+R-17 Cifra: las olas del referente suman 1309 y vig es 1316 (7 sin ola, 17 cerrados)
+R-18 Cifra: los intermedios no cambian en ninguna fase (MD5S iguales a f0)
+R-19 Invariante 1: motor e intermedios sin cambio (MD5S r, MOTOR r)
+R-20 Invariante 2: sin atribucion a la herramienta en 1996d6e..HEAD
+R-21 Invariante 3: solo cambian los archivos de T1 y T2, la decision y el expediente
+R-22 Invariante 4: docs/ y 20_insumos/ intactos
+R-23 Alcance global: arbol limpio fuera del log y anexos; md5 del encargo sin cambio
+R-24 Re-derivacion: las cifras viejas siguen saliendo del catalogo viejo (OLAS_CSV)
+R-25 Re-derivacion: md5 de simce_rbd y sleps_chile por tools::md5sum
+R-26 Re-derivacion: el arbol contiene ambos parches enteros (--check --reverse)
