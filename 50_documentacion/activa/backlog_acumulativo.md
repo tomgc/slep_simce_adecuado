@@ -97,7 +97,7 @@ detalle.
 | 33 | v33 | 5 | no registrado | Vista de trayectorias con la regla de filas del motor, su identidad visual compartida y sin los defectos de forma heredados del mockup |
 | 34 | v34 | 6 | no registrado | Vista de trayectorias publicada y enlazada desde el motor, con guarda de locale, encabezado común y contraste de las cifras rescatadas |
 | 35 | v35 | 37 | no registrado | Referente y cohortes futuras decididos y todos los pendientes de v34 cerrados en encargos autónomos |
-| 36 | v36 | 13 | no registrado | inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
+| 36 | v36 | 13 | no registrado | Inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
 | **Total** | | **266** | | |
 
 ## Detalle cronológico

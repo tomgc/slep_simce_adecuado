@@ -318,11 +318,11 @@ message(sprintf(
 #
 # (b) SLEP con traspaso prospectivo
 #     (ANIO_DATOS_VIGENTE < anio_traspaso <= ANIO_EN_CURSO + 1, D37-2):
-#     administran sus establecimientos desde este año, pero en el directorio
-#     (corte 30-abr del año vigente) aún aparecen como municipales
+#     ya administran sus establecimientos o están por recibirlos, y en el
+#     directorio (corte 30-abr del año vigente) aún aparecen como municipales
 #     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen esos RBDs para que
-#     el SLEP pueda hacer diagnóstico sobre los establecimientos que ya
-#     administra. El motor los marca: sus resultados corresponden íntegramente
+#     el SLEP pueda hacer diagnóstico sobre los establecimientos que
+#     administra o administrará. El motor los marca: sus resultados corresponden íntegramente
 #     a la administración municipal previa al traspaso.
 #
 # SLEP con anio_traspaso > ANIO_EN_CURSO + 1 NO se incluyen: su traspaso

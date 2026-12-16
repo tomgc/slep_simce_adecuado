@@ -69,18 +69,20 @@ Su lectura y reglas de negocio derivadas están documentadas en
 
 `20_insumos/auxiliares/dim_slep_comunas.csv` es el catálogo público de comunas
 por Servicio Local y año de traspaso: una fila por comuna (346 más el
-encabezado), separado por `;`, en UTF-8. La vista de trayectorias lo usa para
+encabezado), separado por `;`, en UTF-8. La vista de trayectorias lo usó para
 armar las cohortes de las olas 2027 a 2029 (decisión D35-2,
-`decisiones/20260924_decision_referente_traspasos.md`).
+`decisiones/20260924_decision_referente_traspasos.md`) hasta la sesión 37:
+desde D37-5 las olas salen del directorio de SLEP por comuna (sección
+siguiente) y este catálogo queda versionado y sin uso, hasta que la ordenación
+del repositorio lo retire.
 
 - **Origen:** repositorio `slep_central_datos`, archivo
   `30_procesamiento/catalogo/dim_slep_comunas.csv`, en el commit `d7a8ec6`
   (último que lo modifica).
 - **md5:** `fdb3015da12264d370a9d670c6886c0b` (igual en el origen y en la copia).
 - **Fecha de copia:** 2026-09-25 (sesión 35).
-- **Regla de actualización:** se recopia cuando cambie el catálogo de origen, y
-  se actualizan aquí el commit, el md5 y la fecha. El build no lee el otro
-  repositorio: solo esta copia (POLITICA §5.2).
+- **Regla de actualización:** sin uso desde D37-5, no se recopia. Mientras se
+  usó, se recopiaba cuando cambiaba el catálogo de origen (POLITICA §5.2).
 - **Versionado:** se versiona. Es un catálogo público de territorio e
   institución, sin persona natural, cubierto por la entrada
   `20_insumos/auxiliares/*.csv` de `50_datos_versionados_autorizados.md`.
@@ -92,7 +94,9 @@ directorio público de Servicios Locales por comuna: una hoja (`Sheet 1`),
 346 filas SLEP × comuna y 26 columnas en minúsculas. El paso 30 lo lee para
 armar `sleps_chile.parquet`; el año de traspaso de cada comuna es el año de
 `agno_mes_traspaso_educ`, que registra las postergaciones (D37-1). Reemplaza
-a `listado_slep_2026.xlsx` (sesión 37).
+a `listado_slep_2026.xlsx` (sesión 37). El paso 36 también lo lee: de él salen
+las olas 2027 a 2029 de la vista de trayectorias, y una comuna con traspaso
+posterior a 2029 queda como postergada sin fecha (D37-5).
 
 - **Origen:** repositorio `slep_categoria_desempeno`, archivo
   `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`, en el

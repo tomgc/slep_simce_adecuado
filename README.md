@@ -200,8 +200,10 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
 - **`33_generar_html.R`**: construye el JSON consolidado y lo embebe en
   `33_motor_template.html` para producir el motor final.
 - **`36_generar_trayectorias.R`**: calcula los datos de la vista con
-  `36_funciones_trayectorias.R`, a partir de los intermedios y del catálogo de
-  olas (`20_insumos/auxiliares/dim_slep_comunas.csv`); los inserta en
+  `36_funciones_trayectorias.R`, a partir de los intermedios y del directorio
+  de Servicios Locales por comuna
+  (`20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`, D37-5),
+  del que salen las olas de traspaso; los inserta en
   `36_trayectorias_template.html` y escribe `40_salidas/trayectorias_traspasos.html`.
 - **`33_verificar_motor.R`** y **`36_verificar_trayectorias.R`**: baterías del
   motor y de la vista. Leen las salidas de `40_salidas/` (las pruebas de

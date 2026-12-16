@@ -118,13 +118,13 @@ cfg <- list(
     list(t='anexo_indicadores_simce.xlsx', badge='xlsx',
          d='Hoja <span class="code-sm">00_RBDs_no_SIMCE</span><br>RBDs que no rinden Simce (excluidos del flag)'),
     list(t='dim_slep_comunas.csv', badge='csv',
-         d='Catálogo público de comunas por Servicio Local y año de traspaso (olas)<br>Copia versionada; origen, md5 y fecha en <span class="code-sm">manifiesto_insumos.md</span><br>Arma las cohortes por traspasar de la vista de trayectorias')
+         d='Catálogo público de comunas por Servicio Local y año de traspaso (olas)<br>Copia versionada; origen, md5 y fecha en <span class="code-sm">manifiesto_insumos.md</span><br>Sin uso desde D37-5 (sesión 37): las olas salen del directorio de SLEP por comuna')
   ),
   aux_uses = c(
     '↘ <code>30_construir_auxiliares.R</code> catálogos territoriales y de establecimientos',
     '↘ <code>31_leer_normalizar.R</code> recuperación de comuna y dependencia por RBD',
     '↘ <code>establecimientos_chile.parquet</code> resolución de nombre, comuna y dependencia',
-    '↘ <code>36_generar_trayectorias.R</code> cohortes por traspasar desde <code>dim_slep_comunas.csv</code> y el directorio'
+    '↘ <code>36_generar_trayectorias.R</code> cohortes por traspasar desde <code>20261126_directorio_slep_total_comuna.xlsx</code> y el directorio'
   ),
 
   etapas = list(
@@ -155,7 +155,7 @@ cfg <- list(
          norm=list()),
     list(n=6, titulo='Generación de la vista de trayectorias', sub='30_procesamiento/',
          head='<span class="code">36_generar_trayectorias.R</span> <span class="bg bg--r">R</span> + <span class="code">36_funciones_trayectorias.R</span> <span class="bg bg--r">R</span> + <span class="code">36_trayectorias_template.html</span> <span class="bg bg--html">HTML</span>',
-         d='Lee <span class="code-sm">simce_rbd</span>, <span class="code-sm">sleps_chile</span>, <span class="code-sm">comunas_chile</span> y <span class="code-sm">establecimientos_chile</span>, más el catálogo de olas <span class="code-sm">dim_slep_comunas.csv</span><br>Muestra, por <strong>cohorte de traspaso</strong>, el itinerario anual de cada Servicio Local en un plano de <strong>% Adecuado</strong> (eje horizontal) y <strong>% Insuficiente</strong> (eje vertical), antes y después de su traspaso; describe trayectorias, no mide el efecto del traspaso<br><strong>Referente municipal</strong> anclado en 2014, el primer año de la serie: los establecimientos que ese año eran municipales y no figuran en el catálogo de Servicios Locales; una marca de ola señala el año en que una ola sale del grupo (D35-1)<br><strong>Cohortes 2027 a 2029</strong>: una unidad por Servicio Local y año de traspaso del catálogo de olas, con los establecimientos que el directorio registra como municipales en sus comunas; todo su itinerario es previo al traspaso (D35-2)<br>Misma regla de filas que el motor (sin marca de la Agencia y al menos 10 evaluados); las cifras de las notas metodológicas salen de los datos<br>Escritura atómica &rarr; <strong>trayectorias_traspasos.html</strong>',
+         d='Lee <span class="code-sm">simce_rbd</span>, <span class="code-sm">sleps_chile</span>, <span class="code-sm">comunas_chile</span> y <span class="code-sm">establecimientos_chile</span>, más el directorio de SLEP por comuna <span class="code-sm">20261126_directorio_slep_total_comuna.xlsx</span>, del que salen las olas (D37-5)<br>Muestra, por <strong>cohorte de traspaso</strong>, el itinerario anual de cada Servicio Local en un plano de <strong>% Adecuado</strong> (eje horizontal) y <strong>% Insuficiente</strong> (eje vertical), antes y después de su traspaso; describe trayectorias, no mide el efecto del traspaso<br><strong>Referente municipal</strong> anclado en 2014, el primer año de la serie: los establecimientos que ese año eran municipales y no figuran en el catálogo de Servicios Locales; una marca de ola señala el año en que una ola sale del grupo (D35-1)<br><strong>Cohortes 2027 a 2029</strong>: una unidad por Servicio Local y año de traspaso del catálogo de olas, con los establecimientos que el directorio registra como municipales en sus comunas; todo su itinerario es previo al traspaso (D35-2)<br>Misma regla de filas que el motor (sin marca de la Agencia y al menos 10 evaluados); las cifras de las notas metodológicas salen de los datos<br>Escritura atómica &rarr; <strong>trayectorias_traspasos.html</strong>',
          flags=c('Sin carga por red: el build se detiene si el HTML trae src o href a http','Mismo encabezado, menú y tipografía gobCL que el motor','Las cohortes por traspasar no tocan sleps_chile.parquet ni el motor'),
          norm=list())
   ),
