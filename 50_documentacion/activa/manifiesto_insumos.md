@@ -85,6 +85,25 @@ armar las cohortes de las olas 2027 a 2029 (decisión D35-2,
   institución, sin persona natural, cubierto por la entrada
   `20_insumos/auxiliares/*.csv` de `50_datos_versionados_autorizados.md`.
 
+## Directorio de SLEP por comuna
+
+`20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx` es el
+directorio público de Servicios Locales por comuna: una hoja (`Sheet 1`),
+346 filas SLEP × comuna y 26 columnas en minúsculas. El paso 30 lo lee para
+armar `sleps_chile.parquet`; el año de traspaso de cada comuna es el año de
+`agno_mes_traspaso_educ`, que registra las postergaciones (D37-1). Reemplaza
+a `listado_slep_2026.xlsx` (sesión 37).
+
+- **Origen:** repositorio `slep_categoria_desempeno`, archivo
+  `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx`, en el
+  commit `5c03e19` (último que lo modifica).
+- **md5:** `52602cd9bc9b5acddeffe8c02589e6f7` (igual en el origen y en la copia).
+- **Fecha de copia:** 2026-12-16 (sesión 37).
+- **Regla de actualización:** se recopia cuando cambie el directorio de
+  origen, y se actualizan aquí el commit, el md5 y la fecha.
+- **Versionado:** se versiona, con su fila en
+  `50_datos_versionados_autorizados.md` (D37-4).
+
 ## Política de versionado
 
 - Los 18 xlsx SIMCE crudos (`20_insumos/simce/{2m,4b}/`) **sí** se versionan:
