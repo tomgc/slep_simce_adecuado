@@ -97,8 +97,9 @@ body{background:var(--s0);color:var(--t1);font-size:var(--f2);font-family:var(--
   margin: 8px 0 0 0; font-size: var(--fs-caption); line-height: 1.6; max-width: 820px; }
 .app-objective strong { font-weight: 700; opacity: 1; }
 /* Barra blanca pegajosa bajo el banner, con la entrada activa subrayada en
-   coral. Las tres entradas son enlaces: las dos del motor cambian la dirección
-   (#comparacion, #panorama) y la tercera abre otra página (D33-2). */
+   coral. Las cuatro entradas son enlaces: las del motor cambian la dirección
+   (#comparacion, #panorama, #alertas; D37-9) y la de trayectorias abre otra
+   página (D33-2). */
 .view-tabs { background: var(--paper); border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 0 rgba(74, 39, 70, 0.04); position: sticky; top: 0; z-index: 40; }
 .view-tabs-inner { display: flex; gap: 0; flex-wrap: wrap; max-width: 1600px;
@@ -359,7 +360,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
   /* Línea de tiempo: reproducir y año en una línea, la pista debajo, a todo el ancho. */
   .pl{flex-wrap:wrap}
   .tk{flex:1 1 100%;min-width:0}
-  /* Las notas metodológicas caben entre los márgenes del velo (a 375 px el 94 %
+  /* Las notas metodológicas caben entre los márgenes del velo (a 375 px el 94%
      del ancho pasaba 1,5 px del borde derecho). */
   .modal{width:calc(100vw - 48px)}
 }
@@ -438,6 +439,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
     <a class="view-tab" data-vista="comparacion" href="index.html">Comparación entre territorios</a>
     <a class="view-tab" data-vista="panorama" href="index.html#panorama">Panorama territorial</a>
     <a class="view-tab is-active" aria-current="page" data-vista="trayectorias" href="trayectorias.html">Trayectorias de los Servicios Locales</a>
+    <a class="view-tab" data-vista="alertas" href="index.html#alertas">Avances y alertas</a>
   </div>
 </nav>
 <div class="app" id="app">
