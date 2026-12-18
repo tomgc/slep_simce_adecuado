@@ -1,0 +1,335 @@
+diff --git a/30_procesamiento/31_leer_normalizar.R b/30_procesamiento/31_leer_normalizar.R
+index 6826b84..c0448dc 100644
+--- a/30_procesamiento/31_leer_normalizar.R
++++ b/30_procesamiento/31_leer_normalizar.R
+@@ -26,7 +26,10 @@
+ #   palu_eda_ade  double     % en estándar adecuado
+ #   palu_eda_ele  double     % en estándar elemental
+ #   palu_eda_ins  double     % en estándar insuficiente
+-#   marca         character  marca de la Agencia, tal como viene en la base
++#   marca         character  marca de la Agencia sobre el resultado por estándar,
++#                            tal como viene en la base: marca_eda_<prueba><nivel>_rbd
++#                            si la base la trae (solo 2014), si no
++#                            marca_<prueba><nivel>_rbd (D37-7)
+ #   preliminar    logical    TRUE si el año se leyó de un *_preliminar.xlsx (regla R3)
+ #   simbologia    logical    TRUE si la fila tiene resultado por estándar
+ #                            (fila_con_resultado()) y marca no vacía: resultado
+@@ -235,6 +238,10 @@ message(sprintf("    OK: %d archivos detectados (%d por nivel), años %s.",
+ # ============================================================================
+ 
+ # Extrae las columnas base (rbd, nom_rbd, comuna y GSE) y las de la prueba, y asigna prueba="lect" o "mate".
++# La marca es la del resultado por estándar (D37-7): en 2014 la Agencia publicó
++# dos, marca_<prueba><nivel>_rbd para el puntaje promedio y
++# marca_eda_<prueba><nivel>_rbd para los estándares; desde 2015 publica solo la
++# primera. Si la base trae la de estándares, se usa esa.
+ extraer_prueba <- function(df_raw, nivel, prueba) {
+   sufijo <- paste0(prueba, nivel)  # p. ej. "lect2m" o "mate4b"
+ 
+@@ -243,6 +250,8 @@ extraer_prueba <- function(df_raw, nivel, prueba) {
+   col_ele   <- paste0("palu_eda_ele_", sufijo, "_rbd")
+   col_ins   <- paste0("palu_eda_ins_", sufijo, "_rbd")
+   col_marca <- paste0("marca_",        sufijo, "_rbd")
++  col_marca_eda <- paste0("marca_eda_", sufijo, "_rbd")
++  if (col_marca_eda %in% names(df_raw)) col_marca <- col_marca_eda
+ 
+   # Coerción defensiva: si el valor viene con coma decimal, normalizar
+   # antes de as.numeric/as.integer.
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 48acd74..90c658b 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -1832,7 +1832,7 @@ code {
+       }
+ 
+       // Último año con datos SIMCE. Un SLEP cuyo anio_traspaso es posterior
+-      // administra sus establecimientos desde un año sin datos aún: sus
++      // recibió o recibirá sus establecimientos en un año sin datos aún: sus
+       // resultados corresponden íntegramente a la administración previa
+       // (municipal). Se marca en la UI.
+       const ANIO_DATOS_MAX = YEARS.length ? Math.max.apply(null, YEARS) : null;
+@@ -1841,6 +1841,23 @@ code {
+           && anioTraspaso > ANIO_DATOS_MAX;
+       }
+ 
++      // Años de traspaso de los SLEP prospectivos del catálogo, en orden (D37-8):
++      // la nota de la tabla los nombra todos, sin escribir años a mano (D35-19).
++      const ANIOS_PROSPECTIVOS = Array.from(new Set(
++        SLEPS.map(s => s.anio_traspaso).filter(slepEsProspectivo)
++      )).sort((a, b) => a - b);
++      function rotuloTraspasoProspectivo() {
++        const a = ANIOS_PROSPECTIVOS;
++        if (a.length === 0) return "";
++        if (a.length === 1) return "Traspaso " + a[0];
++        return "Traspasos " + a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
++      }
++
++      // Número de comunas en palabras, con singular (D37-8).
++      function textoComunas(n) {
++        return n + (n === 1 ? " comuna" : " comunas");
++      }
++
+       // Año de corte para segmentar visualmente la serie de un SLEP en gestión
+       // municipal previa (años < traspaso) vs gestión SLEP (años >= traspaso).
+       // Regla única: solo aplica a territorios kind="slep" YA traspasados, es
+@@ -1870,6 +1887,7 @@ code {
+       return {
+         YEARS, GAP_YEARS, PRELIMINAR_YEARS, GSE_LEVELS,
+         ANIO_DATOS_MAX, slepEsProspectivo, entidadDependeSlep, anioCorteTraspaso,
++        ANIOS_PROSPECTIVOS, rotuloTraspasoProspectivo, textoComunas,
+         generateSeriesByRbd, generateSeriesByDepe,
+         generateSeriesByEstab, generateSeriesByNacional, gseActualDeEstab, ESTAB_LIST,
+         getSeriesForEntity,
+@@ -2097,13 +2115,13 @@ code {
+           })()
+         : null;
+       const meta = entity.kind === "slep"
+-        ? `SLEP · ${entity.comunas.length} comunas · ${nEstabSlep !== null ? nEstabSlep : "…"} establecimientos`
++        ? `SLEP · ${SimceData.textoComunas(entity.comunas.length)} · ${nEstabSlep !== null ? nEstabSlep : "…"} establecimientos`
+         : entity.kind === "region"
+         ? `Región · ${entity.comunas.length} comunas`
+         : entity.kind === "nacional"
+         ? `Nacional · ${entity.depe2 ? SimceData.DEPE2_LABELS[entity.depe2] : "Todas las dependencias"}`
+         : entity.kind === "group"
+-        ? `Grupo · ${entity.comunas.length} comunas`
++        ? `Grupo · ${SimceData.textoComunas(entity.comunas.length)}`
+         : entity.depe2 ? SimceData.DEPE2_LABELS[entity.depe2] : "Comuna";
+       const hasEstabs = entity.comunas && entity.comunas.length > 0;
+       return (
+@@ -3267,9 +3285,9 @@ code {
+               )}
+               <b>(N)</b> Número de estudiantes a los que corresponde ese porcentaje.
+             </p>
+-            <p style={{ marginTop: 6 }}>
+-              <b>Traspaso {SimceData.ANIO_DATOS_MAX != null ? SimceData.ANIO_DATOS_MAX + 1 : ""}:</b> los SLEP con año de traspaso posterior al último dato disponible se incluyen con los establecimientos que administran desde su traspaso. Sus resultados corresponden íntegramente a la administración municipal previa y permiten un diagnóstico de base.
+-            </p>
++            {SimceData.ANIOS_PROSPECTIVOS.length > 0 && (<p style={{ marginTop: 6 }}>
++              <b>{SimceData.rotuloTraspasoProspectivo()}:</b> los SLEP con año de traspaso posterior al último dato disponible se incluyen con los establecimientos que administran o administrarán desde su traspaso. Sus resultados corresponden íntegramente a la administración municipal previa y permiten un diagnóstico de base.
++            </p>)}
+           </div>
+           <div className="heat-legend-scale">
+             <div className="heat-scale-bar" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+@@ -3479,10 +3497,10 @@ code {
+         // Meta
+         const metaProsp = ent.kind === "slep" && SimceData.slepEsProspectivo(ent.anio_traspaso)
+           ? ` · traspaso ${ent.anio_traspaso}` : "";
+-        const meta = (ent.kind === "slep"   ? `SLEP · ${ent.comunas.length} comunas`
++        const meta = (ent.kind === "slep"   ? `SLEP · ${SimceData.textoComunas(ent.comunas.length)}`
+           : ent.kind === "region" ? `Región · ${ent.comunas.length} comunas`
+           : ent.kind === "estab"  ? `RBD ${ent.rbd}`
+-          : ent.kind === "group"  ? `Grupo · ${ent.comunas.length} comunas`
++          : ent.kind === "group"  ? `Grupo · ${SimceData.textoComunas(ent.comunas.length)}`
+           : ent.depe2 ? (SimceData.DEPE2_LABELS[ent.depe2] || ent.depe2) : "Comuna") + metaProsp;
+         txt(truncar(meta, MAX_CHARS_META), {
+           x: 20, y: 38,
+@@ -3942,11 +3960,11 @@ code {
+     // panorama y en la cabecera del SVG exportado.
+     function metaTerritorio(entity) {
+       if (!entity) return "";
+-      if (entity.kind === "slep") return `SLEP · ${entity.comunas.length} comunas`;
++      if (entity.kind === "slep") return `SLEP · ${SimceData.textoComunas(entity.comunas.length)}`;
+       if (entity.kind === "region") return `Región · ${entity.comunas.length} comunas`;
+       if (entity.kind === "estab") return `RBD ${entity.rbd} · ${entity.com}`;
+       if (entity.kind === "nacional") return entity.depe2 ? (SimceData.DEPE2_LABELS[entity.depe2] || "Chile") : "Todas las dependencias";
+-      if (entity.kind === "group") return `Grupo · ${entity.comunas.length} comunas`;
++      if (entity.kind === "group") return `Grupo · ${SimceData.textoComunas(entity.comunas.length)}`;
+       return entity.depe2 ? (SimceData.DEPE2_LABELS[entity.depe2] || "Comuna") : "Comuna";
+     }
+ 
+@@ -4793,7 +4811,7 @@ code {
+                               onChange={() => toggleSel(s.cod_slep, selectedSleps, setSelectedSleps)} />
+                             <span className="check-name">{s.nombre}</span>
+                             <span className="check-region">
+-                              {s.comunas.length} comunas · traspaso {s.anio_traspaso || "pendiente"}
++                              {SimceData.textoComunas(s.comunas.length)} · traspaso {s.anio_traspaso || "pendiente"}
+                               {SimceData.slepEsProspectivo(s.anio_traspaso) && (
+                                 <span className="badge-traspaso" title={"Traspaso " + s.anio_traspaso + ": los resultados mostrados corresponden íntegramente a la administración municipal previa al traspaso."}>
+                                   Traspaso {s.anio_traspaso}
+@@ -5294,11 +5312,11 @@ code {
+                     <span className="entity-swatch" style={{ background: ent.color }} />
+                     <span className="sg-ent-name">{ent.name}</span>
+                     <span className="sg-ent-meta">
+-                      {ent.kind === "slep" ? `SLEP · ${ent.comunas.length} comunas`
++                      {ent.kind === "slep" ? `SLEP · ${SimceData.textoComunas(ent.comunas.length)}`
+                         : ent.kind === "region" ? `Región · ${ent.comunas.length} comunas`
+                         : ent.kind === "estab" ? `RBD ${ent.rbd} · ${ent.com}`
+                         : ent.kind === "nacional" ? (ent.depe2 ? SimceData.DEPE2_LABELS[ent.depe2] : "Todas las dependencias")
+-                        : ent.kind === "group" ? `Grupo · ${ent.comunas.length} comunas`
++                        : ent.kind === "group" ? `Grupo · ${SimceData.textoComunas(ent.comunas.length)}`
+                         : ent.depe2 ? SimceData.DEPE2_LABELS[ent.depe2] : "Comuna"}
+                     </span>
+                   </div>
+@@ -5365,7 +5383,7 @@ code {
+                     <article className="note">
+                       <h4>Servicios Locales de Educación Pública (SLEP)</h4>
+                       <p>Los SLEP son los organismos públicos que, en el marco de la Ley 21.040 (Sistema de Educación Pública), asumen progresivamente la administración de los establecimientos que antes dependían de los municipios. Cada SLEP recibe sus establecimientos en un <b>año de traspaso</b> específico.</p>
+-                      <p>En esta herramienta, los establecimientos se clasifican según su dependencia <b>actual</b>. Un SLEP agrupa a sus establecimientos en toda la serie histórica, incluidos los años anteriores a su traspaso, cuando la gestión era municipal. Por lo tanto, <b>las cifras previas al año de traspaso no son atribuibles a la gestión del SLEP</b>, sino a la administración municipal de ese periodo. Los SLEP con traspaso posterior al último año con datos se incluyen con los establecimientos que administrarán, cuyos resultados corresponden íntegramente a la gestión municipal previa.</p>
++                      <p>En esta herramienta, los establecimientos se clasifican según su dependencia <b>actual</b>. Un SLEP agrupa a sus establecimientos en toda la serie histórica, incluidos los años anteriores a su traspaso, cuando la gestión era municipal. Por lo tanto, <b>las cifras previas al año de traspaso no son atribuibles a la gestión del SLEP</b>, sino a la administración municipal de ese periodo. Los SLEP con traspaso posterior al último año con datos se incluyen con los establecimientos que administran o administrarán desde su traspaso, cuyos resultados corresponden íntegramente a la gestión municipal previa.</p>
+                     </article>
+                     <article className="note">
+                       <h4>Fórmula de agregación ponderada</h4>
+@@ -5375,7 +5393,7 @@ code {
+                     </article>
+                     <article className="note">
+                       <h4>Resultados con simbología adicional</h4>
+-                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia.</p>
++                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra.</p>
+                     </article>
+                     <article className="note">
+                       <h4>Regla GSE dinámico</h4>
+diff --git a/30_procesamiento/33_verificar_motor.R b/30_procesamiento/33_verificar_motor.R
+index 97f3cc0..78b74fd 100644
+--- a/30_procesamiento/33_verificar_motor.R
++++ b/30_procesamiento/33_verificar_motor.R
+@@ -43,13 +43,17 @@
+ #   M12 El modal lista exactamente los establecimientos que cuenta el «‡»: en
+ #       cada comuna, con y sin dependencia, nivel, prueba y año, los RBD de
+ #       filasSimbologia() son tantos como el n_simb de la serie (D36-13).
++#   M13 La nota de la tabla nombra los años de traspaso de todos los SLEP
++#       prospectivos del catálogo y dice que administran o administrarán sus
++#       establecimientos, y el selector de SLEP y la cabecera del supergrid
++#       escriben «1 comuna» en singular (D37-8).
+ #
+ # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
+ #           ruta que se pase como primer argumento;
+ #           20_insumos/simce/{2m,4b}/ (M3);
+ #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
+ #           10_utils/10_html.R (M2).
+-# Requiere: chromote y Chrome (M4 a M12 leen el motor en el navegador).
++# Requiere: chromote y Chrome (M4 a M13 leen el motor en el navegador).
+ # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
+ #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
+ #           borran al leerlo.
+@@ -135,6 +139,11 @@ ESPERADO_M9_EXCL  <- c(n_estab = 54L, n_eval = 1184L)
+ ESPERADO_M10_FILAS <- 1L   # 55 - 54: el establecimiento con simbología en Lectura 2025
+ ANCHO_CASILLA     <- 375L
+ ANCHO_CONTROL_CASILLA <- "600px"   # ancho mínimo plantado en la etiqueta para el control de M11
++# M13 (D37-8): ancho de la ventana y texto fijo de la nota de la tabla, tras su
++# rótulo de años.
++ANCHO_NOTA_TRASPASO <- 1280L
++TEXTO_NOTA_TRASPASO <- paste0(": los SLEP con año de traspaso posterior al último dato disponible se ",
++                              "incluyen con los establecimientos que administran o administrarán desde su traspaso.")
+ 
+ # ---- Informe ---------------------------------------------------------------------
+ 
+@@ -953,7 +962,90 @@ comprobar(
+     m12$nacional$difieren, if (m12_ctl_detecta) "detectado" else "no_detectado")
+ )
+ 
+-# Cierra el navegador que abrió chromote para M4 a M12.
++# ---- M13. Nota de los traspasos prospectivos y «comuna» en singular (D37-8) ----------
++# Recuento independiente desde el JSON del motor: los años de traspaso de los
++# SLEP del catálogo posteriores al último año con datos, en orden, y el rótulo
++# que les corresponde («Traspaso A» o «Traspasos A, B y C»); el SLEP con una
++# sola comuna, si hay alguno. En el navegador: el texto del párrafo de la nota
++# de la tabla; en la pestaña SLEP del modal «Agregar territorio», la etiqueta
++# de cada SLEP; y, tras agregar el primer SLEP de una comuna, su cabecera en el
++# supergrid. Control positivo: el rótulo con un año de más no calza con la
++# nota, y la etiqueta y la cabecera en plural («1 comunas»), plantadas en la
++# página abierta, se detectan.
++rotulo_traspaso <- function(a) {
++  if (length(a) == 1L) paste("Traspaso", a) else
++    paste0("Traspasos ", paste(utils::head(a, -1), collapse = ", "), " y ", utils::tail(a, 1))
++}
++m13 <- intentar({
++  J <- extraer_json_motor(html)
++  sl <- do.call(rbind, lapply(J$sleps, function(r) data.frame(
++    cod = r$cod_slep, nom = r$nombre_slep, anio = as.integer(r$anio_traspaso %||% NA), com = r$cod_com_rbd)))
++  ult <- max(as.integer(unlist(J$meta$anios)))
++  anios_prosp <- sort(unique(sl$anio[!is.na(sl$anio) & sl$anio > ult]))
++  if (length(anios_prosp) == 0L) stop("el catálogo no trae SLEP prospectivos")
++  ncom <- tapply(sl$com, sl$nom, function(x) length(unique(x)))
++  uno <- names(ncom)[ncom == 1L]
++  esperado <- paste0(rotulo_traspaso(anios_prosp), TEXTO_NOTA_TRASPASO)
++  ctl_nota <- paste0(rotulo_traspaso(c(anios_prosp, max(anios_prosp) + 1L)), TEXTO_NOTA_TRASPASO)
++  con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
++    nota <- js(s, paste0("(() => { const p = Array.from(document.querySelectorAll('p')).find(e => ",
++                         "e.textContent.includes('posterior al último dato disponible')); ",
++                         "return p ? p.textContent.replace(/\\s+/g, ' ').trim() : ''; })()"))
++    abrir_modal(s)
++    js(s, sprintf("%s.click()", js_pestana(PESTANA_AGREGAR))); Sys.sleep(ESPERA_CLIC_S); cuadro(s)
++    JS_ETIQUETAS <- paste0("JSON.stringify(Array.from(document.querySelectorAll('.modal .check-row')).map(l => ",
++                           "({ nom: (l.querySelector('.check-name') || {}).textContent || '', ",
++                           "reg: ((l.querySelector('.check-region') || {}).textContent || '').replace(/\\s+/g, ' ').trim() })))")
++    et <- js_json(s, JS_ETIQUETAS)
++    # Control: la etiqueta del primer SLEP de una comuna, en plural.
++    js(s, sprintf(paste0("(() => { const l = Array.from(document.querySelectorAll('.modal .check-row')).find(x => ",
++                         "(x.querySelector('.check-name') || {}).textContent === %s); ",
++                         "const r = l.querySelector('.check-region'); ",
++                         "const t = Array.from(r.childNodes).find(n => n.nodeType === 3 && n.textContent.startsWith('1 comuna')); ",
++                         "t.textContent = t.textContent.replace('1 comuna', '1 comunas'); return true; })()"),
++                  jsonlite::toJSON(uno[1], auto_unbox = TRUE)))
++    et_ctl <- js_json(s, JS_ETIQUETAS)
++    # Agrega el primer SLEP de una comuna y lee su cabecera en el supergrid.
++    nom_js <- jsonlite::toJSON(uno[1], auto_unbox = TRUE)
++    js(s, sprintf(paste0("(() => { const l = Array.from(document.querySelectorAll('.modal .check-row')).find(x => ",
++                         "(x.querySelector('.check-name') || {}).textContent === %s); ",
++                         "const i = l.querySelector('input'); if (!i.checked) i.click(); return true; })()"), nom_js))
++    cuadro(s); Sys.sleep(ESPERA_CLIC_S)
++    js(s, "Array.from(document.querySelectorAll('.modal .btn')).find(b => /Agregar al an/.test(b.textContent)).click()")
++    JS_CABECERA <- sprintf(paste0("(() => { const h = Array.from(document.querySelectorAll('.supergrid-entity-head')).find(e => ",
++                                  "((e.querySelector('.sg-ent-name') || {}).textContent || '').endsWith(%s)); ",
++                                  "return h ? h.querySelector('.sg-ent-meta').textContent.replace(/\\s+/g, ' ').trim() : ''; })()"), nom_js)
++    esperar(s, sprintf("%s !== ''", JS_CABECERA), 10); cuadro(s)
++    cab <- js(s, JS_CABECERA)
++    # Control: la misma cabecera, en plural.
++    js(s, sprintf(paste0("(() => { const h = Array.from(document.querySelectorAll('.supergrid-entity-head')).find(e => ",
++                         "((e.querySelector('.sg-ent-name') || {}).textContent || '').endsWith(%s)); ",
++                         "const m = h.querySelector('.sg-ent-meta'); m.textContent = m.textContent.replace('1 comuna', '1 comunas'); ",
++                         "return true; })()"), nom_js))
++    cab_ctl <- js(s, JS_CABECERA)
++    list(nota = nota, esperado = esperado, ctl_nota = ctl_nota, uno = uno, et = et, et_ctl = et_ctl,
++         ncom = ncom, cab = cab, cab_ctl = cab_ctl)
++  })
++})
++singular_ok <- function(et, uno, ncom) {
++  all(vapply(uno, function(n) any(et$nom == n & startsWith(et$reg, "1 comuna ·")), logical(1))) &&
++    all(vapply(setdiff(names(ncom), uno), function(n) any(et$nom == n &
++      startsWith(et$reg, paste0(ncom[[n]], " comunas ·"))), logical(1)))
++}
++m13_ok_real <- !es_error(m13) && startsWith(m13$nota, m13$esperado) && length(m13$uno) > 0 &&
++  singular_ok(m13$et, m13$uno, m13$ncom) && identical(m13$cab, "SLEP · 1 comuna")
++m13_ctl_detecta <- !es_error(m13) && !startsWith(m13$nota, m13$ctl_nota) &&
++  !singular_ok(m13$et_ctl, m13$uno, m13$ncom) && !identical(m13$cab_ctl, "SLEP · 1 comuna")
++comprobar(
++  "M13", "La nota de la tabla nombra los años de traspaso de los SLEP prospectivos, y el selector y el supergrid escriben «1 comuna» en singular (D37-8)",
++  m13_ok_real && m13_ctl_detecta,
++  if (es_error(m13)) mensaje(m13) else sprintf(
++    "nota «%s» (empieza como la esperada: %s); SLEP con una comuna: %s; etiquetas leídas %d; cabecera del supergrid «%s»; control con un año de más y con «1 comunas» plantado: %s",
++    m13$nota, startsWith(m13$nota, m13$esperado), paste(m13$uno, collapse = ", "), nrow(m13$et), m13$cab,
++    if (m13_ctl_detecta) "detectado" else "no_detectado")
++)
++
++# Cierra el navegador que abrió chromote para M4 a M13.
+ if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromote_object()) {
+   try(chromote::default_chromote_object()$close(), silent = TRUE)
+ }
+diff --git a/30_procesamiento/36_verificar_trayectorias.R b/30_procesamiento/36_verificar_trayectorias.R
+index 33ec847..2aef87a 100644
+--- a/30_procesamiento/36_verificar_trayectorias.R
++++ b/30_procesamiento/36_verificar_trayectorias.R
+@@ -510,9 +510,13 @@ comprobar(
+ # exactamente las filas con resultado y marca de la Agencia (simbología
+ # adicional) del recuento independiente: la sonda S1 del encargo
+ # 20261109_inclusion_resultados_simbologia, que cuenta sobre los 18 xlsx sin
+-# pasar por el pipeline, y el recuento de esta batería sobre el parquet.
++# pasar por el pipeline, y el recuento de esta batería sobre el parquet. Desde
++# D37-7 (encargo 20261218_simbologia_2014), la marca de 2014 es la de los
++# estándares (marca_eda_*), que ninguna fila con resultado trae: la sonda
++# 50_sonda_marcas.R de ese encargo cuenta 1.699 filas con simbología, las 2.008
++# de la sonda S1 menos las 309 de 2014 con la marca del puntaje.
+ ESPERADO_FILAS_VALIDAS <- 142353L  # sonda S1, línea «validas»
+-ESPERADO_FILAS_SIMB    <- 2008L    # sonda S1, línea «simb»
++ESPERADO_FILAS_SIMB    <- 1699L    # sonda 50_sonda_marcas.R (D37-7); antes 2.008
+ 
+ ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
+ simb_base  <- sum(!is.na(base_g$marca))
+@@ -741,7 +745,8 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
+ # contaban por la comuna de la fila más reciente en simce_rbd (479, 407 y 408,
+ # con 12 de los 17 cerrados dentro). Con la regla de filas de D36-1 (encargo
+ # 20261109_inclusion_resultados_simbologia) el referente gana los 34
+-# establecimientos cuyo único resultado de 2014 traía simbología adicional: los
++# establecimientos cuyo único resultado de 2014 traía la marca del puntaje (que
++# desde D37-7 no cuenta como simbología adicional; siguen en el referente): los
+ # valores pasan de 1.299, 1.282 y 475/406/401 a 1.333, 1.316 y 491/417/408,
+ # según un recuento independiente sobre los xlsx, el directorio, el listado de
+ # Servicios Locales y el catálogo de olas (log del encargo, FASE T2).
