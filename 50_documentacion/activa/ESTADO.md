@@ -7,7 +7,7 @@ sesion_actual: v37
 ultima_actividad: 2026-12-18
 maneja_sensibles: false
 tipo_pendiente: deuda_tecnica
-sesion_abierta: false
+sesion_abierta: true
 maquina: estacion_windows
 commit_cierre: 2b2eea5
 traspaso_vigente: traspaso_cierre_v37.md
