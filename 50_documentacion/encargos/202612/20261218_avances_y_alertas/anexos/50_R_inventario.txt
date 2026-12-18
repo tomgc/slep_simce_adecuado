@@ -1,0 +1,38 @@
+Inventario de afirmaciones auditables (FASE R paso 1), desde 50_log.md
+R-01 H1: origin slep_simce_adecuado, HEAD y origin/main en 64e3fdb, rama main, sin stash ni staging
+R-02 árbol de partida: las 8 rutas ?? de §4 paso 2
+R-03 H3: md5 de los cinco depositados y de <DEC> iguales a §10
+R-04 BASE f0: md5 de los siete archivos iguales a §1; 10_alertas.R no existe
+R-05 git apply --check de T1 y T2 rc 0 en FASE 0
+R-06 numstat de T1 y T2 iguales a §1
+R-07 sonda de entorno: comparadas 8, difieren 0
+R-08 BUILD f0 rc 0
+R-09 TAGREG f0 9/9
+R-10 MD5S f0 igual a MD5S pre
+R-11 TRAY f0 f8f031324e04e888f4d56c3787b37c10
+R-12 TEXTOS f0 motor 0 0 0 0 vista 0 1
+R-13 VMOTOR f0 13/13 y VTRAY f0 36/36
+R-14 commit docs(encargo) b18146e con las 7 rutas
+R-15 T1: git apply rc 0 y BASE T1 igual a §1
+R-16 T1: md5 de 10_utils/10_alertas.R 028cda8aafda02596fdb9b1465c54036
+R-17 BUILD T1 rc 0
+R-18 TALERT T1 16 casos
+R-19 MD5S T1 igual a MD5S f0
+R-20 BLOQUES T1: solo alertas nuevo
+R-21 ALERTAS T1: cifras independientes y del motor coinciden (CC 60 15 13 3 7, tarjetas 8 1 2 3 13 19; país 3886, 10.4 y 10.6)
+R-22 TEXTOS T1 motor 1 1 2 0 vista 1 0
+R-23 TRAY T1 da46d8aed288b76ccea9a9a89f48dbfd
+R-24 VMOTOR T1 16/16 y VTRAY T1 36/36
+R-25 commit T1 1c217b6 con las 7 rutas de T1
+R-26 T2: git apply rc 0 y BASE T2 igual a §5
+R-27 BUILD, MD5S, TRAY y TEXTOS T2 iguales a T1
+R-28 commit T2 d5f2ad9 con <DEC> y README.md
+R-29 🔒1 intermedios y bloques del motor sin cambio salvo alertas
+R-30 🔒2 sin atribución
+R-31 🔒3 solo cambian los archivos de T1 y T2 y <DEC>
+R-32 🔒4 docs/ y 20_insumos/ intactos
+R-33 alcance global: árbol sin residuo y md5 del encargo igual a la ficha
+R-34 parches aplicados enteros (--check --reverse)
+R-35 entrada del menú en la fuente única del sitio
+R-36 regresión completa con los literales de T1
+R-37 lecturas previas a la creación del log (§0.3)
