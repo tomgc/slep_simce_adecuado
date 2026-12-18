@@ -1,6 +1,6 @@
 # Backlog histórico acumulativo — slep_simce_adecuado
 
-- **Cobertura:** sesiones 1–36 (traspasos v01–v36). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s36 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
+- **Cobertura:** sesiones 1–37 (traspasos v01–v37). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s37 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
 - **Propósito:** registro acumulativo único de los cambios del proyecto, numerados correlativamente. Resuelve de forma definitiva la nota de continuidad heredada de v09 ("consolidar backlog v01–v08").
 - **Regla de mantenimiento:** este es un documento **vivo**. Cada traspaso de cierre futuro documenta solo su delta y **agrega aquí** sus ítems continuando la numeración. Los traspasos (inmutables) referencian este archivo en su sección 5 en lugar de duplicar el histórico.
 
@@ -48,14 +48,14 @@ detalle.
 
 | Código | Categoría | N° | % | Descripción y ejemplos |
 |--------|-----------|----|---|------------------------|
-| P | Pipeline R | 22 | 8,3% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
-| UI | Motor HTML / React / D3 | 100 | 37,6% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
-| D | Datos / Insumos | 13 | 4,9% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
-| DOC | Documentación | 63 | 23,7% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
-| REPO | Gobernanza del repo / Despliegue | 39 | 14,7% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
-| Infra | Infraestructura (escáner, orquestador, CI) | 13 | 4,9% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
-| DT | Deuda técnica | 16 | 6,0% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
-| **Total** | | **266** | **100,0%** | |
+| P | Pipeline R | 27 | 9,5% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
+| UI | Motor HTML / React / D3 | 104 | 36,5% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
+| D | Datos / Insumos | 13 | 4,6% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
+| DOC | Documentación | 67 | 23,5% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
+| REPO | Gobernanza del repo / Despliegue | 43 | 15,1% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
+| Infra | Infraestructura (escáner, orquestador, CI) | 15 | 5,3% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
+| DT | Deuda técnica | 16 | 5,6% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
+| **Total** | | **285** | **100,0%** | |
 
 ## Resumen estadístico por sesión
 
@@ -98,7 +98,8 @@ detalle.
 | 34 | v34 | 6 | no registrado | Vista de trayectorias publicada y enlazada desde el motor, con guarda de locale, encabezado común y contraste de las cifras rescatadas |
 | 35 | v35 | 37 | no registrado | Referente y cohortes futuras decididos y todos los pendientes de v34 cerrados en encargos autónomos |
 | 36 | v36 | 13 | no registrado | Inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
-| **Total** | | **266** | | |
+| 37 | v37 | 19 | no registrado | SLEP 2027 en el motor y olas de la vista desde el directorio de SLEP, simbología de 2014 corregida y pestaña «Avances y alertas» con reglas en R |
+| **Total** | | **285** | | |
 
 ## Detalle cronológico
 
@@ -542,3 +543,27 @@ detalle.
 266. [D] Cortes 2025 y 2026 del directorio oficial, su estructura y sus frecuencias, renombrados con prefijo de fecha en la carpeta de insumos de `slep_directorio_territorio`; este proyecto sigue con el corte 2025 (D36-2).
 
 **Delta del backlog:** 13 entradas nuevas (254–266). Sin cambios de taxonomía. Total acumulado: 266. La sesión se reparte entre una regla de datos con efecto visible (P, UI) y la higiene del repositorio (REPO, DOC); Infra crece con la prueba que fija la regla del modal.
+
+### Sesión 37 — 2026-12-18
+
+267. [P] El directorio de SLEP por comuna del 2026-11-26 es la fuente canónica del año de traspaso (año de `agno_mes_traspaso_educ`) y la rama prospectiva llega hasta `ANIO_EN_CURSO + 1`: el motor suma los 9 SLEP con traspaso 2027 sin cambiar las cifras publicadas (D37-1, D37-2). Commit `237785a`.
+268. [P] El catálogo de Servicios Locales de la vista excluye las olas por traspasar, para que el cambio del motor no la altere (D37-3). Commit `5ed5957`.
+269. [REPO] `listado_slep_2026.xlsx` sale del repositorio con `git rm` y el directorio entra con su fila en datos autorizados y su sección en el manifiesto (D37-4). Commit `237785a`.
+270. [P] Las olas de la vista salen del mismo directorio: las unidades por ola 2027, 2028 y 2029 pasan de 13, 11 y 13 a 9, 12 y 13 (D37-5). Commit `e94d2a9`.
+271. [UI] La vista nombra aparte a los postergados en el rótulo, el tooltip y la nota del referente (D37-6). Commit `e94d2a9`.
+272. [DOC] Decisión D37-1 a D37-6, README, manifiesto y suite al día con el directorio de SLEP. Commit `e7eb194`.
+273. [REPO] Publicación de D37-1, D37-5 y D37-6 en GitHub Pages, verificada por sha256 en la URL pública. Commit `bd83b49`.
+274. [P] La simbología adicional de 2014 usa la marca de estándares (`marca_eda_*`): la simbología total baja de 2.008 a 1.699 filas y solo cambia 2014 (D37-7). Commit `06e0378`.
+275. [UI] La nota de la tabla nombra los años de traspaso desde el catálogo («Traspasos 2026 y 2027 … administran o administrarán») y el selector dice «1 comuna» (D37-8). Commit `06e0378`.
+276. [Infra] Batería del motor con M13 para D37-7 y D37-8; pasa de 12 a 13 pruebas. Commit `06e0378`.
+277. [DOC] Decisión D37-7 y D37-8 y README al día. Commit `ce66696`.
+278. [REPO] Publicación de D37-7 y D37-8 en GitHub Pages. Commit `64e3fdb`.
+279. [UI] Pestaña «Avances y alertas» del motor: resumen por territorio y nivel, tarjetas de avances y alertas que filtran la tabla, columna gráfica de la posición en el grupo, descarga CSV, panel de uso y nombre que abre la comparación (D37-9). Commit `1c217b6`.
+280. [P] Las reglas y cifras de «Avances y alertas» se calculan en R (`10_utils/10_alertas.R`, bloque `alertas` del JSON del motor) con `.tests_alertas()` de 16 casos (D37-9). Commit `1c217b6`.
+281. [UI] El selector de nivel dice «Básica» y «Media» en las tres pantallas del motor (D37-9). Commit `1c217b6`.
+282. [Infra] Batería del motor con M14 a M16 (tabla y tarjetas iguales a R en 1.221 combinaciones, textos del resumen, ruta del nombre y CSV) y M4 sobre `#alertas`; pasa de 13 a 16 pruebas. Commit `1c217b6`.
+283. [DOC] Decisión D37-9 y README al día. Commit `d5f2ad9`.
+284. [REPO] Publicación de D37-9 en GitHub Pages, verificada por md5 en la URL pública. Commit `e38dcde`.
+285. [DOC] Cuatro encargos con sus logs y evaluaciones versionados, y registro de 10 errores del asistente en el traspaso v37.
+
+**Delta del backlog:** 19 entradas nuevas (267–285). Sin cambios de taxonomía. Total acumulado: 285. Pipeline R y la interfaz se reparten la sesión: el directorio de SLEP y las reglas de alertas pasan a R, y la pestaña nueva es la mayor adición visible desde la vista de trayectorias. REPO crece con tres publicaciones verificadas por hash.
