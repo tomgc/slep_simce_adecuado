@@ -510,9 +510,13 @@ comprobar(
 # exactamente las filas con resultado y marca de la Agencia (simbología
 # adicional) del recuento independiente: la sonda S1 del encargo
 # 20261109_inclusion_resultados_simbologia, que cuenta sobre los 18 xlsx sin
-# pasar por el pipeline, y el recuento de esta batería sobre el parquet.
+# pasar por el pipeline, y el recuento de esta batería sobre el parquet. Desde
+# D37-7 (encargo 20261218_simbologia_2014), la marca de 2014 es la de los
+# estándares (marca_eda_*), que ninguna fila con resultado trae: la sonda
+# 50_sonda_marcas.R de ese encargo cuenta 1.699 filas con simbología, las 2.008
+# de la sonda S1 menos las 309 de 2014 con la marca del puntaje.
 ESPERADO_FILAS_VALIDAS <- 142353L  # sonda S1, línea «validas»
-ESPERADO_FILAS_SIMB    <- 2008L    # sonda S1, línea «simb»
+ESPERADO_FILAS_SIMB    <- 1699L    # sonda 50_sonda_marcas.R (D37-7); antes 2.008
 
 ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
 simb_base  <- sum(!is.na(base_g$marca))
@@ -741,7 +745,8 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
 # contaban por la comuna de la fila más reciente en simce_rbd (479, 407 y 408,
 # con 12 de los 17 cerrados dentro). Con la regla de filas de D36-1 (encargo
 # 20261109_inclusion_resultados_simbologia) el referente gana los 34
-# establecimientos cuyo único resultado de 2014 traía simbología adicional: los
+# establecimientos cuyo único resultado de 2014 traía la marca del puntaje (que
+# desde D37-7 no cuenta como simbología adicional; siguen en el referente): los
 # valores pasan de 1.299, 1.282 y 475/406/401 a 1.333, 1.316 y 491/417/408,
 # según un recuento independiente sobre los xlsx, el directorio, el listado de
 # Servicios Locales y el catálogo de olas (log del encargo, FASE T2).

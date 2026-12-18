@@ -43,13 +43,17 @@
 #   M12 El modal lista exactamente los establecimientos que cuenta el «‡»: en
 #       cada comuna, con y sin dependencia, nivel, prueba y año, los RBD de
 #       filasSimbologia() son tantos como el n_simb de la serie (D36-13).
+#   M13 La nota de la tabla nombra los años de traspaso de todos los SLEP
+#       prospectivos del catálogo y dice que administran o administrarán sus
+#       establecimientos, y el selector de SLEP y la cabecera del supergrid
+#       escriben «1 comuna» en singular (D37-8).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
 #           20_insumos/simce/{2m,4b}/ (M3);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
-# Requiere: chromote y Chrome (M4 a M12 leen el motor en el navegador).
+# Requiere: chromote y Chrome (M4 a M13 leen el motor en el navegador).
 # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
 #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
 #           borran al leerlo.
@@ -135,6 +139,11 @@ ESPERADO_M9_EXCL  <- c(n_estab = 54L, n_eval = 1184L)
 ESPERADO_M10_FILAS <- 1L   # 55 - 54: el establecimiento con simbología en Lectura 2025
 ANCHO_CASILLA     <- 375L
 ANCHO_CONTROL_CASILLA <- "600px"   # ancho mínimo plantado en la etiqueta para el control de M11
+# M13 (D37-8): ancho de la ventana y texto fijo de la nota de la tabla, tras su
+# rótulo de años.
+ANCHO_NOTA_TRASPASO <- 1280L
+TEXTO_NOTA_TRASPASO <- paste0(": los SLEP con año de traspaso posterior al último dato disponible se ",
+                              "incluyen con los establecimientos que administran o administrarán desde su traspaso.")
 
 # ---- Informe ---------------------------------------------------------------------
 
@@ -953,7 +962,90 @@ comprobar(
     m12$nacional$difieren, if (m12_ctl_detecta) "detectado" else "no_detectado")
 )
 
-# Cierra el navegador que abrió chromote para M4 a M12.
+# ---- M13. Nota de los traspasos prospectivos y «comuna» en singular (D37-8) ----------
+# Recuento independiente desde el JSON del motor: los años de traspaso de los
+# SLEP del catálogo posteriores al último año con datos, en orden, y el rótulo
+# que les corresponde («Traspaso A» o «Traspasos A, B y C»); el SLEP con una
+# sola comuna, si hay alguno. En el navegador: el texto del párrafo de la nota
+# de la tabla; en la pestaña SLEP del modal «Agregar territorio», la etiqueta
+# de cada SLEP; y, tras agregar el primer SLEP de una comuna, su cabecera en el
+# supergrid. Control positivo: el rótulo con un año de más no calza con la
+# nota, y la etiqueta y la cabecera en plural («1 comunas»), plantadas en la
+# página abierta, se detectan.
+rotulo_traspaso <- function(a) {
+  if (length(a) == 1L) paste("Traspaso", a) else
+    paste0("Traspasos ", paste(utils::head(a, -1), collapse = ", "), " y ", utils::tail(a, 1))
+}
+m13 <- intentar({
+  J <- extraer_json_motor(html)
+  sl <- do.call(rbind, lapply(J$sleps, function(r) data.frame(
+    cod = r$cod_slep, nom = r$nombre_slep, anio = as.integer(r$anio_traspaso %||% NA), com = r$cod_com_rbd)))
+  ult <- max(as.integer(unlist(J$meta$anios)))
+  anios_prosp <- sort(unique(sl$anio[!is.na(sl$anio) & sl$anio > ult]))
+  if (length(anios_prosp) == 0L) stop("el catálogo no trae SLEP prospectivos")
+  ncom <- tapply(sl$com, sl$nom, function(x) length(unique(x)))
+  uno <- names(ncom)[ncom == 1L]
+  esperado <- paste0(rotulo_traspaso(anios_prosp), TEXTO_NOTA_TRASPASO)
+  ctl_nota <- paste0(rotulo_traspaso(c(anios_prosp, max(anios_prosp) + 1L)), TEXTO_NOTA_TRASPASO)
+  con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
+    nota <- js(s, paste0("(() => { const p = Array.from(document.querySelectorAll('p')).find(e => ",
+                         "e.textContent.includes('posterior al último dato disponible')); ",
+                         "return p ? p.textContent.replace(/\\s+/g, ' ').trim() : ''; })()"))
+    abrir_modal(s)
+    js(s, sprintf("%s.click()", js_pestana(PESTANA_AGREGAR))); Sys.sleep(ESPERA_CLIC_S); cuadro(s)
+    JS_ETIQUETAS <- paste0("JSON.stringify(Array.from(document.querySelectorAll('.modal .check-row')).map(l => ",
+                           "({ nom: (l.querySelector('.check-name') || {}).textContent || '', ",
+                           "reg: ((l.querySelector('.check-region') || {}).textContent || '').replace(/\\s+/g, ' ').trim() })))")
+    et <- js_json(s, JS_ETIQUETAS)
+    # Control: la etiqueta del primer SLEP de una comuna, en plural.
+    js(s, sprintf(paste0("(() => { const l = Array.from(document.querySelectorAll('.modal .check-row')).find(x => ",
+                         "(x.querySelector('.check-name') || {}).textContent === %s); ",
+                         "const r = l.querySelector('.check-region'); ",
+                         "const t = Array.from(r.childNodes).find(n => n.nodeType === 3 && n.textContent.startsWith('1 comuna')); ",
+                         "t.textContent = t.textContent.replace('1 comuna', '1 comunas'); return true; })()"),
+                  jsonlite::toJSON(uno[1], auto_unbox = TRUE)))
+    et_ctl <- js_json(s, JS_ETIQUETAS)
+    # Agrega el primer SLEP de una comuna y lee su cabecera en el supergrid.
+    nom_js <- jsonlite::toJSON(uno[1], auto_unbox = TRUE)
+    js(s, sprintf(paste0("(() => { const l = Array.from(document.querySelectorAll('.modal .check-row')).find(x => ",
+                         "(x.querySelector('.check-name') || {}).textContent === %s); ",
+                         "const i = l.querySelector('input'); if (!i.checked) i.click(); return true; })()"), nom_js))
+    cuadro(s); Sys.sleep(ESPERA_CLIC_S)
+    js(s, "Array.from(document.querySelectorAll('.modal .btn')).find(b => /Agregar al an/.test(b.textContent)).click()")
+    JS_CABECERA <- sprintf(paste0("(() => { const h = Array.from(document.querySelectorAll('.supergrid-entity-head')).find(e => ",
+                                  "((e.querySelector('.sg-ent-name') || {}).textContent || '').endsWith(%s)); ",
+                                  "return h ? h.querySelector('.sg-ent-meta').textContent.replace(/\\s+/g, ' ').trim() : ''; })()"), nom_js)
+    esperar(s, sprintf("%s !== ''", JS_CABECERA), 10); cuadro(s)
+    cab <- js(s, JS_CABECERA)
+    # Control: la misma cabecera, en plural.
+    js(s, sprintf(paste0("(() => { const h = Array.from(document.querySelectorAll('.supergrid-entity-head')).find(e => ",
+                         "((e.querySelector('.sg-ent-name') || {}).textContent || '').endsWith(%s)); ",
+                         "const m = h.querySelector('.sg-ent-meta'); m.textContent = m.textContent.replace('1 comuna', '1 comunas'); ",
+                         "return true; })()"), nom_js))
+    cab_ctl <- js(s, JS_CABECERA)
+    list(nota = nota, esperado = esperado, ctl_nota = ctl_nota, uno = uno, et = et, et_ctl = et_ctl,
+         ncom = ncom, cab = cab, cab_ctl = cab_ctl)
+  })
+})
+singular_ok <- function(et, uno, ncom) {
+  all(vapply(uno, function(n) any(et$nom == n & startsWith(et$reg, "1 comuna ·")), logical(1))) &&
+    all(vapply(setdiff(names(ncom), uno), function(n) any(et$nom == n &
+      startsWith(et$reg, paste0(ncom[[n]], " comunas ·"))), logical(1)))
+}
+m13_ok_real <- !es_error(m13) && startsWith(m13$nota, m13$esperado) && length(m13$uno) > 0 &&
+  singular_ok(m13$et, m13$uno, m13$ncom) && identical(m13$cab, "SLEP · 1 comuna")
+m13_ctl_detecta <- !es_error(m13) && !startsWith(m13$nota, m13$ctl_nota) &&
+  !singular_ok(m13$et_ctl, m13$uno, m13$ncom) && !identical(m13$cab_ctl, "SLEP · 1 comuna")
+comprobar(
+  "M13", "La nota de la tabla nombra los años de traspaso de los SLEP prospectivos, y el selector y el supergrid escriben «1 comuna» en singular (D37-8)",
+  m13_ok_real && m13_ctl_detecta,
+  if (es_error(m13)) mensaje(m13) else sprintf(
+    "nota «%s» (empieza como la esperada: %s); SLEP con una comuna: %s; etiquetas leídas %d; cabecera del supergrid «%s»; control con un año de más y con «1 comunas» plantado: %s",
+    m13$nota, startsWith(m13$nota, m13$esperado), paste(m13$uno, collapse = ", "), nrow(m13$et), m13$cab,
+    if (m13_ctl_detecta) "detectado" else "no_detectado")
+)
+
+# Cierra el navegador que abrió chromote para M4 a M13.
 if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromote_object()) {
   try(chromote::default_chromote_object()$close(), silent = TRUE)
 }

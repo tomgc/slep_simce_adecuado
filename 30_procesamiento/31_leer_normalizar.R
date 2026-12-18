@@ -26,7 +26,10 @@
 #   palu_eda_ade  double     % en estándar adecuado
 #   palu_eda_ele  double     % en estándar elemental
 #   palu_eda_ins  double     % en estándar insuficiente
-#   marca         character  marca de la Agencia, tal como viene en la base
+#   marca         character  marca de la Agencia sobre el resultado por estándar,
+#                            tal como viene en la base: marca_eda_<prueba><nivel>_rbd
+#                            si la base la trae (solo 2014), si no
+#                            marca_<prueba><nivel>_rbd (D37-7)
 #   preliminar    logical    TRUE si el año se leyó de un *_preliminar.xlsx (regla R3)
 #   simbologia    logical    TRUE si la fila tiene resultado por estándar
 #                            (fila_con_resultado()) y marca no vacía: resultado
@@ -235,6 +238,10 @@ message(sprintf("    OK: %d archivos detectados (%d por nivel), años %s.",
 # ============================================================================
 
 # Extrae las columnas base (rbd, nom_rbd, comuna y GSE) y las de la prueba, y asigna prueba="lect" o "mate".
+# La marca es la del resultado por estándar (D37-7): en 2014 la Agencia publicó
+# dos, marca_<prueba><nivel>_rbd para el puntaje promedio y
+# marca_eda_<prueba><nivel>_rbd para los estándares; desde 2015 publica solo la
+# primera. Si la base trae la de estándares, se usa esa.
 extraer_prueba <- function(df_raw, nivel, prueba) {
   sufijo <- paste0(prueba, nivel)  # p. ej. "lect2m" o "mate4b"
 
@@ -243,6 +250,8 @@ extraer_prueba <- function(df_raw, nivel, prueba) {
   col_ele   <- paste0("palu_eda_ele_", sufijo, "_rbd")
   col_ins   <- paste0("palu_eda_ins_", sufijo, "_rbd")
   col_marca <- paste0("marca_",        sufijo, "_rbd")
+  col_marca_eda <- paste0("marca_eda_", sufijo, "_rbd")
+  if (col_marca_eda %in% names(df_raw)) col_marca <- col_marca_eda
 
   # Coerción defensiva: si el valor viene con coma decimal, normalizar
   # antes de as.numeric/as.integer.
