@@ -144,8 +144,12 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
   - Entra todo resultado por estándar que publica la Agencia: una fila
     establecimiento × prueba cuyos tres porcentajes existen y suman entre
     `SUMA_NIVELES_MIN` y `SUMA_NIVELES_MAX` (99 y 101,
-    `10_utils/10_configuracion.R`), con o sin `marca_<prueba><nivel>_rbd`. Las
+    `10_utils/10_configuracion.R`), con o sin marca de la Agencia. Las
     filas con los tres porcentajes en 0 no son resultados y quedan fuera.
+  - La `marca` es la del resultado por estándar (D37-7,
+    [`decisiones/20261217_decision_simbologia_2014.md`](50_documentacion/activa/decisiones/20261217_decision_simbologia_2014.md)):
+    `marca_eda_<prueba><nivel>_rbd` si la base la trae (solo 2014) y, si no,
+    `marca_<prueba><nivel>_rbd`.
   - Una fila con resultado y `marca` es un **resultado con simbología
     adicional**: entra al cálculo, el motor la señala con «‡» y la casilla
     «Excluir resultados con simbología adicional» la quita y muestra su motivo
@@ -229,7 +233,7 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
 | palu_eda_ade  | double    | % en estándar adecuado               |
 | palu_eda_ele  | double    | % en estándar elemental              |
 | palu_eda_ins  | double    | % en estándar insuficiente           |
-| marca         | character | Marca de la Agencia (NA sin marca); con resultado, simbología adicional (D36-1) |
+| marca         | character | Marca de la Agencia del resultado por estándar (D37-7; NA sin marca); con resultado, simbología adicional (D36-1) |
 | preliminar    | logical   | TRUE si viene de un `_preliminar`    |
 | simbologia    | logical   | TRUE si la fila tiene resultado y marca (D36-1) |
 | cod_simbologia | character | Código del motivo, "1".."4", o NA   |
