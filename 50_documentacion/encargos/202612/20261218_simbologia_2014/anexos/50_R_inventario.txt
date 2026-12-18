@@ -1,0 +1,41 @@
+Inventario de afirmaciones auditables (FASE R, simbologia_2014), derivado del log
+R-01 | FASE 0 | H1: repo slep_simce_adecuado, HEAD y origin/main en bd83b49, rama main, sin stash ni staging
+R-02 | FASE 0 | arbol de partida: exactamente las 9 rutas ?? de 4 paso 2
+R-03 | FASE 0 | H3: md5 de los seis depositados en anexos/ y de <DEC> iguales a 10
+R-04 | FASE 0 | BASE f0: md5 de los cinco archivos iguales a la segunda premisa de 1
+R-05 | FASE 0 | git apply --check de los dos parches rc 0
+R-06 | FASE 0 | sonda de entorno: comparadas 8, difieren 0
+R-07 | FASE 0 | BUILD f0 rc 0
+R-08 | FASE 0 | TAGREG f0 9/9
+R-09 | FASE 0 | MD5S f0 igual a MD5S pre (linea base de 1)
+R-10 | FASE 0 | TRAY f0 e9233256baa6de8b0d0dab95d9ddaf3f
+R-11 | FASE 0 | MOTOR f0 n_diferencias 0, filas_simbologia 2008 2008
+R-12 | FASE 0 | RBD f0 sin diferencias (otras 0, anios ninguno)
+R-13 | FASE 0 | SIMB f0 simb 2008 simb2014 309
+R-14 | FASE 0 | MARCAS: archivos 18, con_resultado 142353, simb_antigua 2008, simb_nueva 1699, 2014: 309 y 0
+R-15 | FASE 0 | TEXTOS f0 motor 0 0 0 1 12 vista 1 0 (interpretacion DE-01)
+R-16 | FASE 0 | VMOTOR f0 12/12; VTRAY f0 36/36
+R-17 | FASE 0 | docs(encargo) 2e8bb03 con las 8 rutas; hash_inicial 2e8bb03; ARBOL 1
+R-18 | T1 | BASE T1: md5 de los cuatro archivos de T1 iguales a 1 y README sin cambio
+R-19 | T1 | numstat 10 1 / 33 15 / 94 2 / 8 3
+R-20 | T1 | BUILD T1 rc 0
+R-21 | T1 | SIMB T1 simb 1699 simb2014 0
+R-22 | T1 | RBD T1 filas 185378, marca 5447, simbologia 309, cod_simbologia 309, otras 0, anios 2014
+R-23 | T1 | MOTOR T1 n_diferencias 7, filas_simbologia 2008 1699, solo_simbologia TRUE
+R-24 | T1 | TEXTOS T1 motor 2 1 9 0 5 vista 0 1
+R-25 | T1 | MD5S T1: columnas 1 y 2 cambian, 3 a 6 iguales
+R-26 | T1 | TRAY T1 f8f031324e04e888f4d56c3787b37c10
+R-27 | T1 | VMOTOR T1 13/13 (M13); VTRAY T1 36/36
+R-28 | T1 | commit 06e0378 con los cuatro archivos de T1
+R-29 | T2 | BASE T2 README a4efdbe89fe184ab0035c8071130e3aa; numstat 6 2
+R-30 | T2 | BUILD T2 rc 0; MD5S, TRAY y TEXTOS iguales a T1
+R-31 | T2 | commit ce66696 con <DEC> y README.md; ARBOL 0
+R-32 | 1 | cambian solo las cifras de simbologia (RBD, MOTOR, MD5S)
+R-33 | 2 | sin atribucion en los commits del rango
+R-34 | 3 | solo cambian los archivos de T1 y T2, <DEC>, el expediente y el indice
+R-35 | 4 | docs/ y 20_insumos/ intactos
+R-36 | alcance | arbol sin rutas fuera del log y anexos; md5 del encargo igual a encargo_md5
+R-37 | premisa D37-7 | la base de 4b de 2014 trae marca_eda y marca por prueba (eda 2 pun 2)
+R-38 | parches | los dos parches estan enteros en el arbol (--check --reverse rc 0)
+R-39 | texto | los textos que cuentan comunas de un SLEP o grupo usan textoComunas(); los que quedan en plural fijo son de region
+R-40 | regresion | BUILD, TAGREG, VMOTOR, VTRAY, MD5S, TRAY, MOTOR, RBD, SIMB, MARCAS y TEXTOS sobre el estado final
