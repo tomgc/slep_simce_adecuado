@@ -9,7 +9,8 @@ red) que el pipeline escribe en `40_salidas/` y que se publican en `docs/`:
 
 - `motor_comparacion.html` (publicado como `docs/index.html`): el motor, que
   permite comparar entre comunas, SLEPs, regiones, establecimientos y el nivel
-  nacional.
+  nacional, y que trae la pestaña «Avances y alertas» del país, de una región,
+  de un SLEP o de una comuna (D37-9).
 - `trayectorias_traspasos.html` (publicado como `docs/trayectorias.html`): la
   vista de trayectorias de los Servicios Locales.
 
@@ -40,6 +41,7 @@ GitHub Pages sirve `docs/` en https://tomgc.github.io/slep_simce_adecuado/.
   10_locale.R                    # Guarda de locale UTF-8
   10_utils.R                     # Funciones reutilizables
   10_html.R                      # Utilidades de los generadores de HTML (pasos 33 y 36)
+  10_alertas.R                   # Reglas y cifras de «Avances y alertas» (D37-9)
   10_validar_portabilidad.R      # Validador de portabilidad (lo corre 00_build.R)
   d3.min.js                      # D3 v7 minificado (incrustado en el motor)
   pako.min.js                    # pako (descomprime el JSON del motor)
@@ -166,7 +168,23 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
   grupo, "Todos los grupos"; las dos pantallas lo indican.
 - **No se mezclan** pruebas (Lectura / Matemática) ni niveles (4B / 2M)
   entre sí en el motor. La vista de trayectorias ofrece además una serie que
-  los combina ("Todas las pruebas y niveles").
+  los combina ("Todas las pruebas y niveles"). Dos excepciones en «Avances y
+  alertas» (D37-9): «Todos» junta niveles solo en conteos de establecimientos,
+  siempre con su desglose por nivel, y la referencia nacional va por nivel; y el
+  criterio usa las dos pruebas solo como condición (las dos bajo el percentil
+  20), sin promediarlas.
+- **Avances y alertas (D37-9):** el percentil es la posición del % Adecuado de
+  un resultado entre los establecimientos del país de su mismo GSE, año, nivel
+  y prueba. Foco de apoyo: Lectura y Matemática bajo el percentil 20. Alertas:
+  crítica (foco de apoyo el último año y el anterior), alta (solo el último) y
+  seguimiento (una prueba bajo el percentil 20). Avances, solo sin alerta y en
+  este orden: salió del foco de apoyo, subió en su grupo (25 percentiles o más
+  en las dos pruebas) y sobre su grupo (percentil 80 o más en las dos). La
+  comuna, la región y el país cuentan todas las dependencias; un SLEP, los
+  establecimientos de su lista. Las reglas y las cifras del resumen las calcula
+  `10_utils/10_alertas.R` (prueba: `.tests_alertas()`); el motor solo las
+  muestra. Detalle en
+  [`decisiones/20261218_decision_avances_y_alertas.md`](50_documentacion/activa/decisiones/20261218_decision_avances_y_alertas.md).
 - **Vista de trayectorias:** usa la misma fórmula y los mismos filtros, y solo
   toma filas con los tres niveles publicados y una suma de niveles entre 99 y
   101.
@@ -189,6 +207,9 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
 - **`10_utils/10_configuracion.R`**: guarda de locale UTF-8, `ruta_insumos()`
   (los insumos viven en el propio repositorio) y las constantes `ANIO_INICIO` y
   `ANIOS_SIN_SIMCE`. Lo cargan `00_build.R` y cada paso.
+- **`10_utils/10_alertas.R`**: `armar_alertas()` arma el bloque `alertas` del
+  JSON del motor con `clasificar_alertas()` y `resumir_alertas()`;
+  `.tests_alertas()` prueba las reglas con casos escritos a mano (D37-9).
 - **`10_utils/10_utils.R`**: `agregar_ponderado(df, group_vars)` aplica filtros
   MINEDUC y agrega el % ponderado por nº de evaluados. Devuelve `pct_adecuado`
   siempre, y `pct_elemental`/`pct_insuficiente` cuando las columnas
@@ -201,7 +222,8 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
 - **`32_agregar_comunal.R`**: agrega `simce_rbd.parquet` a
   `comuna × GSE × dependencia × prueba × nivel × año` con `agregar_ponderado()`.
   Salida: `simce_comunal.parquet`.
-- **`33_generar_html.R`**: construye el JSON consolidado y lo embebe en
+- **`33_generar_html.R`**: construye el JSON consolidado, con el bloque de
+  «Avances y alertas» de `10_alertas.R`, y lo embebe en
   `33_motor_template.html` para producir el motor final.
 - **`36_generar_trayectorias.R`**: calcula los datos de la vista con
   `36_funciones_trayectorias.R`, a partir de los intermedios y del directorio
