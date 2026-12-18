@@ -1,0 +1,1661 @@
+diff --git a/10_utils/10_alertas.R b/10_utils/10_alertas.R
+new file mode 100644
+index 0000000..0bd0282
+--- /dev/null
++++ b/10_utils/10_alertas.R
+@@ -0,0 +1,408 @@
++# 10_alertas.R
++# Copyright 2026 Tomás Ignacio González Cifuentes — SLEP Costa Central
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# ----------------------------------------------------------------------------
++# Reglas de la pestaña «Avances y alertas» del motor (D37-9). Fuente única: el
++# motor solo muestra lo que estas funciones calculan.
++#
++#   percentil_alertas()  posición del % de estudiantes en nivel Adecuado de cada
++#                        resultado entre los establecimientos del país del mismo
++#                        GSE, año, nivel y prueba, en (0, 1): (rango - 0,5) / n,
++#                        con empates promediados.
++#   clasificar_alertas() una fila por establecimiento y nivel con resultado en
++#                        las dos pruebas el último año: foco de apoyo, prioridad
++#                        de la alerta y avance; los excluidos con su motivo; y
++#                        el estado, el último año, de los que estaban en foco de
++#                        apoyo el año anterior.
++#   resumir_alertas()    las cifras del resumen y de las tarjetas para un
++#                        conjunto de establecimientos y de niveles.
++#   .tests_alertas()     casos sintéticos con el resultado escrito a mano.
++#
++# Criterios (titular, 2026-12-18; decisión D37-9):
++#   - foco de apoyo: Lectura y Matemática bajo el percentil 20 de su GSE
++#     (percentil < ALERTAS_P_FOCO);
++#   - alertas: crítica (foco de apoyo el último año y el anterior), alta (foco
++#     de apoyo el último año, no el anterior) y seguimiento (una sola prueba
++#     bajo el percentil 20);
++#   - avances, solo sin alerta, excluyentes y en este orden: salió del foco de
++#     apoyo (estaba el año anterior), subió en su grupo (ALERTAS_SALTO o más en
++#     las dos pruebas frente al año anterior) y sobre su grupo (percentil
++#     ALERTAS_P_SOBRE o más en las dos pruebas);
++#   - fuera del cálculo: menos de UMBRAL_EVALUADOS evaluados el último año,
++#     sin resultado por estándar publicado, resultado en una sola prueba, o
++#     resultado el año anterior pero no el último.
++# Las comparaciones usan el percentil sin redondear; el motor lo muestra
++# truncado a entero (floor), así que el número que se ve es menor que 20 si y
++# solo si el resultado está bajo el percentil 20, y es 80 o más si y solo si
++# está en el percentil 80 o sobre él.
++#
++# Requiere 10_utils/10_configuracion.R y 10_utils/10_utils.R
++# (fila_con_resultado(), UMBRAL_EVALUADOS), cargados antes.
++# ----------------------------------------------------------------------------
++
++ALERTAS_P_FOCO   <- 0.20
++ALERTAS_P_SOBRE  <- 0.80
++ALERTAS_SALTO    <- 0.25
++ALERTAS_NIVELES  <- c("4b", "2m")
++ALERTAS_PRUEBAS  <- c("lect", "mate")
++ALERTAS_N_SERIE  <- 4L   # años con datos que muestra el recuadro de la tabla
++ALERTAS_CLAVES   <- c("salio", "subio", "sobre", "critica", "alta", "seguimiento")
++ALERTAS_MOTIVOS  <- c("menos10", "sinest", "una", "sin2025")
++ALERTAS_N_COMUNAS <- 5L  # comunas que nombra el resumen; el resto va agrupado
++
++#' Percentil de cada resultado dentro de su GSE.
++#'
++#' @param simce data frame con anio, nivel, prueba, rbd, cod_grupo y los tres
++#'   porcentajes palu_eda_ade, palu_eda_ele y palu_eda_ins.
++#' @return las filas con resultado por estándar (fila_con_resultado()), con la
++#'   columna pct en (0, 1).
++percentil_alertas <- function(simce) {
++  valida <- fila_con_resultado(simce$palu_eda_ade, simce$palu_eda_ele, simce$palu_eda_ins)
++  simce[valida, , drop = FALSE] |>
++    dplyr::mutate(rbd = as.character(.data$rbd)) |>
++    dplyr::mutate(pct = (rank(.data$palu_eda_ade, ties.method = "average") - 0.5) / dplyr::n(),
++                  .by = c("anio", "nivel", "prueba", "cod_grupo"))
++}
++
++#' Clasificación por establecimiento y nivel.
++#'
++#' @param simce data frame de simce_rbd.parquet (todas las filas, con y sin
++#'   resultado).
++#' @param anio último año con datos; `anterior`, el año con datos anterior.
++#' @param pct salida de percentil_alertas(simce); las pruebas la pasan escrita
++#'   a mano.
++#' @return lista con `filas` (una por nivel y rbd con resultado en las dos
++#'   pruebas en `anio`), `excluidos` (nivel, rbd, motivo) y `cambio` (nivel,
++#'   rbd y estado en `anio` de los que estaban en foco de apoyo en
++#'   `anterior`: siguen, salieron o sindato), más `pct`, las filas con
++#'   percentil.
++clasificar_alertas <- function(simce, anio, anterior, pct = percentil_alertas(simce)) {
++  por_rbd <- pct |>
++    dplyr::filter(.data$anio %in% c(!!anio, !!anterior)) |>
++    dplyr::summarise(
++      np  = dplyr::n(),
++      k20 = sum(.data$pct < ALERTAS_P_FOCO),
++      pl  = .data$pct[.data$prueba == "lect"][1],
++      pm  = .data$pct[.data$prueba == "mate"][1],
++      .by = c("anio", "nivel", "rbd")
++    )
++  ult <- por_rbd |> dplyr::filter(.data$anio == !!anio)
++  ant <- por_rbd |> dplyr::filter(.data$anio == !!anterior, .data$np == 2L) |>
++    dplyr::transmute(.data$nivel, .data$rbd, foco0 = .data$k20 == 2L, pl0 = .data$pl, pm0 = .data$pm)
++
++  filas <- ult |>
++    dplyr::filter(.data$np == 2L) |>
++    dplyr::left_join(ant, by = c("nivel", "rbd")) |>
++    dplyr::mutate(
++      foco  = .data$k20 == 2L,
++      foco0 = .data$foco0 %in% TRUE,
++      prio  = dplyr::case_when(
++        .data$foco & .data$foco0 ~ "critica",
++        .data$foco ~ "alta",
++        .data$k20 == 1L ~ "seguimiento",
++        .default = NA_character_
++      ),
++      avance = dplyr::case_when(
++        !is.na(.data$prio) ~ NA_character_,
++        .data$foco0 ~ "salio",
++        !is.na(.data$pl0) & .data$pl - .data$pl0 >= ALERTAS_SALTO &
++          .data$pm - .data$pm0 >= ALERTAS_SALTO ~ "subio",
++        .data$pl >= ALERTAS_P_SOBRE & .data$pm >= ALERTAS_P_SOBRE ~ "sobre",
++        .default = NA_character_
++      ),
++      clave = dplyr::coalesce(.data$avance, .data$prio)
++    ) |>
++    dplyr::select(-"anio")
++
++  # Excluidos: una fila por nivel y rbd, con el motivo del último año.
++  simce_ult <- simce[simce$anio == anio, , drop = FALSE]
++  ok_ult <- fila_con_resultado(simce_ult$palu_eda_ade, simce_ult$palu_eda_ele, simce_ult$palu_eda_ins)
++  f_ult <- simce_ult |>
++    dplyr::mutate(rbd = as.character(.data$rbd), ok = ok_ult) |>
++    dplyr::summarise(
++      nok   = sum(.data$ok),
++      bajo  = all(.data$nalu[!.data$ok] < UMBRAL_EVALUADOS, na.rm = TRUE),
++      .by = c("nivel", "rbd")
++    )
++  excluidos <- dplyr::bind_rows(
++    f_ult |> dplyr::filter(.data$nok == 0L) |>
++      dplyr::transmute(.data$nivel, .data$rbd, motivo = ifelse(.data$bajo, "menos10", "sinest")),
++    f_ult |> dplyr::filter(.data$nok == 1L) |>
++      dplyr::transmute(.data$nivel, .data$rbd, motivo = "una"),
++    ant |> dplyr::anti_join(f_ult, by = c("nivel", "rbd")) |>
++      dplyr::transmute(.data$nivel, .data$rbd, motivo = "sin2025")
++  )
++
++  cambio <- ant |> dplyr::filter(.data$foco0) |>
++    dplyr::select("nivel", "rbd") |>
++    dplyr::left_join(ult |> dplyr::select("nivel", "rbd", np1 = "np", k1 = "k20"), by = c("nivel", "rbd")) |>
++    dplyr::mutate(est = dplyr::case_when(
++      .data$np1 %in% 2L & .data$k1 %in% 2L ~ "siguen",
++      .data$np1 %in% 2L ~ "salieron",
++      .default = "sindato"
++    )) |>
++    dplyr::select("nivel", "rbd", "est")
++
++  list(filas = filas, excluidos = excluidos, cambio = cambio, pct = pct,
++       anio = as.integer(anio), anterior = as.integer(anterior))
++}
++
++#' Cifras del resumen para un conjunto de establecimientos y niveles.
++#'
++#' @param cl salida de clasificar_alertas().
++#' @param rbds establecimientos del territorio (character).
++#' @param niveles subconjunto de ALERTAS_NIVELES.
++#' @param comuna_de vector con nombre: el código de comuna de cada rbd.
++#' @return lista con ins, den, nb, nm, dos, cambio, comunas (los
++#'   ALERTAS_N_COMUNAS con más casos, como pares código y conteo), resto_n,
++#'   resto_c, excl, nAv, nAl, filas, tarjetas y ref (por nivel, % en foco de
++#'   apoyo con un decimal, o NA sin datos, que el JSON escribe null).
++resumir_alertas <- function(cl, rbds, niveles, comuna_de) {
++  ww  <- cl$filas[cl$filas$rbd %in% rbds & cl$filas$nivel %in% niveles, , drop = FALSE]
++  foc <- ww[ww$foco, , drop = FALSE]
++  nb  <- sum(foc$nivel == "4b"); nm <- sum(foc$nivel == "2m")
++  ins <- dplyr::n_distinct(foc$rbd)
++  cambio <- lapply(niveles, function(g) {
++    c0 <- cl$cambio[cl$cambio$rbd %in% rbds & cl$cambio$nivel == g, , drop = FALSE]
++    list(g = g, anio = cl$anterior, antes = nrow(c0),
++         siguen = sum(c0$est == "siguen"), salieron = sum(c0$est == "salieron"),
++         sindato = sum(c0$est == "sindato"),
++         entraron = sum(ww$nivel == g & ww$prio %in% "alta"))
++  })
++  com <- table(factor(unname(comuna_de[unique(foc$rbd)])))
++  n_com <- as.integer(com); c_com <- as.character(names(com))
++  o <- order(-n_com, c_com)
++  n_com <- n_com[o]; c_com <- c_com[o]
++  vis <- seq_len(min(length(n_com), ALERTAS_N_COMUNAS))
++  ex <- cl$excluidos[cl$excluidos$rbd %in% rbds & cl$excluidos$nivel %in% niveles, , drop = FALSE]
++  if (length(niveles) > 1L) {
++    ex <- ex[!ex$rbd %in% ww$rbd, , drop = FALSE]
++    ex <- ex[!duplicated(ex$rbd), , drop = FALSE]
++  }
++  ref <- stats::setNames(lapply(niveles, function(g) {
++    d <- ww$foco[ww$nivel == g]
++    if (length(d) == 0L) NA_real_ else round(100 * mean(d), 1)
++  }), niveles)
++  list(
++    ins = ins, den = dplyr::n_distinct(ww$rbd), nb = nb, nm = nm, dos = nb + nm - ins,
++    cambio = cambio,
++    comunas = lapply(vis, function(i) list(c_com[i], n_com[i])),
++    resto_n = sum(n_com[-vis]), resto_c = length(n_com) - length(vis),
++    excl = as.list(table(factor(ex$motivo, ALERTAS_MOTIVOS))),
++    nAv = dplyr::n_distinct(ww$rbd[!is.na(ww$avance)]),
++    nAl = dplyr::n_distinct(ww$rbd[!is.na(ww$prio)]),
++    filas = sum(!is.na(ww$clave)),
++    tarjetas = as.list(table(factor(ww$clave, ALERTAS_CLAVES))),
++    ref = ref
++  )
++}
++
++#' Bloque `alertas` del JSON del motor.
++#'
++#' @param simce data frame de simce_rbd.parquet.
++#' @param sleps data frame de sleps_chile.parquet (cod_slep y rbd).
++#' @param comunas data frame de comunas_chile.parquet (cod_com_rbd y
++#'   cod_reg_rbd).
++#' @return lista con anio, anterior, anios_serie, pais (% en foco de apoyo
++#'   por nivel), filas (las que tienen avance o alerta, en columnas) y terr
++#'   (las cifras de resumir_alertas() por territorio y nivel, con claves
++#'   «pais», «region:<cod>», «slep:<cod>» y «comuna:<cod>», seguidas de
++#'   «|todos», «|basica» o «|media»).
++armar_alertas <- function(simce, sleps, comunas) {
++  anios <- sort(unique(as.integer(simce$anio)))
++  anio <- max(anios); anterior <- max(anios[anios < anio])
++  serie <- utils::tail(anios, ALERTAS_N_SERIE)
++  cl <- clasificar_alertas(simce, anio, anterior)
++
++  # Comuna de cada establecimiento: la de su fila más reciente.
++  ult <- simce |>
++    dplyr::mutate(rbd = as.character(.data$rbd)) |>
++    dplyr::arrange(dplyr::desc(.data$anio)) |>
++    dplyr::distinct(.data$rbd, .keep_all = TRUE)
++  comuna_de <- stats::setNames(as.character(ult$cod_com_rbd), ult$rbd)
++  nom_de    <- stats::setNames(as.character(ult$nom_rbd), ult$rbd)
++  region_de <- stats::setNames(as.character(comunas$cod_reg_rbd), as.character(comunas$cod_com_rbd))
++  reg_rbd   <- stats::setNames(unname(region_de[comuna_de]), names(comuna_de))
++
++  # Filas con avance o alerta, con el percentil redondeado y la serie.
++  f <- cl$filas[!is.na(cl$filas$clave), , drop = FALSE]
++  f <- f[order(match(f$clave, ALERTAS_CLAVES), f$nivel != "4b", nom_de[f$rbd], f$rbd, method = "radix"), , drop = FALSE]
++  px <- cl$pct |> dplyr::filter(.data$anio %in% serie)
++  dato <- function(a, pr, col, nv, rbd) {
++    d <- px[px$anio == a & px$prueba == pr, c("nivel", "rbd", col)]
++    unname(d[[col]][match(paste(nv, rbd), paste(d$nivel, d$rbd))])
++  }
++  r100 <- function(x) as.integer(floor(100 * x))
++  s_l <- lapply(serie, function(a) r100(dato(a, "lect", "pct", f$nivel, f$rbd)))
++  s_m <- lapply(serie, function(a) r100(dato(a, "mate", "pct", f$nivel, f$rbd)))
++  simb_l <- dato(anio, "lect", "simbologia", f$nivel, f$rbd)
++  simb_m <- dato(anio, "mate", "simbologia", f$nivel, f$rbd)
++  filas <- list(
++    rows  = nrow(f),
++    rbd   = f$rbd,
++    nom   = unname(nom_de[f$rbd]),
++    com   = unname(comuna_de[f$rbd]),
++    nivel = f$nivel,
++    clave = f$clave,
++    # Serie de percentiles por año de anios_serie, Lectura y Matemática.
++    sl    = do.call(cbind, s_l), sm = do.call(cbind, s_m),
++    ade_l = round(dato(anio, "lect", "palu_eda_ade", f$nivel, f$rbd), 1),
++    ade_m = round(dato(anio, "mate", "palu_eda_ade", f$nivel, f$rbd), 1),
++    ins_l = round(dato(anio, "lect", "palu_eda_ins", f$nivel, f$rbd), 1),
++    ins_m = round(dato(anio, "mate", "palu_eda_ins", f$nivel, f$rbd), 1),
++    ev_l  = as.integer(dato(anio, "lect", "nalu", f$nivel, f$rbd)),
++    ev_m  = as.integer(dato(anio, "mate", "nalu", f$nivel, f$rbd)),
++    simb  = as.integer(simb_l %in% TRUE | simb_m %in% TRUE)
++  )
++
++  todos_rbd <- unique(c(names(comuna_de)))
++  terr <- c(list(pais = todos_rbd),
++            stats::setNames(lapply(sort(unique(region_de)), function(r) names(reg_rbd)[reg_rbd %in% r]),
++                            paste0("region:", sort(unique(region_de)))),
++            stats::setNames(lapply(sort(unique(as.character(sleps$cod_slep))), function(k)
++                              unique(as.character(sleps$rbd[sleps$cod_slep == k]))),
++                            paste0("slep:", sort(unique(as.character(sleps$cod_slep))))),
++            stats::setNames(lapply(sort(unique(as.character(comunas$cod_com_rbd))), function(k)
++                              names(comuna_de)[comuna_de %in% k]),
++                            paste0("comuna:", sort(unique(as.character(comunas$cod_com_rbd))))))
++  NIVELES_SEL <- list(todos = ALERTAS_NIVELES, basica = "4b", media = "2m")
++  S <- list()
++  for (k in names(terr)) for (nv in names(NIVELES_SEL)) {
++    S[[paste0(k, "|", nv)]] <- resumir_alertas(cl, terr[[k]], NIVELES_SEL[[nv]], comuna_de)
++  }
++  list(anio = anio, anterior = anterior, anios_serie = serie, pais = referencia_nacional(cl), filas = filas, terr = S)
++}
++
++#' % de establecimientos en foco de apoyo en el país, por nivel (nunca sumando
++#' niveles), con un decimal.
++referencia_nacional <- function(cl) {
++  stats::setNames(lapply(ALERTAS_NIVELES, function(g) {
++    d <- cl$filas$foco[cl$filas$nivel == g]
++    if (length(d) == 0L) NA_real_ else round(100 * mean(d), 1)
++  }), ALERTAS_NIVELES)
++}
++#' Casos sintéticos con resultado escrito a mano. Detiene con stopifnot si uno
++#' falla; si pasan, imprime «OK: 16 casos de .tests_alertas() pasaron.».
++.tests_alertas <- function() {
++  # Percentil: 5 resultados de un GSE; (1 - 0,5) / 5 = 0,1 queda bajo 0,2 y
++  # (2 - 0,5) / 5 = 0,3 no; dos valores iguales comparten el rango promedio.
++  u <- data.frame(anio = 2025L, nivel = "2m", prueba = "lect", rbd = paste0("P", 1:5),
++                  cod_grupo = "3", palu_eda_ade = c(10, 20, 30, 30, 50),
++                  palu_eda_ele = 30, palu_eda_ins = c(60, 50, 40, 40, 20))
++  pu <- percentil_alertas(u)
++  # Otros valores en otro GSE y en otro año forman sus propios grupos: dentro
++  # de cada uno, los mismos percentiles.
++  u2 <- rbind(u, transform(u, cod_grupo = "4", rbd = paste0("Q", 1:5), palu_eda_ade = palu_eda_ade + 40, palu_eda_ins = palu_eda_ins - 40),
++              transform(u, anio = 2024L, palu_eda_ade = palu_eda_ade + 40, palu_eda_ins = palu_eda_ins - 40))
++  pu2 <- percentil_alertas(u2)
++  stopifnot(
++    "T1: (r - 0,5) / n" = isTRUE(all.equal(pu$pct, c(0.1, 0.3, 0.6, 0.6, 0.9))),
++    "T2: bajo el percentil 20 es estricto (0,2 no queda bajo)" =
++      identical(c(pu$pct, 0.2) < ALERTAS_P_FOCO, c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE)),
++    "T3: fila sin resultado por estándar fuera" =
++      nrow(percentil_alertas(transform(u, palu_eda_ade = c(NA, 20, 30, 30, 50)))) == 4L,
++    "T4: el percentil se calcula por GSE y por año" =
++      isTRUE(all.equal(pu2$pct, rep(c(0.1, 0.3, 0.6, 0.6, 0.9), 3)))
++  )
++  # Clasificación, con el percentil escrito a mano: c(Lectura y Matemática
++  # 2024, Lectura y Matemática 2025).
++  p4 <- list(
++    A = c(0.10, 0.15, 0.05, 0.19),  # foco de apoyo en los dos años: crítica
++    B = c(0.50, 0.50, 0.10, 0.10),  # foco de apoyo solo en 2025: alta
++    C = c(0.10, 0.10, 0.60, 0.55),  # salió del foco de apoyo
++    D = c(0.25, 0.25, 0.50, 0.50),  # subió justo 25 percentiles en las dos: subió
++    E = c(0.70, 0.90, 0.85, 0.80),  # percentil 80 en las dos, sin subir 25: sobre
++    F = c(0.60, 0.60, 0.15, 0.70),  # solo Lectura bajo 20: seguimiento
++    G = c(0.60, 0.60, 0.84, 0.79),  # subió 24 y una bajo 80: nada
++    H = c(NA, NA, 0.90, 0.90),      # sin 2024: sobre su grupo
++    I = c(0.10, 0.30, 0.21, 0.50),  # en 2024 solo Lectura bajo 20 (no era foco): nada
++    J = c(NA, NA, 0.05, 0.05),      # sin 2024 y en foco: alta
++    S = c(0.30, 0.40, 0.60, 0.50),  # subió 25 solo en Lectura: nada
++    T = c(0.50, 0.50, 0.85, 0.85)   # subió y queda sobre 80: subió (va antes)
++  )
++  p2 <- list(
++    A = c(0.50, 0.50, 0.10, 0.10),  # también en 2° medio: alta (A en los dos niveles)
++    C = c(0.10, 0.10, 0.50, 0.50),  # salió también en 2° medio
++    K = c(NA, NA, 0.60, 0.60),      # excluido en 4° básico, calculado en 2° medio
++    R = c(NA, NA, 0.90, 0.20),      # Matemática justo en 0,20: no queda bajo
++    U = c(NA, NA, 0.15, 0.10)       # alta
++  )
++  hacer <- function(p, nivel) do.call(rbind, lapply(names(p), function(id) {
++    x <- p[[id]]
++    d <- data.frame(anio = rep(c(2024L, 2025L), each = 2), nivel = nivel,
++                    prueba = rep(c("lect", "mate"), 2), rbd = id, pct = x)
++    d[!is.na(d$pct), ]
++  }))
++  # L: una sola prueba con resultado en 2025; M: las dos en 2024 y ninguna
++  # fila en 2025; W: las dos en 2024 y filas sin resultado en 2025.
++  pct <- rbind(hacer(p4, "4b"), hacer(p2, "2m"),
++               data.frame(anio = 2025L, nivel = "4b", prueba = "lect", rbd = "L", pct = 0.5),
++               data.frame(anio = 2024L, nivel = "4b", prueba = c("lect", "mate"), rbd = "M", pct = 0.1),
++               data.frame(anio = 2024L, nivel = "4b", prueba = c("lect", "mate"), rbd = "W", pct = 0.5))
++  # simce: filas del último año. En 4° básico, sin resultado: K con 8
++  # evaluados, N con 25 y Q con 8 en una prueba y 25 en la otra; L con una
++  # sola prueba.
++  fs <- function(rbd, prueba, ade, nalu, nivel = "4b") {
++    data.frame(anio = 2025L, nivel = nivel, prueba = prueba, rbd = rbd, cod_grupo = "3", nalu = nalu,
++               palu_eda_ade = ade, palu_eda_ele = ifelse(is.na(ade), NA, 30),
++               palu_eda_ins = ifelse(is.na(ade), NA, 70 - ade))
++  }
++  con <- function(ids, nivel) lapply(ids, function(id) rbind(fs(id, "lect", 40, 30L, nivel), fs(id, "mate", 40, 30L, nivel)))
++  simce <- do.call(rbind, c(
++    con(names(p4), "4b"), con(names(p2), "2m"),
++    list(fs("K", "lect", NA, 8L), fs("K", "mate", NA, 8L), fs("L", "lect", 40, 30L), fs("L", "mate", NA, 8L),
++         fs("N", "lect", NA, 25L), fs("N", "mate", NA, 25L), fs("Q", "lect", NA, 8L), fs("Q", "mate", NA, 25L),
++         fs("W", "lect", NA, 8L), fs("W", "mate", NA, 8L))))
++  cl <- clasificar_alertas(simce, 2025L, 2024L, pct = pct)
++  f4 <- cl$filas[cl$filas$nivel == "4b", ]; f2 <- cl$filas[cl$filas$nivel == "2m", ]
++  cla4 <- stats::setNames(f4$clave, f4$rbd); cla2 <- stats::setNames(f2$clave, f2$rbd)
++  ex  <- cl$excluidos[cl$excluidos$nivel == "4b", ]
++  ex  <- stats::setNames(ex$motivo, ex$rbd)
++  esp4 <- c(A = "critica", B = "alta", C = "salio", D = "subio", E = "sobre", F = "seguimiento",
++            G = NA, H = "sobre", I = NA, J = "alta", S = NA, T = "subio")
++  esp2 <- c(A = "alta", C = "salio", K = NA, R = NA, U = "alta")
++  stopifnot(
++    "T5: filas con resultado en las dos pruebas (12 y 5)" = nrow(f4) == 12L && nrow(f2) == 5L,
++    "T6: avance o alerta en 4° básico" = identical(unname(cla4[names(esp4)]), unname(esp4)),
++    "T7: avance o alerta en 2° medio" = identical(unname(cla2[names(esp2)]), unname(esp2)),
++    "T8: excluidos y su motivo, uno por establecimiento" = identical(ex[order(names(ex))],
++      c(K = "menos10", L = "una", M = "sin2025", N = "sinest", Q = "sinest", W = "menos10")),
++    "T9: cambio frente a 2024 (A sigue, C salió, M sin dato)" =
++      identical(stats::setNames(cl$cambio$est[cl$cambio$nivel == "4b"], cl$cambio$rbd[cl$cambio$nivel == "4b"])[c("A", "C", "M")],
++                c(A = "siguen", C = "salieron", M = "sindato"))
++  )
++  todos <- c(LETTERS, "AA")
++  com <- stats::setNames(rep("100", length(todos)), todos)
++  com[c("B", "J")] <- "200"
++  S4 <- resumir_alertas(cl, todos, "4b", com)
++  stopifnot(
++    "T10: un nivel: foco, denominador, proporción y comunas" =
++      S4$ins == 3L && S4$den == 12L && S4$nb == 3L && S4$nm == 0L && identical(S4$ref[["4b"]], 25) &&
++      identical(S4$comunas, list(list("200", 2L), list("100", 1L))) && S4$resto_n == 0L,
++    "T11: un nivel: cambio (antes 3, siguen 1, salieron 1, sin dato 1, entraron 2)" =
++      S4$cambio[[1]]$antes == 3L && S4$cambio[[1]]$siguen == 1L && S4$cambio[[1]]$salieron == 1L &&
++      S4$cambio[[1]]$sindato == 1L && S4$cambio[[1]]$entraron == 2L,
++    "T12: un nivel: tarjetas, avances y alertas por establecimiento, excluidos" =
++      identical(unname(unlist(S4$tarjetas)), c(1L, 2L, 2L, 1L, 2L, 1L)) &&
++      S4$nAv == 5L && S4$nAl == 4L && S4$filas == 9L && identical(unname(unlist(S4$excl)), c(2L, 2L, 1L, 1L))
++  )
++  St <- resumir_alertas(cl, todos, ALERTAS_NIVELES, com)
++  stopifnot(
++    "T13: Todos: establecimientos distintos y el que está en los dos niveles" =
++      St$den == 15L && St$ins == 4L && St$nb == 3L && St$nm == 2L && St$dos == 1L,
++    "T14: Todos: proporción por nivel, nunca sumando niveles" =
++      identical(St$ref, list("4b" = 25, "2m" = 40)) && identical(referencia_nacional(cl), list("4b" = 25, "2m" = 40)),
++    "T15: Todos: avances y alertas por establecimiento, filas por nivel" =
++      St$nAv == 5L && St$nAl == 5L && St$filas == 12L &&
++      identical(unname(unlist(St$tarjetas)), c(2L, 2L, 2L, 1L, 4L, 1L)) &&
++      St$cambio[[2]]$antes == 1L && St$cambio[[2]]$salieron == 1L && St$cambio[[2]]$entraron == 2L,
++    "T16: Todos: excluido en un nivel y calculado en el otro no queda fuera" =
++      identical(unname(unlist(St$excl)), c(1L, 2L, 1L, 1L))
++  )
++  message("OK: 16 casos de .tests_alertas() pasaron.")
++  invisible(TRUE)
++}
+diff --git a/10_utils/10_html.R b/10_utils/10_html.R
+index f917089..6cab9ff 100644
+--- a/10_utils/10_html.R
++++ b/10_utils/10_html.R
+@@ -67,11 +67,11 @@ FORMATO_FONT_FACE <- paste0(
+ SITIO_PAGINAS <- list(
+   motor = list(
+     activa = "comparacion",
+-    hrefs  = c(COMPARACION = "#comparacion", PANORAMA = "#panorama")
++    hrefs  = c(COMPARACION = "#comparacion", PANORAMA = "#panorama", ALERTAS = "#alertas")
+   ),
+   trayectorias = list(
+     activa = "trayectorias",
+-    hrefs  = c(COMPARACION = "index.html", PANORAMA = "index.html#panorama")
++    hrefs  = c(COMPARACION = "index.html", PANORAMA = "index.html#panorama", ALERTAS = "index.html#alertas")
+   )
+ )
+ 
+diff --git a/30_procesamiento/33_fragmento_sitio.html b/30_procesamiento/33_fragmento_sitio.html
+index 2b11249..6b71898 100644
+--- a/30_procesamiento/33_fragmento_sitio.html
++++ b/30_procesamiento/33_fragmento_sitio.html
+@@ -38,8 +38,9 @@
+   margin: 8px 0 0 0; font-size: var(--fs-caption); line-height: 1.6; max-width: 820px; }
+ .app-objective strong { font-weight: 700; opacity: 1; }
+ /* Barra blanca pegajosa bajo el banner, con la entrada activa subrayada en
+-   coral. Las tres entradas son enlaces: las dos del motor cambian la dirección
+-   (#comparacion, #panorama) y la tercera abre otra página (D33-2). */
++   coral. Las cuatro entradas son enlaces: las del motor cambian la dirección
++   (#comparacion, #panorama, #alertas; D37-9) y la de trayectorias abre otra
++   página (D33-2). */
+ .view-tabs { background: var(--paper); border-bottom: 1px solid var(--line);
+   box-shadow: 0 1px 0 rgba(74, 39, 70, 0.04); position: sticky; top: 0; z-index: 40; }
+ .view-tabs-inner { display: flex; gap: 0; flex-wrap: wrap; max-width: 1600px;
+@@ -92,6 +93,7 @@
+     <a class="view-tab" data-vista="comparacion" href="__HREF_COMPARACION__">Comparación entre territorios</a>
+     <a class="view-tab" data-vista="panorama" href="__HREF_PANORAMA__">Panorama territorial</a>
+     <a class="view-tab" data-vista="trayectorias" href="trayectorias.html">Trayectorias de los Servicios Locales</a>
++    <a class="view-tab" data-vista="alertas" href="__HREF_ALERTAS__">Avances y alertas</a>
+   </div>
+ </nav>
+ <!-- SITIO_HTML_FIN -->
+diff --git a/30_procesamiento/33_generar_html.R b/30_procesamiento/33_generar_html.R
+index 05fad45..ebb8a52 100644
+--- a/30_procesamiento/33_generar_html.R
++++ b/30_procesamiento/33_generar_html.R
+@@ -32,6 +32,7 @@ library(here)
+ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis), ANIOS_SIN_SIMCE
+ source(here::here("10_utils", "10_html.R"))           # reemplazar_literal(), insertar_sitio(), sustituir_anios()
+ source(here::here("10_utils", "10_utils.R"))          # fila_con_resultado(), afirmar_umbral_evaluados() (D36-1)
++source(here::here("10_utils", "10_alertas.R"))        # armar_alertas(), reglas de Avances y alertas (D37-9)
+ 
+ 
+ # ============================================================================
+@@ -380,6 +381,16 @@ sleps_lst <- df_sleps |>
+     nom_rbd       = nom_rbd
+   )
+ 
++# --- Avances y alertas (D37-9) ---
++# Las reglas y las cifras del resumen se calculan en R (10_utils/10_alertas.R)
++# sobre todas las filas de simce_rbd.parquet; el motor solo las muestra.
++alertas_lst <- armar_alertas(
++  arrow::read_parquet(here::here("40_salidas", "intermedios", "simce_rbd.parquet")),
++  df_sleps, df_comunas
++)
++message(sprintf("    Avances y alertas: %d filas con avance o alerta, %d territorios por nivel (%d frente a %d)",
++                alertas_lst$filas$rows, length(alertas_lst$terr), alertas_lst$anio, alertas_lst$anterior))
++
+ # --- Estructura raíz ---
+ json_root <- list(
+   meta             = meta,
+@@ -391,7 +402,8 @@ json_root <- list(
+   rbds_por_nivel   = df_rbd_np,
+   rbd_gse          = df_rbd_gse,
+   simce_rbd        = simce_rbd_lst,
+-  simbologia       = simbologia_lst
++  simbologia       = simbologia_lst,
++  alertas          = alertas_lst
+ )
+ 
+ # Serialización: auto_unbox=TRUE para que escalares (anios_preliminar=2025L)
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 90c658b..aa25dba 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -1223,6 +1223,134 @@ code {
+ .territorio-select-caret { display: inline-flex; flex: none; margin-left: auto; }
+ .territorio-select-caret .icon { width: 16px; height: 16px; }
+ 
++/* ============================================================
++   Avances y alertas (D37-9). Diseño común de los productos SIMCE
++   hermanos con los ajustes del lienzo aprobado (2026-12-18): resumen en
++   párrafos con marcador, tarjetas que filtran la tabla, bloque fijo con la
++   altura medida y panel de uso desplegable. Sin mayúsculas sostenidas.
++   ============================================================ */
++.aa { padding: 16px 40px 70px; display: flex; flex-direction: column; gap: 24px; color: #23303A;
++  max-width: 1600px; margin: 0 auto; box-sizing: border-box; }
++.aa-franja { background: #FFFDF7; border: 1px solid #E4DCC6; border-top: 3px solid #0A3A5C; border-radius: 9px;
++  padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
++.aa-franja .territorio-row { margin: 0; padding: 0; gap: 12px; flex-wrap: nowrap; }
++.aa-franja .territorio-label { font-family: var(--font-body); font-size: 15px; color: #5C666E; }
++.aa-franja-grupo { display: flex; align-items: center; gap: 12px; }
++.aa-franja-lab { font-weight: 700; font-size: 15px; color: #5C666E; }
++.aa-titulo { margin: 4px 0 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 800;
++  letter-spacing: -0.01em; color: #0A3A5C; line-height: 1.1; }
++.aa-apoyo { margin: 0; font-size: 17px; line-height: 1.55; }
++.aa-cabecera { display: flex; flex-direction: column; gap: 14px; }
++.aa-aviso { margin: 0; font-size: 16px; line-height: 1.6; background: #FFFDF7; border: 1px solid #E4DCC6;
++  border-radius: 9px; padding: 18px 24px; }
++.aa-res { background: #FFFDF7; border: 1px solid #E4DCC6; border-radius: 9px; padding: 18px 24px;
++  display: flex; flex-direction: column; gap: 14px; }
++.aa-res p { margin: 0; font-size: 16px; line-height: 1.7; }
++.aa-marca { padding: .14em .32em; border-radius: 4px; -webkit-box-decoration-break: clone;
++  box-decoration-break: clone; background: #FFF3C4; color: #23303A; }
++.aa-grupo { display: flex; flex-direction: column; gap: 10px; }
++.aa-grupo-tit { margin: 0; font-size: 18px; font-weight: 700; color: #0A3A5C; }
++.aa-grupo-tit.is-avance { color: #0062A0; }
++.aa-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
++@media (max-width: 760px) { .aa-cards { grid-template-columns: 1fr; } }
++.aa-card { font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
++  padding: 14px 16px; background: #FFFDF7; color: #23303A; border: 1px solid #E4DCC6; border-radius: 9px; }
++.aa-card-n { font-size: 36px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
++.aa-card-t { font-size: 14px; line-height: 1.3; font-weight: 700; }
++.aa-card-d { font-size: 12px; line-height: 1.4; color: #5C666E; }
++.aa-card.is-avance { border-color: #0062A0; }
++.aa-card.is-avance .aa-card-n { color: #0062A0; }
++.aa-card.is-grave { background: #CE112C; border-color: #CE112C; color: #FFFFFF; }
++.aa-card.is-grave .aa-card-d { color: #FFFFFF; opacity: .9; }
++.aa-card.is-active { box-shadow: 0 0 0 3px #0062A0; border-color: #0062A0; }
++.aa-card:focus-visible { outline: 2px solid #0062A0; outline-offset: 2px; }
++.aa-cautela { margin: 0; font-size: 14px; color: #5C666E; }
++.aa-pill { font: inherit; background: #FFFFFF; border: 1px solid #8A7F68; border-radius: 9999px; padding: 6px 14px;
++  font-size: 14px; font-weight: 600; color: #23303A; cursor: pointer; min-height: 36px;
++  display: inline-flex; align-items: center; gap: 6px; }
++.aa-pill .icon { width: 16px; height: 16px; }
++.aa-stk { position: sticky; top: var(--aa-tope, 0px); z-index: 4; background: var(--cream); box-sizing: border-box;
++  padding: 14px 0 12px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
++.aa-stk-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
++  min-height: 40px; }
++.aa-estado { font-size: 14px; }
++.aa-acciones { display: flex; gap: 10px; align-items: center; }
++.aa-ley { background: #FFFDF7; border: 1px solid #E4DCC6; border-radius: 8px; padding: 12px 18px 7px;
++  display: grid; grid-template-columns: 200px minmax(0, 1fr); row-gap: 10px; column-gap: 20px; align-items: center;
++  font-size: 15px; line-height: 1.35; color: #23303A; }
++.aa-ley-t { font-weight: 700; color: #0A3A5C; }
++.aa-ley-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 26px; }
++.aa-ley-i { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
++.aa-ley-i svg { flex: none; display: block; }
++.aa-ley-ic { flex: none; width: 30px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
++.aa-ley-ayuda { margin-left: auto; color: #5C666E; font-size: 14px; }
++@media (max-width: 900px) { .aa-ley { grid-template-columns: minmax(0, 1fr); } .aa-ley-ayuda { margin-left: 0; } }
++@media (max-width: 640px) { .aa-ley { padding: 12px 14px 7px; } .aa-ley-i { white-space: normal; } }
++/* En pantallas angostas el bloque fijo taparía media pantalla: queda en su lugar. */
++@media (max-width: 900px) { .aa-stk { position: static; } }
++.aa-tbw { background: #FFFFFF; border: 1px solid #E4DCC6; border-radius: 9px; }
++/* Con desplazamiento horizontal (bajo 1180 px) el contenedor de la tabla
++   recorta lo fijo: el encabezado queda en su lugar. */
++@media (max-width: 1180px) { .aa-tbw { overflow-x: auto; }
++  .aa-tb thead th, .aa-tb thead tr:nth-child(2) th { position: static; } }
++.aa-tb { width: 100%; min-width: 1080px; border-collapse: separate; border-spacing: 0; }
++.aa-tb th, .aa-tb td { padding: 12px 10px; border-bottom: 1px solid #E4DCC6; text-align: center; vertical-align: middle;
++  font-size: 14px; font-weight: 400; color: #23303A; }
++.aa-tb thead th { background: #F4E9CC; font-weight: 700; white-space: nowrap; position: sticky;
++  top: calc(var(--aa-tope, 0px) + var(--aa-stk, 170px)); z-index: 3; box-shadow: 0 1px 0 #E4DCC6; }
++.aa-tb thead tr:nth-child(2) th { top: calc(var(--aa-tope, 0px) + var(--aa-stk, 170px) + var(--aa-fila1, 42px)); }
++.aa-tb thead tr:first-child th:first-child { border-top-left-radius: 9px; }
++.aa-tb thead tr:first-child th:last-child { border-top-right-radius: 9px; }
++.aa-tb tbody tr:last-child th, .aa-tb tbody tr:last-child td { border-bottom: 0; }
++.aa-tb .aa-izq { text-align: left; }
++.aa-tb .aa-nowrap { white-space: nowrap; }
++.aa-tag { display: inline-block; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
++.aa-tag.is-critica { background: #CE112C; color: #FFFFFF; }
++.aa-tag.is-alta { background: #FBE3E6; color: #9E0D22; }
++.aa-tag.is-seguimiento { background: #F4E9CC; color: #23303A; }
++.aa-tag.is-avance { background: #FFFFFF; color: #00314F; box-shadow: inset 0 0 0 1px #0062A0; }
++.aa-lnk { font: inherit; font-weight: 600; color: #0062A0; background: none; border: 0; padding: 0; text-align: left;
++  cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
++.aa-sub { display: block; margin-top: 4px; font-size: 12px; color: #5C666E; }
++.aa-tipo { display: block; font-weight: 600; }
++.aa-gr { position: relative; font: inherit; background: none; border: 0; padding: 2px; cursor: help; border-radius: 4px; }
++.aa-gr:focus-visible { outline: 2px solid #0062A0; }
++.aa-tip { display: none; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 300px;
++  z-index: 6; text-align: left; background: #0A3A5C; color: #FFF6E0; border-radius: 8px; padding: 12px 14px;
++  font-size: 13px; font-weight: 400; line-height: 1.45; box-shadow: 0 6px 18px rgba(10, 58, 92, .25); }
++.aa-gr:hover .aa-tip, .aa-gr:focus .aa-tip { display: block; }
++/* En las dos últimas filas el recuadro se abre hacia arriba, para que el
++   contenedor de la tabla no lo recorte. */
++.aa-tb > tbody > tr:nth-last-child(-n+2) .aa-tip { top: auto; bottom: calc(100% + 8px); }
++.aa-tip-tit { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
++.aa-tip table { border-collapse: collapse; margin: 6px 0; width: 100%; }
++/* La tabla del recuadro vive dentro de .aa-tb: estas reglas le quitan lo de
++   la tabla grande (encabezado fijo, fondo y bordes). */
++.aa-tb .aa-tip td, .aa-tb .aa-tip th { padding: 2px 6px; text-align: center; font-size: 13px; color: #FFF6E0; border: 0;
++  font-weight: 400; position: static; background: none; box-shadow: none; white-space: nowrap; }
++.aa-tb .aa-tip th { font-weight: 700; }
++.aa-tb .aa-tip .aa-izq { text-align: left; }
++.aa-simb { color: #C45A3E; font-weight: 400; font-family: "Segoe UI", "Segoe UI Symbol", Arial, sans-serif; }
++.aa-mas { display: flex; justify-content: center; }
++.aa-uso { background: #EEF3F7; border: 1px solid #D4E2EC; border-radius: 9px; padding: 16px 22px; color: #23303A; }
++.aa-uso summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
++.aa-uso summary::-webkit-details-marker { display: none; }
++.aa-uso-cab { display: flex; flex-direction: column; gap: 2px; }
++.aa-uso-tit { font-size: 18px; font-weight: 700; color: #0A3A5C; }
++.aa-uso-res { font-size: 14px; color: #3D5566; }
++.aa-uso-ver { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #0062A0; white-space: nowrap; }
++.aa-uso .aa-chev { display: inline-flex; transition: transform .15s; }
++.aa-uso .aa-chev .icon { width: 16px; height: 16px; }
++.aa-uso[open] .aa-chev { transform: rotate(180deg); }
++.aa-uso-cuerpo { margin-top: 14px; padding-top: 14px; border-top: 1px solid #D4E2EC; display: flex; flex-direction: column;
++  gap: 12px; font-size: 15px; line-height: 1.55; }
++.aa-uso-cuerpo p, .aa-uso-cuerpo ol { margin: 0; }
++.aa-uso-cuerpo ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
++.aa-notas { font-size: 14px; color: #5C666E; display: flex; flex-direction: column; gap: 8px; }
++.aa-notas p { margin: 0; }
++.aa-notas b { color: #23303A; }
++@media (max-width: 640px) { .aa { padding: 12px 16px 48px; } .aa-res, .aa-aviso { padding: 14px 16px; } }
++
+ /* ============================================================
+    Panorama territorial
+    ============================================================ */
+@@ -2058,6 +2186,14 @@ code {
+       );
+     }
+ 
++    // Etiquetas cortas del selector de nivel en todas las vistas (diseño común
++    // de Avances y alertas, D37-9): el valor sigue siendo el nombre del curso,
++    // que nombran los textos.
++    const ETIQUETA_NIVEL_CORTA = { "4b": "Básica", "2m": "Media" };
++    function opcionesNivel(niveles) {
++      return niveles.map(v => ({ value: v, label: ETIQUETA_NIVEL_CORTA[SimceData.NIVEL_LABEL_TO_COD[v]] || v }));
++    }
++
+     function ControlsBar({ nivel, setNivel, prueba, setPrueba, loading }) {
+       const niveles = Object.entries(DATA.meta.niveles)
+         .sort(([a], [b]) => a === "4b" ? -1 : 1)
+@@ -2067,7 +2203,7 @@ code {
+         <section className="controls-bar">
+           <div className="control-group">
+             <span className="control-label">Nivel</span>
+-            <Segmented value={nivel} options={niveles} onChange={setNivel} />
++            <Segmented value={nivel} options={opcionesNivel(niveles)} onChange={setNivel} />
+           </div>
+           <div className="control-group">
+             <span className="control-label">Prueba</span>
+@@ -4146,7 +4282,7 @@ code {
+           </div>
+           <div className="hero-card-right">
+             <span className="hero-card-control-label">Nivel</span>
+-            <Segmented value={nivel} options={niveles} onChange={setNivel} variante="on-dark" />
++            <Segmented value={nivel} options={opcionesNivel(niveles)} onChange={setNivel} variante="on-dark" />
+           </div>
+         </section>
+       );
+@@ -4469,14 +4605,18 @@ code {
+       );
+     }
+ 
+-    function AddEntityModal({ editing, onSave, onSaveMany, onCancel, takenColors, slotsLibres }) {
++    // soloTerritorios (Avances y alertas, D37-9): sin las pestañas
++    // Establecimiento y Grupo personalizado ni el filtro de dependencia,
++    // porque la lista cuenta todas las dependencias del territorio.
++    function AddEntityModal({ editing, onSave, onSaveMany, onCancel, takenColors, slotsLibres, soloTerritorios }) {
+       const [tab, setTab] = React.useState(
+         editing?.kind === "slep" ? "slep"
+           : editing?.kind === "region" ? "region"
+           : editing?.kind === "nacional" ? "nacional"
+           : editing?.kind === "estab" ? "estab"
+           : editing?.kind === "group" ? "group"
+-          : "estab"
++          : editing?.kind === "comuna" ? "comuna"
++          : soloTerritorios ? "slep" : "estab"
+       );
+       // Tab comuna
+       const [comunaCod, setComunaCod] = React.useState(
+@@ -4641,12 +4781,12 @@ code {
+               <button className="icon-btn" onClick={onCancel}><Icon name="x" /></button>
+             </div>
+             <div className="modal-tabs">
+-              <button className={"modal-tab" + (tab === "estab" ? " is-active" : "")} onClick={() => setTab("estab")}>Establecimiento</button>
++              {!soloTerritorios && <button className={"modal-tab" + (tab === "estab" ? " is-active" : "")} onClick={() => setTab("estab")}>Establecimiento</button>}
+               <button className={"modal-tab" + (tab === "comuna" ? " is-active" : "")} onClick={() => setTab("comuna")}>Comuna</button>
+               <button className={"modal-tab" + (tab === "slep" ? " is-active" : "")} onClick={() => setTab("slep")}>SLEP</button>
+               <button className={"modal-tab" + (tab === "region" ? " is-active" : "")} onClick={() => setTab("region")}>Región</button>
+               <button className={"modal-tab" + (tab === "nacional" ? " is-active" : "")} onClick={() => setTab("nacional")}>Nacional</button>
+-              <button className={"modal-tab" + (tab === "group" ? " is-active" : "")} onClick={() => setTab("group")}>Grupo personalizado</button>
++              {!soloTerritorios && <button className={"modal-tab" + (tab === "group" ? " is-active" : "")} onClick={() => setTab("group")}>Grupo personalizado</button>}
+             </div>
+             <div className="modal-body">
+               {tab === "estab" && (() => {
+@@ -4733,7 +4873,7 @@ code {
+                     </div>
+                   </label>
+                   {depe2 === "5" && <SlepDisclaimer />}
+-                  <label className="field field-full">
++                  {!soloTerritorios && <label className="field field-full">
+                     <span className="field-label">Dependencia</span>
+                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
+                       <option value="">Todas las dependencias</option>
+@@ -4741,7 +4881,7 @@ code {
+                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
+                       ))}
+                     </select>
+-                  </label>
++                  </label>}
+                 </div>
+               )}
+               {tab === "comuna" && (
+@@ -4768,7 +4908,7 @@ code {
+                     )}
+                   </label>
+                   {depe2 === "5" && <SlepDisclaimer />}
+-                  <label className="field field-full">
++                  {!soloTerritorios && <label className="field field-full">
+                     <span className="field-label">Dependencia</span>
+                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
+                       <option value="">Todas las dependencias</option>
+@@ -4776,14 +4916,14 @@ code {
+                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
+                       ))}
+                     </select>
+-                  </label>
+-                  <div className="field field-full">
++                  </label>}
++                  {!soloTerritorios && <div className="field field-full">
+                     <span className="field-label">Color</span>
+                     <div className="color-preview">
+                       <span className="entity-swatch" style={{ background: editing?.color || availableColor }} />
+                       <span className="color-note">Asignado automáticamente.</span>
+                     </div>
+-                  </div>
++                  </div>}
+                 </div>
+               )}
+               {tab === "slep" && (
+@@ -4835,7 +4975,7 @@ code {
+                     </p>
+                   </div>
+                   {depe2 === "5" && <SlepDisclaimer />}
+-                  <label className="field field-full">
++                  {!soloTerritorios && <label className="field field-full">
+                     <span className="field-label">Dependencia</span>
+                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
+                       <option value="">Todas las dependencias</option>
+@@ -4843,7 +4983,7 @@ code {
+                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
+                       ))}
+                     </select>
+-                  </label>
++                  </label>}
+                 </div>
+               )}
+               {tab === "group" && (
+@@ -5062,6 +5202,485 @@ code {
+     // ============================================================
+     // App principal
+     // ============================================================
++    // ============================================================
++    // Avances y alertas (D37-9). Las reglas (percentil, foco de apoyo,
++    // prioridad, avances, excluidos) y las cifras del resumen las calcula
++    // 10_utils/10_alertas.R y viajan en DATA.alertas; el motor solo las
++    // muestra. Territorios: el país, una región, un SLEP o una comuna; la
++    // comuna, la región y el país cuentan todas las dependencias y el SLEP,
++    // los establecimientos de su lista.
++    // ============================================================
++    const ALERTAS = DATA.alertas || null;
++    const ALERTAS_NIVEL = { "4b": "4° básico", "2m": "2° medio" };
++    const ALERTAS_SEL = { todos: ["4b", "2m"], basica: ["4b"], media: ["2m"] };
++    const ALERTAS_OPCIONES = [
++      { value: "todos", label: "Todos" }, { value: "basica", label: "Básica" }, { value: "media", label: "Media" },
++    ];
++    const ALERTAS_LOTE = 50;
++    const ALERTAS_K = ALERTAS ? {
++      salio: { av: true, ord: 1, t: "Salió del foco de apoyo", tp: "Salieron del foco de apoyo",
++        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anterior + "; en " + ALERTAS.anio + ", ninguna" },
++      subio: { av: true, ord: 2, t: "Subió en su grupo", tp: "Subieron en su grupo",
++        d: "25 percentiles o más en las dos pruebas frente a " + ALERTAS.anterior },
++      sobre: { av: true, ord: 3, t: "Sobre su grupo", tp: "Sobre su grupo",
++        d: "Percentil 80 o más de su GSE en las dos pruebas en " + ALERTAS.anio },
++      critica: { ord: 4, t: "Prioridad crítica", prio: "Crítica", grave: true,
++        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio + " y también en " + ALERTAS.anterior },
++      alta: { ord: 5, t: "Prioridad alta", prio: "Alta",
++        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio + ", pero no en " + ALERTAS.anterior },
++      seguimiento: { ord: 6, t: "Seguimiento", prio: "Seguimiento",
++        d: "Una de las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio },
++    } : {};
++
++    // Filas de la tabla (las que tienen avance o alerta), como objetos.
++    const ALERTAS_FILAS = (function () {
++      if (!ALERTAS) return [];
++      const F = ALERTAS.filas, n = F.rows || 0, out = [];
++      const iAnt = ALERTAS.anios_serie.indexOf(ALERTAS.anterior), iUlt = ALERTAS.anios_serie.indexOf(ALERTAS.anio);
++      for (let i = 0; i < n; i++) {
++        const sl = F.sl[i], sm = F.sm[i];
++        out.push({
++          rbd: String(F.rbd[i]), nom: aNombrePropio(F.nom[i] || ""), com: String(F.com[i]), nivel: F.nivel[i],
++          clave: F.clave[i], sl, sm,
++          p0: [iAnt >= 0 ? sl[iAnt] : null, iAnt >= 0 ? sm[iAnt] : null],
++          p1: [sl[iUlt], sm[iUlt]],
++          ade: [F.ade_l[i], F.ade_m[i]], ins: [F.ins_l[i], F.ins_m[i]], ev: [F.ev_l[i], F.ev_m[i]],
++          simb: F.simb[i] === 1,
++        });
++      }
++      return out;
++    })();
++
++    function nombreComunaAlertas(cod) {
++      const c = SimceData.COMUNA_BY_COD.get(String(cod));
++      return c ? aNombrePropio(c.nom) : String(cod);
++    }
++
++    // Clave del territorio en DATA.alertas.terr; null si el territorio no
++    // admite la lista (un establecimiento o un grupo personalizado).
++    function claveTerritorioAlertas(entity) {
++      if (!entity) return null;
++      if (entity.kind === "nacional") return "pais";
++      if (entity.kind === "region") return "region:" + entity.cod_reg;
++      if (entity.kind === "slep") return "slep:" + entity.cod_slep;
++      if (entity.kind === "comuna") return "comuna:" + entity.comunas[0];
++      return null;
++    }
++
++    // ¿La fila pertenece al territorio? La misma pertenencia que 10_alertas.R.
++    function filaEnTerritorio(f, entity, rbdsSlep) {
++      if (entity.kind === "nacional") return true;
++      if (entity.kind === "comuna") return f.com === String(entity.comunas[0]);
++      if (entity.kind === "region") {
++        const c = SimceData.COMUNA_BY_COD.get(f.com);
++        return !!c && String(c.cod_reg) === String(entity.cod_reg);
++      }
++      if (entity.kind === "slep") return rbdsSlep.has(f.rbd);
++      return false;
++    }
++
++    // Resumen en párrafos breves que se adaptan a las cifras, al nivel y al
++    // tipo de territorio. Devuelve [{seg: [{t, cls}]}]; cls "num" va marcado.
++    function resumenAlertas(S, nivel, kind, PAIS, anio, anterior) {
++      const G = ALERTAS_NIVEL;
++      const pl = (n, a, b) => (n === 1 ? a : b);
++      const F = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
++      const pct = (x) => Number(x).toFixed(1).replace(".", ",") + "%";
++      const est = (n) => F(n) + pl(n, " establecimiento", " establecimientos");
++      const y = (p) => p.length <= 1 ? p.join("") : p.slice(0, -1).join(", ") + " y " + p[p.length - 1];
++      const frases = []; let seg = [];
++      const T = (x) => seg.push({ t: x, cls: "" });
++      const N = (x) => seg.push({ t: String(x), cls: "num" });
++      const fin = () => { if (seg.length) frases.push({ seg }); seg = []; };
++      const gs = ALERTAS_SEL[nivel];
++      // 1. Cifra principal, desglose por nivel y proporción frente al país (por nivel, nunca sumando niveles).
++      T(nivel === "todos" ? "En el Simce " + anio + ", " : "En el Simce " + anio + " de " + G[gs[0]] + ", ");
++      if (S.den === 0) T("ningún establecimiento de este territorio tiene resultado en Lectura y Matemática.");
++      else if (S.den === 1) { N("el único establecimiento con resultado en Lectura y Matemática" + (S.ins === 1 ? " tiene" : " no tiene") + " las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)."); }
++      else if (S.ins === 0) { N("ninguno de los " + F(S.den) + " establecimientos con resultado en Lectura y Matemática tiene las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)."); }
++      else {
++        T("de los " + F(S.den) + " establecimientos con resultado en Lectura y Matemática, "); N(F(S.ins) + pl(S.ins, " tiene", " tienen") + " las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)");
++        if (nivel === "todos" && S.nb > 0 && S.nm > 0) T(": " + F(S.nb) + " en 4° básico y " + F(S.nm) + " en 2° medio" + (S.dos > 0 ? "; " + F(S.dos) + pl(S.dos, " está en los dos niveles", " están en los dos niveles") : ""));
++        else if (nivel === "todos") T(", " + pl(S.ins, "", "todos ") + "en " + (S.nb > 0 ? "4° básico" : "2° medio"));
++        T(".");
++      }
++      if (S.den > 0) T(" El percentil 20 marca al 20% de los establecimientos del país de su mismo GSE con menor proporción de estudiantes en nivel Adecuado.");
++      const conRef = gs.filter((g) => S.ref[g] !== null && S.ref[g] !== undefined);
++      if (S.ins > 0 && S.den > 1 && conRef.length === 1) {
++        const g = conRef[0];
++        T(" Es el "); N(pct(S.ref[g])); T(" de los establecimientos con resultado" + (kind === "pais" ? "." : "; en el país, el " + pct(PAIS[g]) + "."));
++      } else if (S.ins > 0 && S.den > 1 && conRef.length > 1) {
++        const gMax = kind === "pais" ? null : conRef.reduce((m, g) => (S.ref[g] - PAIS[g] > S.ref[m] - PAIS[m] ? g : m), conRef[0]);
++        T(" Por nivel, la proporción es de ");
++        conRef.forEach((g, i) => { if (i > 0) T(i === conRef.length - 1 ? " y " : ", "); const x = pct(S.ref[g]) + " en " + G[g]; (g === gMax && S.ref[g] > PAIS[g]) ? N(x) : T(x); });
++        T(kind === "pais" ? "." : "; en el país, de " + y(conRef.map((g) => pct(PAIS[g]))) + ".");
++      }
++      fin();
++      // 2. Cambio frente a la evaluación anterior, por nivel.
++      const cam = S.cambio.filter((c) => c.antes > 0 || c.entraron > 0);
++      const maxEntr = Math.max(0, ...cam.map((c) => c.entraron));
++      cam.forEach((c, i) => {
++        if (i > 0) T(" ");
++        if (c.antes === 0) T("En " + G[c.g] + ", ningún establecimiento tenía en " + c.anio + " las dos pruebas bajo el percentil 20 de su GSE; hoy ");
++        else {
++          T("En " + G[c.g] + ", " + est(c.antes) + pl(c.antes, " tenía", " tenían") + " en " + c.anio + " las dos pruebas bajo el percentil 20 de su GSE; hoy ");
++          const p = [];
++          if (c.siguen > 0) p.push(c.siguen === c.antes ? pl(c.antes, "sigue en esa condición", "los " + F(c.antes) + " siguen en esa condición") : F(c.siguen) + " " + pl(c.siguen, "sigue", "siguen") + " en esa condición");
++          if (c.salieron > 0) p.push(c.salieron === c.antes ? pl(c.antes, "ya no está en esa condición", "§ninguno de ellos está en esa condición§") : F(c.salieron) + (c.siguen > 0 ? " ya no " + pl(c.salieron, "lo está", "lo están") : " ya no " + pl(c.salieron, "está", "están") + " en esa condición"));
++          if (c.sindato > 0) p.push(F(c.sindato) + " ya no " + pl(c.sindato, "tiene", "tienen") + " resultado en las dos pruebas");
++          y(p).split("§").forEach((x, k) => { if (x) (k % 2 ? N(x) : T(x)); });
++          if (c.entraron > 0) T(", pero ");
++        }
++        if (c.entraron > 0) {
++          const txt = c.entraron === 1 ? (c.antes > 0 ? "otro establecimiento" : "1 establecimiento") : est(c.entraron);
++          const full = txt + (c.antes === 0 ? pl(c.entraron, " sí las tiene", " sí las tienen") : pl(c.entraron, " que no lo estaba ahora sí lo está", " que no lo estaban ahora sí lo están"));
++          (c.entraron === maxEntr && maxEntr > 1) ? N(full) : T(full);
++        }
++        T(".");
++      });
++      if (cam.length) { T(" En cada evaluación responden estudiantes distintos."); fin(); }
++      // 3. Dónde están (si el territorio tiene más de una comuna) y quiénes quedan fuera del cálculo.
++      const cs = S.comunas.map(([cod, n]) => [nombreComunaAlertas(cod), n]);
++      const nComunas = cs.length + S.resto_c;
++      if (S.ins > 0 && kind !== "comuna") {
++        if (nComunas === 1) T(pl(S.ins, "Ese establecimiento está en " + cs[0][0] + ".", "Los " + F(S.ins) + " están en " + cs[0][0] + "."));
++        else {
++          T("De esos " + F(S.ins) + ", ");
++          cs.forEach(([c, n], i) => { if (i > 0) T(i === cs.length - 1 && !S.resto_c ? " y " : ", "); const x = i === 0 ? F(n) + pl(n, " está", " están") + " en " + c : F(n) + " en " + c; i === 0 ? N(x) : T(x); });
++          if (S.resto_c) T(" y " + F(S.resto_n) + " en " + pl(S.resto_c, "otra comuna", "otras " + F(S.resto_c) + " comunas"));
++          T(".");
++        }
++      }
++      const MOT = [
++        ["menos10", (k) => pl(k, "tuvo", "tuvieron") + " menos de 10 estudiantes evaluados en " + anio + " (la Agencia no publica su resultado por estándar)"],
++        ["sinest", (k) => pl(k, "no tiene", "no tienen") + " resultado por estándar publicado en " + anio],
++        ["una", (k) => pl(k, "tiene", "tienen") + " resultado en una sola de las dos pruebas"],
++        ["sin2025", (k) => pl(k, "tuvo", "tuvieron") + " resultado en " + anterior + ", pero no en " + anio]];
++      const ex = MOT.filter(([m]) => S.excl[m] > 0), nEx = ex.reduce((s, [m]) => s + S.excl[m], 0);
++      if (nEx > 0) {
++        if (seg.length) T(" "); N(pl(nEx, "Queda", "Quedan") + " fuera del cálculo " + est(nEx));
++        if (ex.length === 1) T(" porque " + ex[0][1](nEx) + ".");
++        else { T(": "); T(y(ex.map(([m, f]) => F(S.excl[m]) + " porque " + f(S.excl[m]))) + "."); }
++      }
++      fin();
++      // 4. Avances y alertas, con la invitación a filtrar.
++      if (S.nAv === 0 && S.nAl === 0) T(S.den === 0 ? "No hay avances ni alertas que mostrar." : "Ningún establecimiento tiene un avance ni una alerta.");
++      else {
++        if (S.nAv === 0) T("Ningún establecimiento tiene un avance y "); else { N(F(S.nAv) + pl(S.nAv, " establecimiento tiene un avance", " establecimientos tienen un avance")); T(" y "); }
++        if (S.nAl === 0) T("ninguno tiene una alerta"); else N(F(S.nAl) + pl(S.nAl, " tiene una alerta", " tienen una alerta"));
++        T(". Elige una tarjeta para filtrar la tabla.");
++      }
++      fin();
++      return frases;
++    }
++
++    // Tipo (primera línea) y detalle (segunda) de la columna «Avance o alerta».
++    function textosFilaAlertas(f) {
++      const [l, m] = f.p1;
++      const A = ALERTAS.anterior;
++      if (f.clave === "salio") return ["Salió del foco de apoyo", "en " + A + ", las dos bajo el percentil 20; hoy, percentil " + l + " en Lectura y " + m + " en Matemática"];
++      if (f.clave === "subio") return ["Subió en su grupo", "Lectura del percentil " + f.p0[0] + " al " + l + "; Matemática del " + f.p0[1] + " al " + m];
++      if (f.clave === "sobre") return ["Sobre su grupo", "percentil " + l + " en Lectura y " + m + " en Matemática"];
++      if (f.clave === "seguimiento") {
++        const i = l <= m ? 0 : 1, P = ["Lectura", "Matemática"];
++        return [P[i] + " bajo el percentil 20", "percentil " + f.p1[i] + "; " + P[1 - i] + ", percentil " + f.p1[1 - i]];
++      }
++      return ["Las dos pruebas bajo el percentil 20",
++        f.clave === "critica" ? "también en " + A : f.p0[0] == null ? "sin resultado en las dos pruebas en " + A : "nuevo frente a " + A];
++    }
++
++    const fmtDecAlertas = (x) => x == null ? "—" : Number(x).toFixed(1).replace(".", ",");
++    const fmtPctAlertas = (x) => x == null ? "—" : fmtDecAlertas(x) + "%";
++
++    // Columna gráfica (opción A): regla de 0 a 100 con la franja bajo el
++    // percentil 20; círculo vacío el año anterior y lleno el último; flecha si
++    // cambia más de 3 puntos. Recuadro emergente con la serie por año.
++    function GraficoAlertas({ f }) {
++      const W = 204, X = (p) => 16 + p * 1.8, base = 58;
++      const iAnt = ALERTAS.anios_serie.indexOf(ALERTAS.anterior), iUlt = ALERTAS.anios_serie.indexOf(ALERTAS.anio);
++      const cel = (v) => v == null ? "sin dato" : v;
++      const ev = f.ev[0] === f.ev[1] ? fmtInt(f.ev[0]) : fmtInt(f.ev[0]) + " y " + fmtInt(f.ev[1]);
++      const aria = "Posición en su grupo. Lectura: " + ALERTAS.anios_serie.map((a, i) => a + " " + cel(f.sl[i])).join(", ") +
++        ". Matemática: " + ALERTAS.anios_serie.map((a, i) => a + " " + cel(f.sm[i])).join(", ") + ".";
++      const marcas = [["L", f.sl, "#0062A0", 20], ["M", f.sm, "#E88663", 44]];
++      const idTip = "aa-tip-" + f.rbd + "-" + f.nivel;
++      return (
++        <button type="button" className="aa-gr" aria-label={aria} aria-describedby={idTip}
++          onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}>
++          <svg width={W} height={base + 14} viewBox={"0 0 " + W + " " + (base + 14)} aria-hidden="true">
++            <rect x={X(0)} y="6" width={X(20) - X(0)} height={base - 6} fill="#FBE3E6" />
++            <line x1={X(20)} x2={X(20)} y1="6" y2={base} stroke="#CE112C" strokeWidth="1" strokeDasharray="4 3" />
++            <line x1={X(0)} x2={X(100)} y1={base} y2={base} stroke="#B9B2A2" strokeWidth="1" />
++            {[0, 20, 80, 100].map((p) => <text key={p} x={X(p)} y={base + 12} fontSize="10" textAnchor="middle" fill="#7A8087">{p}</text>)}
++            {marcas.map(([lbl, s, c, yy]) => {
++              const a = iAnt >= 0 ? s[iAnt] : null, b = s[iUlt];
++              const flecha = a != null && b != null && Math.abs(b - a) > 3;
++              const fin = flecha ? X(b) + (b > a ? -7 : 7) : 0, d = b > a ? -5 : 5;
++              return (
++                <g key={lbl}>
++                  <text x="5" y={yy + 4} fontSize="11" fill="#3F4A52" textAnchor="middle">{lbl}</text>
++                  {flecha && <line x1={X(a)} x2={fin} y1={yy} y2={yy} stroke={c} strokeWidth="1.6" />}
++                  {flecha && <path d={"M" + (fin + d) + " " + (yy - 4) + "L" + fin + " " + yy + "L" + (fin + d) + " " + (yy + 4)} fill="none" stroke={c} strokeWidth="1.6" />}
++                  {a != null && <circle cx={X(a)} cy={yy} r="4.5" fill="#FFFFFF" stroke={c} strokeWidth="1.6" />}
++                  {b != null && <circle cx={X(b)} cy={yy} r="5" fill={c} />}
++                  {b != null && <text x={X(b)} y={yy - 8} fontSize="11" fontWeight="700" textAnchor="middle" fill="#23303A">{b}</text>}
++                </g>
++              );
++            })}
++          </svg>
++          <span className="aa-tip" role="tooltip" id={idTip}>
++            <span className="aa-tip-tit">Posición en su grupo socioeconómico</span>
++            Percentil del % de estudiantes en nivel Adecuado frente a los establecimientos del país de su mismo GSE (bajo 20, en la franja rosada). Serie completa:
++            <table>
++              <thead><tr><th></th>{ALERTAS.anios_serie.map((a) => <th key={a}>{a}</th>)}</tr></thead>
++              <tbody>
++                <tr><th className="aa-izq">Lectura</th>{f.sl.map((v, i) => <td key={i}>{cel(v)}</td>)}</tr>
++                <tr><th className="aa-izq">Matemática</th>{f.sm.map((v, i) => <td key={i}>{cel(v)}</td>)}</tr>
++              </tbody>
++            </table>
++            {"En " + ALERTAS.anio + ": " + fmtPctAlertas(f.ade[0]) + " en nivel Adecuado en Lectura y " + fmtPctAlertas(f.ade[1]) +
++              " en Matemática, con " + ev + " estudiantes evaluados." + (f.simb ? " Tiene simbología adicional de la Agencia (‡)." : "")}
++          </span>
++        </button>
++      );
++    }
++
++    // Descarga CSV: separador punto y coma, coma decimal y BOM, con las filas
++    // del filtro activo.
++    function descargarCsvAlertas(filas, nomTerr) {
++      const A = ALERTAS.anterior, U = ALERTAS.anio;
++      const cab = ["Establecimiento", "RBD", "Comuna", "Nivel", "Prioridad", "Avance o alerta", "Detalle",
++        "Percentil Lectura " + A, "Percentil Matemática " + A, "Percentil Lectura " + U, "Percentil Matemática " + U,
++        "% Adecuado Lectura " + U, "% Adecuado Matemática " + U, "% Insuficiente Lectura " + U, "% Insuficiente Matemática " + U,
++        "Evaluados Lectura " + U, "Evaluados Matemática " + U, "Simbología adicional de la Agencia"];
++      const q = (v) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
++      const dec = (x) => x == null ? "" : fmtDecAlertas(x);
++      const lineas = [cab.map(q).join(";")].concat(filas.map((f) => {
++        const [t, d] = textosFilaAlertas(f), K = ALERTAS_K[f.clave];
++        return [f.nom, f.rbd, nombreComunaAlertas(f.com), ALERTAS_NIVEL[f.nivel], K.av ? "Avance" : K.prio, t, d,
++          f.p0[0], f.p0[1], f.p1[0], f.p1[1], dec(f.ade[0]), dec(f.ade[1]), dec(f.ins[0]), dec(f.ins[1]),
++          f.ev[0], f.ev[1], f.simb ? "sí" : "no"].map(q).join(";");
++      }));
++      const blob = new Blob(["\uFEFF" + lineas.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
++      const slug = String(nomTerr).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
++        .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
++      const a = document.createElement("a");
++      a.href = URL.createObjectURL(blob);
++      a.download = "avances_y_alertas_" + slug + "_" + U + ".csv";
++      document.body.appendChild(a); a.click(); a.remove();
++      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
++    }
++
++    function LeyendaAlertas() {
++      return (
++        <div className="aa-ley">
++          <span className="aa-ley-t">Posición en su grupo</span>
++          <div className="aa-ley-f">
++            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="14" aria-hidden="true"><line x1="2" x2="28" y1="7" y2="7" stroke="#0062A0" strokeWidth="3" strokeLinecap="round" /></svg></span>L, Lectura</span>
++            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="14" aria-hidden="true"><line x1="2" x2="28" y1="7" y2="7" stroke="#E88663" strokeWidth="3" strokeLinecap="round" /></svg></span>M, Matemática</span>
++            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="#FFFFFF" stroke="#3F4A52" strokeWidth="1.8" /></svg></span>{ALERTAS.anterior}</span>
++            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#3F4A52" /></svg></span>{ALERTAS.anio}</span>
++            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="18" aria-hidden="true"><rect x="1" y="2" width="28" height="14" fill="#FBE3E6" /><line x1="29" x2="29" y1="2" y2="16" stroke="#CE112C" strokeWidth="1.2" strokeDasharray="3 2" /></svg></span>Bajo el percentil 20 de su GSE</span>
++          </div>
++          <span className="aa-ley-t">En la tabla</span>
++          <div className="aa-ley-f">
++            <span className="aa-ley-i"><span className="aa-ley-ic"><span className="aa-simb" style={{ fontSize: 18, lineHeight: 1, position: "relative", top: -2 }}>‡</span></span>Resultado con simbología adicional de la Agencia</span>
++            <span className="aa-ley-i aa-ley-ayuda">Pasa el cursor o toca el gráfico para ver el detalle.</span>
++          </div>
++        </div>
++      );
++    }
++
++    // Título de la pestaña, con el nombre del territorio en nombre propio (las
++    // comunas vienen en mayúsculas en el catálogo).
++    function tituloAlertas(entity) {
++      return "Avances y alertas" + (entity && claveTerritorioAlertas(entity) ? " en " + aNombrePropio(entity.name) : "");
++    }
++
++    function AlertasSection({ entity, onOpenSelector, onVerEstablecimiento }) {
++      const [nivel, setNivel] = React.useState("todos");
++      const [filtro, setFiltro] = React.useState(null);
++      const [ver, setVer] = React.useState(ALERTAS_LOTE);
++      const raizRef = React.useRef(null);
++      const claveT = claveTerritorioAlertas(entity);
++      React.useEffect(() => { setFiltro(null); setVer(ALERTAS_LOTE); }, [claveT, nivel]);
++
++      // Bloque fijo bajo la barra de pantallas: las alturas se miden.
++      React.useLayoutEffect(() => {
++        const medir = () => {
++          const raiz = raizRef.current; if (!raiz) return;
++          const nav = document.querySelector(".view-tabs");
++          const fija = nav && ["sticky", "fixed"].includes(getComputedStyle(nav).position);
++          raiz.style.setProperty("--aa-tope", (fija ? nav.offsetHeight : 0) + "px");
++          const stk = raiz.querySelector(".aa-stk"); if (stk) raiz.style.setProperty("--aa-stk", stk.offsetHeight + "px");
++          const f1 = raiz.querySelector(".aa-tb thead tr"); if (f1) raiz.style.setProperty("--aa-fila1", f1.offsetHeight + "px");
++        };
++        medir();
++        window.addEventListener("resize", medir);
++        const raiz = raizRef.current, stk = raiz && raiz.querySelector(".aa-stk");
++        const ro = stk && typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
++        if (ro) ro.observe(stk);
++        document.fonts && document.fonts.ready.then(medir);
++        return () => { window.removeEventListener("resize", medir); if (ro) ro.disconnect(); };
++      }, [claveT, nivel, filtro, ver]);
++
++      const nomTerr = entity ? entity.name : "";
++      const franja = (
++        <section className="aa-franja">
++          <TerritorioSelect entity={entity} onOpenSelector={onOpenSelector} />
++          <div className="aa-franja-grupo">
++            <span className="aa-franja-lab">Nivel</span>
++            <Segmented value={nivel} options={ALERTAS_OPCIONES} onChange={setNivel} />
++          </div>
++        </section>
++      );
++      const cabecera = (
++        <div className="aa-cabecera">
++          <h2 className="aa-titulo">{tituloAlertas(entity)}</h2>
++          <p className="aa-apoyo">Esta lista sirve para orientar el apoyo y reconocer lo que mejoró. El % de estudiantes en nivel Adecuado es un punto de partida para la conversación con el equipo, no un juicio sobre el establecimiento.</p>
++        </div>
++      );
++      if (!ALERTAS || !entity || !claveT) {
++        return (
++          <div className="aa" ref={raizRef}>
++            {franja}{cabecera}
++            <p className="aa-aviso" role="note">
++              {!ALERTAS ? "Este motor no trae los datos de avances y alertas."
++                : "La lista de avances y alertas está disponible para el país, una región, un SLEP o una comuna. Elige uno de ellos en «Territorio»."}
++            </p>
++          </div>
++        );
++      }
++      const S = ALERTAS.terr[claveT + "|" + nivel];
++      const kindRes = entity.kind === "nacional" ? "pais" : entity.kind;
++      const rbdsSlep = new Set((entity.rbds || []).map(String));
++      const gs = ALERTAS_SEL[nivel];
++      const enNivel = ALERTAS_FILAS.filter((f) => gs.includes(f.nivel) && filaEnTerritorio(f, entity, rbdsSlep));
++      const vis = enNivel.filter((f) => !filtro || f.clave === filtro);
++      const pl = (n, a, b) => (n === 1 ? a : b);
++      const nE = (l) => new Set(l.map((f) => f.rbd)).size;
++      const unidad = (l) => nE(l) === l.length ? pl(l.length, "establecimiento", "establecimientos")
++        : pl(l.length, "fila", "filas") + " (" + fmtInt(nE(l)) + pl(nE(l), " establecimiento)", " establecimientos)");
++      const nVis = Math.min(ver, vis.length), quedan = vis.length - nVis;
++      const estado = vis.length === 0
++        ? (filtro ? "Ningún establecimiento de este territorio está en esta tarjeta." : "Ningún establecimiento de este territorio tiene un avance o una alerta.")
++        : (quedan > 0 || filtro) ? "Mostrando " + fmtInt(nVis) + " de " + fmtInt(vis.length) + " " + unidad(vis) + (filtro ? " de esta tarjeta" : " con avance o alerta, avances primero")
++        : vis.length === 1 ? "Mostrando el único establecimiento con avance o alerta"
++        : "Mostrando " + (nE(vis) === vis.length ? "los " : "las ") + fmtInt(vis.length) + " " + unidad(vis) + " con avance o alerta, avances primero";
++      const tarjeta = (k) => {
++        const n = enNivel.filter((f) => f.clave === k).length, on = filtro === k, K = ALERTAS_K[k];
++        return (
++          <button key={k} type="button" aria-pressed={on} data-clave={k}
++            className={"aa-card" + (K.av ? " is-avance" : "") + (K.grave ? " is-grave" : "") + (on ? " is-active" : "")}
++            onClick={() => { setFiltro(on ? null : k); setVer(ALERTAS_LOTE); }}>
++            <span className="aa-card-n">{fmtInt(n)}</span>
++            <span className="aa-card-t">{K.av ? pl(n, K.t, K.tp) : K.t}</span>
++            <span className="aa-card-d">{K.d}</span>
++          </button>
++        );
++      };
++      const frases = resumenAlertas(S, nivel, kindRes, ALERTAS.pais, ALERTAS.anio, ALERTAS.anterior);
++      return (
++        <div className="aa" ref={raizRef}>
++          {franja}
++          {cabecera}
++          <section className="aa-res" aria-label="Resumen del territorio">
++            {frases.map((fr, i) => (
++              <p key={i}>{fr.seg.map((s, j) => s.cls ? <span key={j} className="aa-marca">{s.t}</span> : <React.Fragment key={j}>{s.t}</React.Fragment>)}</p>
++            ))}
++          </section>
++          <div className="aa-grupo">
++            <h3 className="aa-grupo-tit is-avance">Avances</h3>
++            <div className="aa-cards" role="group" aria-label="Filtrar la tabla por avance">{["salio", "subio", "sobre"].map(tarjeta)}</div>
++            <p className="aa-cautela">Un avance que se apoya en una sola evaluación puede ser una variación puntual: conviene confirmarlo en el próximo Simce.</p>
++          </div>
++          <div className="aa-grupo">
++            <h3 className="aa-grupo-tit">Alertas</h3>
++            <div className="aa-cards" role="group" aria-label="Filtrar la tabla por alerta">{["critica", "alta", "seguimiento"].map(tarjeta)}</div>
++          </div>
++          <div>
++            <div className="aa-stk">
++              <div className="aa-stk-barra">
++                <span className="aa-estado" role="status">{estado}</span>
++                <div className="aa-acciones">
++                  {filtro && <button type="button" className="aa-pill" onClick={() => { setFiltro(null); setVer(ALERTAS_LOTE); }}>Quitar filtro</button>}
++                  {vis.length > 0 && <button type="button" className="aa-pill aa-csv" onClick={() => descargarCsvAlertas(vis, nomTerr)}><Icon name="download" />Descargar lista (CSV)</button>}
++                </div>
++              </div>
++              <LeyendaAlertas />
++            </div>
++            <div className="aa-tbw">
++              <table className="aa-tb">
++                <thead>
++                  <tr>
++                    <th rowSpan="2" scope="col" className="aa-izq" style={{ width: "25%" }}>Establecimiento</th>
++                    <th rowSpan="2" scope="col" className="aa-izq">Comuna</th>
++                    <th rowSpan="2" scope="col">Nivel</th>
++                    <th rowSpan="2" scope="col">Prioridad</th>
++                    <th rowSpan="2" scope="col" className="aa-izq" style={{ width: "20%" }}>Avance o alerta</th>
++                    <th rowSpan="2" scope="col">{"Posición en su grupo, " + ALERTAS.anterior + " y " + ALERTAS.anio}</th>
++                    <th colSpan="2" scope="colgroup">{"% Adecuado " + ALERTAS.anio}</th>
++                    <th colSpan="2" scope="colgroup">{"% Insuficiente " + ALERTAS.anio}</th>
++                  </tr>
++                  <tr><th scope="col">Lectura</th><th scope="col">Matemática</th><th scope="col">Lectura</th><th scope="col">Matemática</th></tr>
++                </thead>
++                <tbody>
++                  {vis.slice(0, ver).map((f) => {
++                    const [t, d] = textosFilaAlertas(f), K = ALERTAS_K[f.clave];
++                    return (
++                      <tr key={f.rbd + "_" + f.nivel} data-rbd={f.rbd} data-clave={f.clave}>
++                        <th scope="row" className="aa-izq">
++                          <button type="button" className="aa-lnk" title={"Abre la comparación con este establecimiento en " + ALERTAS_NIVEL[f.nivel]}
++                            onClick={() => onVerEstablecimiento(f)}>{f.nom}</button>
++                          <span className="aa-sub">{"RBD " + f.rbd}</span>
++                        </th>
++                        <td className="aa-izq aa-nowrap">{nombreComunaAlertas(f.com)}</td>
++                        <td className="aa-nowrap">{ALERTAS_NIVEL[f.nivel]}</td>
++                        <td><span className={"aa-tag is-" + (K.av ? "avance" : f.clave)}>{K.av ? "Avance" : K.prio}</span></td>
++                        <td className="aa-izq">
++                          <span className="aa-tipo">{t}{f.simb && <> <span className="aa-simb" title="Resultado con simbología adicional de la Agencia">‡</span></>}</span>
++                          <span className="aa-sub">{d}</span>
++                        </td>
++                        <td><GraficoAlertas f={f} /></td>
++                        <td>{fmtPctAlertas(f.ade[0])}</td><td>{fmtPctAlertas(f.ade[1])}</td>
++                        <td>{fmtPctAlertas(f.ins[0])}</td><td>{fmtPctAlertas(f.ins[1])}</td>
++                      </tr>
++                    );
++                  })}
++                </tbody>
++              </table>
++            </div>
++          </div>
++          {quedan > 0 && (
++            <div className="aa-mas"><button type="button" className="aa-pill" onClick={() => setVer(ver + ALERTAS_LOTE)}>{"Mostrar " + fmtInt(Math.min(ALERTAS_LOTE, quedan)) + " más"}</button></div>
++          )}
++          <details className="aa-uso">
++            <summary>
++              <span className="aa-uso-cab">
++                <span className="aa-uso-tit">Cómo usar esta lista</span>
++                <span className="aa-uso-res">Cuatro pasos para pasar de la lista a una decisión y tres cautelas para leer el percentil.</span>
++              </span>
++              <span className="aa-uso-ver">Ver más <span className="aa-chev" aria-hidden="true"><Icon name="chevron" /></span></span>
++            </summary>
++            <div className="aa-uso-cuerpo">
++              <p>Sigue los cuatro pasos del Modelo de uso de datos para el mejoramiento escolar de la Agencia de Calidad de la Educación (2021):</p>
++              <ol>
++                <li>Definir el problema: elegir un establecimiento o un grupo de la lista y formular la pregunta junto al equipo del establecimiento, por ejemplo, qué explica que Matemática de 4° básico esté bajo el percentil 20 de su grupo.</li>
++                <li>Seleccionar datos válidos y relevantes: sumar el Diagnóstico Integral de Aprendizajes (DIA), los resultados por eje, la asistencia y la información del propio establecimiento.</li>
++                <li>Analizar e interpretar las causas en equipo, junto con el establecimiento.</li>
++                <li>Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del Plan de Mejoramiento Educativo (PME) y de la planificación del Servicio, no un veredicto.</li>
++              </ol>
++              <p>Cautelas de lectura: el percentil es la posición frente a los establecimientos del país de su mismo grupo socioeconómico, en el mismo año, nivel y prueba; no es una diferencia estadísticamente significativa. En cursos pequeños, un estudiante mueve el porcentaje varios puntos: el detalle del gráfico dice cuántos rindieron. Un resultado con simbología adicional (‡) entra al cálculo, y conviene revisar su motivo en el motor.</p>
++            </div>
++          </details>
++          <section className="aa-notas">
++            <p><b>Notas.</b> Percentil: posición del % de estudiantes en nivel Adecuado entre los establecimientos del país de su mismo grupo socioeconómico, en el mismo año, nivel y prueba. Entran los resultados con los tres niveles de logro publicados. Evaluación anterior: {ALERTAS.anterior}, en los dos niveles. La comuna, la región y el país cuentan todas las dependencias; un SLEP, los establecimientos de su lista.</p>
++            <p>En «Todos» solo hay conteos de establecimientos, nunca porcentajes que sumen niveles: cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total cuenta establecimientos distintos, con su desglose por nivel. La casilla «Excluir resultados con simbología adicional» no cambia esta lista.</p>
++          </section>
++        </div>
++      );
++    }
++
+     function App() {
+       const niveles = Object.entries(DATA.meta.niveles)
+         .sort(([a], [b]) => a === "4b" ? -1 : 1).map(([,v]) => v);
+@@ -5086,8 +5705,12 @@ code {
+       // sitio (33_fragmento_sitio.html): sus dos primeras entradas cambian la
+       // dirección (#comparacion, #panorama) y la vista de trayectorias vuelve
+       // con index.html#panorama (D33-2).
+-      const vistaDesdeDireccion = () =>
+-        window.location.hash === "#panorama" ? "panorama" : "comparacion";
++      // `#alertas` abre Avances y alertas (D37-9), y `#comparacion?rbd=…&nivel=…`
++      // abre la comparación con ese establecimiento en ese nivel.
++      const vistaDesdeDireccion = () => {
++        const h = window.location.hash;
++        return h === "#panorama" ? "panorama" : h === "#alertas" ? "alertas" : "comparacion";
++      };
+       const [vista, setVista] = React.useState(vistaDesdeDireccion);
+       React.useEffect(() => {
+         const alCambiar = () => setVista(vistaDesdeDireccion());
+@@ -5105,6 +5728,10 @@ code {
+       }, [vista]);
+       const [panoramaEntity, setPanoramaEntity] = React.useState(null);
+       const [panoramaModal, setPanoramaModal] = React.useState(false);
++      // Territorio de Avances y alertas: propio, como el del panorama, y por
++      // defecto el SLEP Costa Central completo.
++      const [alertasEntity, setAlertasEntity] = React.useState(null);
++      const [alertasModal, setAlertasModal] = React.useState(false);
+ 
+       // Parámetros de visualización. yScale fijo (panel de ajustes removido en
+       // sesión 10). showElemInsuf controlable vía toggle (sesión 14).
+@@ -5164,7 +5791,48 @@ code {
+       // SLEP. Si no aparece en los datos, queda vacío con su invitación.
+       React.useEffect(() => {
+         setPanoramaEntity(prev => prev || territorioPanoramaPorDefecto());
++        setAlertasEntity(prev => prev || territorioPanoramaPorDefecto());
++      }, []);
++
++      // Ruta de un establecimiento desde la tabla de Avances y alertas:
++      // `#comparacion?rbd=<rbd>&nivel=<4b|2m>` deja la comparación con ese
++      // establecimiento solo, en ese nivel.
++      function entidadEstablecimiento(rbd) {
++        const e = SimceData.ESTAB_LIST.find(x => String(x.rbd) === String(rbd));
++        const f = ALERTAS_FILAS.find(x => x.rbd === String(rbd));
++        if (!e && !f) return null;
++        return {
++          id: "ruta_" + rbd,
++          name: e ? e.nom : f.nom,
++          kind: "estab",
++          rbd: String(rbd),
++          com: e ? e.com : nombreComunaAlertas(f.com),
++          comunas: [e ? e.cod_com : f.com],
++          depe2: e ? (e.depe2 || null) : null,
++          color: ENTITY_PALETTE[0],
++        };
++      }
++      React.useEffect(() => {
++        const aplicar = () => {
++          const m = /^#comparacion\?(.*)$/.exec(window.location.hash);
++          if (!m) return;
++          const q = new URLSearchParams(m[1]);
++          const ent = q.get("rbd") ? entidadEstablecimiento(q.get("rbd")) : null;
++          if (!ent) return;
++          const nv = q.get("nivel");
++          if (nv && DATA.meta.niveles[nv]) setNivel(DATA.meta.niveles[nv]);
++          setEntities([ent]);
++          // La ruta se consume una vez: volver atrás no la aplica de nuevo.
++          window.history.replaceState(null, "", "#comparacion");
++          window.scrollTo(0, 0);
++        };
++        aplicar();
++        window.addEventListener("hashchange", aplicar);
++        return () => window.removeEventListener("hashchange", aplicar);
+       }, []);
++      function verEstablecimientoDesdeAlertas(f) {
++        window.location.hash = "#comparacion?rbd=" + encodeURIComponent(f.rbd) + "&nivel=" + f.nivel;
++      }
+ 
+       function saveEntity(ent) {
+         setEntities(prev => {
+@@ -5264,7 +5932,10 @@ code {
+                 loading={loading} />
+             )}
+ 
+-            {vista === "panorama" ? (
++            {vista === "alertas" ? (
++              <AlertasSection entity={alertasEntity} onOpenSelector={() => setAlertasModal(true)}
++                onVerEstablecimiento={verEstablecimientoDesdeAlertas} />
++            ) : vista === "panorama" ? (
+               <PanoramaSection entity={panoramaEntity} nivel={nivel} setNivel={setNivel}
+                 niveles={niveles} onOpenSelector={() => setPanoramaModal(true)}
+                 casillaSimb={casillaSimb} />
+@@ -5465,6 +6136,23 @@ code {
+             />
+           )}
+ 
++          {alertasModal && (
++            <AddEntityModal
++              editing={alertasEntity}
++              takenColors={[]}
++              slotsLibres={1}
++              soloTerritorios
++              onSave={(ent) => { setAlertasEntity(ent); setAlertasModal(false); }}
++              onSaveMany={(nuevas) => {
++                if (nuevas && nuevas.length) {
++                  setAlertasEntity({ ...nuevas[0], color: nuevas[0].color || ENTITY_PALETTE[0] });
++                }
++                setAlertasModal(false);
++              }}
++              onCancel={() => setAlertasModal(false)}
++            />
++          )}
++
+           {modal && (
+             <AddEntityModal
+               editing={modal.editing}
+diff --git a/30_procesamiento/33_verificar_motor.R b/30_procesamiento/33_verificar_motor.R
+index 78b74fd..9d55bba 100644
+--- a/30_procesamiento/33_verificar_motor.R
++++ b/30_procesamiento/33_verificar_motor.R
+@@ -24,8 +24,8 @@
+ #       fuentes, porque la salida trae __PURE__ y __REACT_DEVTOOLS_GLOBAL_HOOK__.
+ #   M3  meta$anios es la lista de años de los nombres de archivo de
+ #       20_insumos/simce/, sin ANIOS_SIN_SIMCE.
+-#   M4  Sin desborde horizontal en #comparacion y #panorama a 375, 768 y
+-#       1280 px (I-8 de s35h).
++#   M4  Sin desborde horizontal en #comparacion, #panorama y #alertas a 375,
++#       768 y 1280 px (I-8 de s35h; #alertas desde D37-9).
+ #   M5  El modal «Agregar territorio» cabe en la ventana a 375 px en sus 6
+ #       pestañas (Q-55; M1 de s35h).
+ #   M6  Con 5 territorios, ningún texto del supergrid sale de su celda a 375,
+@@ -47,13 +47,21 @@
+ #       prospectivos del catálogo y dice que administran o administrarán sus
+ #       establecimientos, y el selector de SLEP y la cabecera del supergrid
+ #       escriben «1 comuna» en singular (D37-8).
++#   M14 La tabla y las tarjetas de Avances y alertas cuadran con las cifras
++#       que calcula 10_utils/10_alertas.R en cada territorio y nivel, y una
++#       tarjeta filtra la tabla (D37-9).
++#   M15 Los textos del resumen de Avances y alertas pasan las pruebas de texto
++#       del arnés del lienzo en todos los territorios y niveles (D37-9).
++#   M16 El nombre de una fila abre la comparación con ese establecimiento en
++#       su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas
++#       (D37-9).
+ #
+ # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
+ #           ruta que se pase como primer argumento;
+ #           20_insumos/simce/{2m,4b}/ (M3);
+ #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
+ #           10_utils/10_html.R (M2).
+-# Requiere: chromote y Chrome (M4 a M13 leen el motor en el navegador).
++# Requiere: chromote y Chrome (M4 a M16 leen el motor en el navegador).
+ # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
+ #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
+ #           borran al leerlo.
+@@ -331,7 +339,7 @@ JS_PLANTAR_DESBORDE <- sprintf(paste0(
+ JS_QUITAR_DESBORDE <- "(() => { document.getElementById('control-desborde').remove(); return true; })()"
+ desborda <- function(m) m$sw > m$vw || m$sw > m$cw
+ m4 <- list(); m4_ctl <- NULL
+-for (vista in c("comparacion", "panorama")) {
++for (vista in c("comparacion", "panorama", "alertas")) {
+   for (ancho in ANCHOS_DESBORDE) {
+     r <- intentar(con_motor(RUTA_MOTOR, ancho, ALTO_VENTANA, function(s) {
+       m <- js_json(s, JS_DESBORDE)
+@@ -341,8 +349,9 @@ for (vista in c("comparacion", "panorama")) {
+         js(s, JS_QUITAR_DESBORDE)
+       }
+       m
+-    }, hash = if (vista == "panorama") "#panorama" else "",
+-       esperar_js = if (vista == "panorama") JS_ESPERA_PANORAMA else JS_ESPERA_COMPARACION))
++    }, hash = switch(vista, panorama = "#panorama", alertas = "#alertas", ""),
++       esperar_js = switch(vista, panorama = JS_ESPERA_PANORAMA,
++                           alertas = "!!document.querySelector('.aa-res p')", JS_ESPERA_COMPARACION)))
+     m4[[length(m4) + 1]] <- list(vista = vista, ancho = ancho, m = r)
+   }
+ }
+@@ -353,7 +362,7 @@ m4_desc <- vapply(m4, function(x) {
+ m4_ok_real <- all(vapply(m4, function(x) !es_error(x$m) && !desborda(x$m), logical(1)))
+ m4_ctl_detecta <- !is.null(m4_ctl) && desborda(m4_ctl)
+ comprobar(
+-  "M4", "Sin desborde horizontal en #comparacion y #panorama a 375, 768 y 1280 px (scrollWidth del documento = ancho de la ventana)",
++  "M4", "Sin desborde horizontal en #comparacion, #panorama y #alertas a 375, 768 y 1280 px (scrollWidth del documento = ancho de la ventana)",
+   m4_ok_real && m4_ctl_detecta,
+   sprintf("%s; control con un bloque de %d px plantado (comparacion %d): %s",
+           paste(m4_desc, collapse = "; "), ANCHO_CONTROL_DESBORDE, min(ANCHOS_DESBORDE),
+@@ -1045,7 +1054,215 @@ comprobar(
+     if (m13_ctl_detecta) "detectado" else "no_detectado")
+ )
+ 
+-# Cierra el navegador que abrió chromote para M4 a M13.
++# ---- M14. La tabla y las tarjetas de Avances y alertas cuadran con R (D37-9) ----------
++# En el navegador, para cada territorio y nivel de DATA.alertas.terr (las cifras
++# que calcula 10_utils/10_alertas.R): las filas de la tabla que el motor
++# selecciona con filaEnTerritorio() son tantas como S.filas, y por tarjeta,
++# tantas como S.tarjetas. En la página: la pestaña abre en el SLEP Costa Central
++# con «Todos»; las tarjetas muestran S.tarjetas, el estado cuenta S.filas, y una
++# tarjeta filtra la tabla. Control positivo: una fila movida de comuna en
++# memoria descuadra al menos un territorio.
++JS_ESPERA_ALERTAS <- "!!document.querySelector('.aa-res p')"
++JS_M14_CUADRE <- "(() => {
++  const claves = ['salio','subio','sobre','critica','alta','seguimiento'];
++  const entidad = (k) => {
++    if (k === 'pais') return { kind: 'nacional' };
++    const [t, id] = k.split(':');
++    if (t === 'region') return { kind: 'region', cod_reg: id };
++    if (t === 'comuna') return { kind: 'comuna', comunas: [id] };
++    const s = SimceData.SLEPS.find(x => String(x.cod_slep) === id);
++    return { kind: 'slep', rbds: s ? s.rbds : [] };
++  };
++  let n = 0, malos = [];
++  for (const [clave, S] of Object.entries(ALERTAS.terr)) {
++    const [k, nv] = clave.split('|');
++    const e = entidad(k), rb = new Set((e.rbds || []).map(String));
++    const f = ALERTAS_FILAS.filter(x => ALERTAS_SEL[nv].includes(x.nivel) && filaEnTerritorio(x, e, rb));
++    const ok = f.length === S.filas && claves.every(c => f.filter(x => x.clave === c).length === S.tarjetas[c]);
++    n++; if (!ok) malos.push(clave);
++  }
++  return JSON.stringify({ n, malos: malos.length, ej: malos.slice(0, 3).join(', ') });
++})()"
++# Control: la primera fila del SLEP Costa Central pasa a otra comuna, en memoria.
++JS_M14_PLANTAR <- "(() => {
++  const s = SimceData.SLEPS.find(x => /costa central/i.test(x.nombre));
++  const f = ALERTAS_FILAS.find(x => s.rbds.map(String).includes(x.rbd));
++  f.com_original = f.com; f.com = '99999'; return true;
++})()"
++JS_M14_PAGINA <- "(() => {
++  const S = ALERTAS.terr['slep:' + SimceData.SLEPS.find(x => /costa central/i.test(x.nombre)).cod_slep + '|todos'];
++  const tarj = Object.fromEntries(Array.from(document.querySelectorAll('.aa-card')).map(c =>
++    [c.dataset.clave, Number(c.querySelector('.aa-card-n').textContent.replace(/\\./g, ''))]));
++  return JSON.stringify({ titulo: document.querySelector('.aa-titulo').textContent,
++    activo: (document.querySelector('.aa-franja .segmented-btn.is-active') || {}).textContent,
++    tarj, esperado: S.tarjetas, filasS: S.filas,
++    estado: document.querySelector('.aa-estado').textContent,
++    filas: document.querySelectorAll('.aa-tb > tbody > tr').length });
++})()"
++m14 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
++  pag <- js_json(s, JS_M14_PAGINA)
++  cuadre <- js_json(s, JS_M14_CUADRE)
++  # Filtro: la tarjeta de prioridad alta deja solo sus filas en la tabla.
++  js(s, "document.querySelector('.aa-card[data-clave=\"alta\"]').click()"); cuadro(s); Sys.sleep(ESPERA_CLIC_S)
++  filtro <- js_json(s, paste0("JSON.stringify({ filas: Array.from(document.querySelectorAll('.aa-tb > tbody > tr'))",
++                              ".map(t => t.dataset.clave), estado: document.querySelector('.aa-estado').textContent })"))
++  js(s, JS_M14_PLANTAR)
++  ctl <- js_json(s, JS_M14_CUADRE)
++  list(pag = pag, cuadre = cuadre, filtro = filtro, ctl = ctl)
++}, hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
++m14_pag_ok <- function(p) {
++  startsWith(p$titulo, "Avances y alertas en SLEP") && identical(p$activo, "Todos") &&
++    all(vapply(names(p$esperado), function(k) identical(as.integer(p$tarj[[k]]), as.integer(p$esperado[[k]])), logical(1))) &&
++    grepl(paste0("\\b", p$filasS, " filas\\b|\\b", p$filasS, " establecimientos\\b"), p$estado) &&
++    p$filas == min(p$filasS, 50L)
++}
++m14_ok_real <- !es_error(m14) && m14$cuadre$n > 0 && m14$cuadre$malos == 0 && m14_pag_ok(m14$pag) &&
++  length(m14$filtro$filas) == m14$pag$esperado$alta && all(m14$filtro$filas == "alta") &&
++  grepl("de esta tarjeta", m14$filtro$estado, fixed = TRUE)
++m14_ctl_detecta <- !es_error(m14) && m14$ctl$malos > 0
++comprobar(
++  "M14", "La tabla y las tarjetas de Avances y alertas cuadran con las cifras de R en cada territorio y nivel, y una tarjeta filtra la tabla (D37-9)",
++  m14_ok_real && m14_ctl_detecta,
++  if (es_error(m14)) mensaje(m14) else sprintf(
++    "territorios y niveles %d, descuadrados %d; página: «%s», nivel «%s», tarjetas %s, estado «%s», %d filas; tarjeta alta: %d filas; control con una fila movida de comuna: %d descuadrados, %s",
++    m14$cuadre$n, m14$cuadre$malos, m14$pag$titulo, m14$pag$activo,
++    paste(names(m14$pag$tarj), unlist(m14$pag$tarj), collapse = " "), m14$pag$estado, m14$pag$filas,
++    length(m14$filtro$filas), m14$ctl$malos, if (m14_ctl_detecta) "detectado" else "no_detectado")
++)
++
++# ---- M15. Textos del resumen en todos los territorios y niveles (D37-9) ----------------
++# resumenAlertas() sobre cada territorio y nivel de DATA.alertas.terr, con las
++# pruebas de texto del arnés del lienzo aprobado (2026-12-18): sin undefined,
++# NaN ni null; concordancia de número en 0, 1 y más; sin espacio entre cifra y
++# «%»; punto de miles; sin « · », raya larga, «peor situación» ni mayúsculas
++# sostenidas; sin lista de comunas en una comuna ni comparación con el país en
++# el país; al menos dos párrafos con datos; ninguna marca vacía. Además, el
++# título de cada territorio y el texto de la página abierta, sin mayúsculas
++# sostenidas ni las marcas prohibidas. Control positivo: las mismas pruebas
++# sobre un texto con «1 establecimientos» y «24,5 %» y un título en
++# mayúsculas plantados.
++JS_M15 <- "(() => {
++  const P = [
++    ['undefined/NaN/null', t => /undefined|NaN|null|\\[object/.test(t)],
++    ['espacio doble o antes de signo', t => /  | [,.;:]/.test(t)],
++    ['punto doble', t => /\\.\\./.test(t)],
++    ['1 + plural', t => /(^|[^\\d.,])1 (establecimientos|tienen|están|siguen|salieron|quedan)(?![a-záéíóúñ])/.test(t)],
++    ['plural con singular', t => /(^|[^\\d.,])([2-9]|\\d{2,}) (establecimiento|tiene|está|sigue)(?![a-záéíóúñ])/.test(t)],
++    ['verbo plural con 1', t => /(Quedan|tienen|están) [a-z ]*?\\b1 establecimiento\\b/.test(t) || /Quedan fuera del cálculo 1 /.test(t)],
++    ['espacio entre cifra y %', t => /\\d[ \\u00a0]%/.test(t)],
++    ['separador punto medio', t => / · /.test(t)],
++    ['raya larga', t => /\\u2014/.test(t)],
++    ['peor situación', t => /peor situaci/i.test(t)],
++    ['número sin punto de miles', t => /\\b\\d{4,}\\b/.test(t.replace(/\\b(20[0-9]{2})\\b/g, ''))],
++    ['mayúsculas sostenidas', t => /\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/.test(t.replace(/\\b(GSE|SLEP|PME)\\b/g, ''))],
++    ['minúscula al inicio de párrafo', t => t.split('\\n').some(p => /^[a-záéíóú]/.test(p))]
++  ];
++  const fallas = {}; let n = 0;
++  const marca = (k, id) => { fallas[k] = fallas[k] || { n: 0, ej: id }; fallas[k].n++; };
++  for (const [clave, S] of Object.entries(ALERTAS.terr)) {
++    const [k, nv] = clave.split('|'), kind = k === 'pais' ? 'pais' : k.split(':')[0];
++    const fr = resumenAlertas(S, nv, kind, ALERTAS.pais, ALERTAS.anio, ALERTAS.anterior);
++    const t = fr.map(f => f.seg.map(s => s.t).join('')).join('\\n');
++    n++;
++    for (const [nom, f] of P) if (f(t)) marca(nom, clave);
++    if (kind === 'comuna' && /De esos|están en [A-Z]|está en [A-Z]/.test(t)) marca('lista de comunas en una comuna', clave);
++    if (kind === 'pais' && /en el país/.test(t)) marca('comparación con el país en el país', clave);
++    if (fr.length < 2 && S.den > 0) marca('menos de dos párrafos', clave);
++    if (fr.some(f => f.seg.some(s => s.cls && !s.t.trim()))) marca('marca vacía', clave);
++  }
++  // Títulos de la pestaña para cada territorio, y el texto completo de la
++  // página abierta (SLEP Costa Central, «Todos»), sin los RBD.
++  const nombre = (k) => {
++    if (k === 'pais') return { kind: 'nacional', name: 'Chile' };
++    const [t, id] = k.split(':');
++    if (t === 'region') { const r = SimceData.REGIONES.find(x => String(x.cod_reg) === id); return { kind: 'region', cod_reg: id, name: r ? r.nombre : id }; }
++    if (t === 'comuna') { const c = SimceData.COMUNA_BY_COD.get(id); return { kind: 'comuna', comunas: [id], name: c ? c.nom : id }; }
++    const s = SimceData.SLEPS.find(x => String(x.cod_slep) === id); return { kind: 'slep', cod_slep: id, name: 'SLEP ' + (s ? s.nombre : id) };
++  };
++  const PG = P.filter(([k]) => ['undefined/NaN/null', 'espacio entre cifra y %', 'separador punto medio', 'raya larga', 'peor situación'].includes(k));
++  const MAY = t => /\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/.test(t.replace(/\\b(GSE|SLEP|PME|CSV|RBD|DIA)\\b/g, ''));
++  let nt = 0;
++  for (const k of new Set(Object.keys(ALERTAS.terr).map(c => c.split('|')[0]))) {
++    const t = tituloAlertas(nombre(k)); nt++;
++    if (MAY(t) || PG.some(([, f]) => f(t))) marca('título', k + ': ' + t);
++  }
++  const pag = document.querySelector('.aa').innerText.replace(/RBD \\d+/g, 'RBD');
++  if (MAY(pag)) marca('mayúsculas sostenidas en la página', (pag.match(/\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/g) || []).filter(w => !/^(GSE|SLEP|PME|CSV|RBD|DIA)$/.test(w)).slice(0, 3).join(' '));
++  for (const [nom, f] of PG) if (f(pag)) marca(nom + ' en la página', 'SLEP Costa Central');
++  const plantado = 'En el Simce, 1 establecimientos tienen el 24,5 % de los casos.';
++  const ctl = P.filter(([, f]) => f(plantado)).map(([k]) => k).concat(MAY('Avances y alertas en VIÑA DEL MAR') ? ['título en mayúsculas'] : []);
++  return JSON.stringify({ n, nt, fallas: Object.entries(fallas).map(([k, v]) => k + ' ' + v.n + ' (' + v.ej + ')'), ctl });
++})()"
++m15 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) js_json(s, JS_M15),
++                         hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
++m15_ok_real <- !es_error(m15) && m15$n > 0 && length(m15$fallas) == 0
++m15_ctl_detecta <- !es_error(m15) && all(c("1 + plural", "espacio entre cifra y %", "título en mayúsculas") %in% m15$ctl)
++comprobar(
++  "M15", "Los textos del resumen y los títulos de Avances y alertas pasan las pruebas de texto en todos los territorios y niveles, y la página también (D37-9)",
++  m15_ok_real && m15_ctl_detecta,
++  if (es_error(m15)) mensaje(m15) else sprintf(
++    "territorios y niveles %d, títulos %d; fallas: %s; control con «1 establecimientos», «24,5 %%» y un título en mayúsculas plantados: %s, %s",
++    m15$n, m15$nt, if (length(m15$fallas)) paste(m15$fallas, collapse = "; ") else "ninguna",
++    paste(m15$ctl, collapse = ", "), if (m15_ctl_detecta) "detectado" else "no_detectado")
++)
++
++# ---- M16. El nombre abre la comparación y la descarga CSV (D37-9) -------------------
++# El nombre de la primera fila de la tabla abre la comparación con ese
++# establecimiento solo (su cabecera dice «RBD <rbd>»), en el nivel de la fila
++# («Básica» o «Media» activo), y la dirección queda en #comparacion (la ruta
++# #comparacion?rbd=…&nivel=… se consume una vez). La descarga CSV lleva BOM,
++# separador punto y coma y una línea por fila del territorio (S.filas de
++# R) más el encabezado; el navegador no guarda el archivo. Control positivo:
++# el mismo cotejo sobre el CSV con una línea quitada.
++JS_M16_CAPTURA <- "(() => { window.__csv = null; const o = URL.createObjectURL;
++  URL.createObjectURL = (b) => { b.arrayBuffer().then(x => {
++    window.__csv = new TextDecoder('utf-8', { ignoreBOM: true }).decode(new Uint8Array(x)); }); return o.call(URL, b); };
++  return true; })()"
++# (ignoreBOM: el decodificador conserva el BOM, que es lo que se mide.)
++m16 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
++  s$Browser$setDownloadBehavior(behavior = "deny")
++  fila <- js_json(s, paste0("(() => { const t = document.querySelector('.aa-tb > tbody > tr'); ",
++                            "const cod = SimceData.SLEPS.find(x => /costa central/i.test(x.nombre)).cod_slep; ",
++                            "return JSON.stringify({ rbd: t.dataset.rbd, nivel: t.querySelectorAll('td')[1].textContent, ",
++                            "filas: ALERTAS.terr['slep:' + cod + '|todos'].filas }); })()"))
++  js(s, JS_M16_CAPTURA)
++  js(s, "document.querySelector('.aa-csv').click()")
++  esperar(s, "window.__csv !== null", 10)
++  csv <- js(s, "window.__csv")
++  js(s, "document.querySelector('.aa-tb > tbody > tr .aa-lnk').click()")
++  esperar(s, "document.querySelectorAll('.supergrid-entity-head').length === 1", 15)
++  Sys.sleep(ESPERA_CARGA_ANCHA_S); cuadro(s)
++  ruta <- js_json(s, paste0("JSON.stringify({ hash: location.hash, ",
++                            "meta: Array.from(document.querySelectorAll('.sg-ent-meta')).map(e => e.textContent.trim()), ",
++                            "nivel: (document.querySelector('.controls-bar .segmented-btn.is-active') || {}).textContent })"))
++  list(fila = fila, csv = csv, ruta = ruta)
++}, hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
++m16_lineas <- function(csv) strsplit(sub("\r\n$", "", csv), "\r\n", fixed = FALSE)[[1]]
++m16_csv_ok <- function(csv, n) {
++  startsWith(csv, "\ufeff") && grepl("^\ufeffEstablecimiento;RBD;Comuna;Nivel;Prioridad;", csv) &&
++    length(m16_lineas(csv)) == n + 1L
++}
++if (!es_error(m16)) {
++  nivel_fila <- if (startsWith(m16$fila$nivel, "4")) "4b" else "2m"
++  lin <- m16_lineas(m16$csv)
++  csv_ctl <- paste0(paste(lin[-length(lin)], collapse = "\r\n"), "\r\n")
++}
++m16_ok_real <- !es_error(m16) && identical(m16$ruta$hash, "#comparacion") &&
++  length(m16$ruta$meta) == 1L && startsWith(m16$ruta$meta, paste0("RBD ", m16$fila$rbd, " ")) &&
++  identical(m16$ruta$nivel, if (nivel_fila == "4b") "Básica" else "Media") &&
++  m16_csv_ok(m16$csv, m16$fila$filas)
++m16_ctl_detecta <- !es_error(m16) && !m16_csv_ok(csv_ctl, m16$fila$filas)
++comprobar(
++  "M16", "El nombre de una fila abre la comparación con ese establecimiento en su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas (D37-9)",
++  m16_ok_real && m16_ctl_detecta,
++  if (es_error(m16)) mensaje(m16) else sprintf(
++    "dirección «%s»; territorios en la comparación %d, cabecera con el RBD de la fila: %s; nivel activo «%s»; CSV con %d líneas para %d filas de R, BOM %s; control con una línea quitada: %s",
++    m16$ruta$hash, length(m16$ruta$meta), length(m16$ruta$meta) == 1L && startsWith(m16$ruta$meta, paste0("RBD ", m16$fila$rbd, " ")),
++    m16$ruta$nivel, length(m16_lineas(m16$csv)), m16$fila$filas,
++    startsWith(m16$csv, "\ufeff"), if (m16_ctl_detecta) "detectado" else "no_detectado")
++)
++
++# Cierra el navegador que abrió chromote para M4 a M16.
+ if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromote_object()) {
+   try(chromote::default_chromote_object()$close(), silent = TRUE)
+ }
+diff --git a/30_procesamiento/36_trayectorias_template.html b/30_procesamiento/36_trayectorias_template.html
+index 1f54156..6368f07 100644
+--- a/30_procesamiento/36_trayectorias_template.html
++++ b/30_procesamiento/36_trayectorias_template.html
+@@ -294,7 +294,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
+   /* Línea de tiempo: reproducir y año en una línea, la pista debajo, a todo el ancho. */
+   .pl{flex-wrap:wrap}
+   .tk{flex:1 1 100%;min-width:0}
+-  /* Las notas metodológicas caben entre los márgenes del velo (a 375 px el 94 %
++  /* Las notas metodológicas caben entre los márgenes del velo (a 375 px el 94%
+      del ancho pasaba 1,5 px del borde derecho). */
+   .modal{width:calc(100vw - 48px)}
+ }
