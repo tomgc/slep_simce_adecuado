@@ -38,8 +38,9 @@
   margin: 8px 0 0 0; font-size: var(--fs-caption); line-height: 1.6; max-width: 820px; }
 .app-objective strong { font-weight: 700; opacity: 1; }
 /* Barra blanca pegajosa bajo el banner, con la entrada activa subrayada en
-   coral. Las tres entradas son enlaces: las dos del motor cambian la dirección
-   (#comparacion, #panorama) y la tercera abre otra página (D33-2). */
+   coral. Las cuatro entradas son enlaces: las del motor cambian la dirección
+   (#comparacion, #panorama, #alertas; D37-9) y la de trayectorias abre otra
+   página (D33-2). */
 .view-tabs { background: var(--paper); border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 0 rgba(74, 39, 70, 0.04); position: sticky; top: 0; z-index: 40; }
 .view-tabs-inner { display: flex; gap: 0; flex-wrap: wrap; max-width: 1600px;
@@ -92,6 +93,7 @@
     <a class="view-tab" data-vista="comparacion" href="__HREF_COMPARACION__">Comparación entre territorios</a>
     <a class="view-tab" data-vista="panorama" href="__HREF_PANORAMA__">Panorama territorial</a>
     <a class="view-tab" data-vista="trayectorias" href="trayectorias.html">Trayectorias de los Servicios Locales</a>
+    <a class="view-tab" data-vista="alertas" href="__HREF_ALERTAS__">Avances y alertas</a>
   </div>
 </nav>
 <!-- SITIO_HTML_FIN -->

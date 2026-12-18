@@ -67,11 +67,11 @@ FORMATO_FONT_FACE <- paste0(
 SITIO_PAGINAS <- list(
   motor = list(
     activa = "comparacion",
-    hrefs  = c(COMPARACION = "#comparacion", PANORAMA = "#panorama")
+    hrefs  = c(COMPARACION = "#comparacion", PANORAMA = "#panorama", ALERTAS = "#alertas")
   ),
   trayectorias = list(
     activa = "trayectorias",
-    hrefs  = c(COMPARACION = "index.html", PANORAMA = "index.html#panorama")
+    hrefs  = c(COMPARACION = "index.html", PANORAMA = "index.html#panorama", ALERTAS = "index.html#alertas")
   )
 )
 

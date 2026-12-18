@@ -1224,6 +1224,134 @@ code {
 .territorio-select-caret .icon { width: 16px; height: 16px; }
 
 /* ============================================================
+   Avances y alertas (D37-9). Diseño común de los productos SIMCE
+   hermanos con los ajustes del lienzo aprobado (2026-12-18): resumen en
+   párrafos con marcador, tarjetas que filtran la tabla, bloque fijo con la
+   altura medida y panel de uso desplegable. Sin mayúsculas sostenidas.
+   ============================================================ */
+.aa { padding: 16px 40px 70px; display: flex; flex-direction: column; gap: 24px; color: #23303A;
+  max-width: 1600px; margin: 0 auto; box-sizing: border-box; }
+.aa-franja { background: #FFFDF7; border: 1px solid #E4DCC6; border-top: 3px solid #0A3A5C; border-radius: 9px;
+  padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+.aa-franja .territorio-row { margin: 0; padding: 0; gap: 12px; flex-wrap: nowrap; }
+.aa-franja .territorio-label { font-family: var(--font-body); font-size: 15px; color: #5C666E; }
+.aa-franja-grupo { display: flex; align-items: center; gap: 12px; }
+.aa-franja-lab { font-weight: 700; font-size: 15px; color: #5C666E; }
+.aa-titulo { margin: 4px 0 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 800;
+  letter-spacing: -0.01em; color: #0A3A5C; line-height: 1.1; }
+.aa-apoyo { margin: 0; font-size: 17px; line-height: 1.55; }
+.aa-cabecera { display: flex; flex-direction: column; gap: 14px; }
+.aa-aviso { margin: 0; font-size: 16px; line-height: 1.6; background: #FFFDF7; border: 1px solid #E4DCC6;
+  border-radius: 9px; padding: 18px 24px; }
+.aa-res { background: #FFFDF7; border: 1px solid #E4DCC6; border-radius: 9px; padding: 18px 24px;
+  display: flex; flex-direction: column; gap: 14px; }
+.aa-res p { margin: 0; font-size: 16px; line-height: 1.7; }
+.aa-marca { padding: .14em .32em; border-radius: 4px; -webkit-box-decoration-break: clone;
+  box-decoration-break: clone; background: #FFF3C4; color: #23303A; }
+.aa-grupo { display: flex; flex-direction: column; gap: 10px; }
+.aa-grupo-tit { margin: 0; font-size: 18px; font-weight: 700; color: #0A3A5C; }
+.aa-grupo-tit.is-avance { color: #0062A0; }
+.aa-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .aa-cards { grid-template-columns: 1fr; } }
+.aa-card { font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px; background: #FFFDF7; color: #23303A; border: 1px solid #E4DCC6; border-radius: 9px; }
+.aa-card-n { font-size: 36px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.aa-card-t { font-size: 14px; line-height: 1.3; font-weight: 700; }
+.aa-card-d { font-size: 12px; line-height: 1.4; color: #5C666E; }
+.aa-card.is-avance { border-color: #0062A0; }
+.aa-card.is-avance .aa-card-n { color: #0062A0; }
+.aa-card.is-grave { background: #CE112C; border-color: #CE112C; color: #FFFFFF; }
+.aa-card.is-grave .aa-card-d { color: #FFFFFF; opacity: .9; }
+.aa-card.is-active { box-shadow: 0 0 0 3px #0062A0; border-color: #0062A0; }
+.aa-card:focus-visible { outline: 2px solid #0062A0; outline-offset: 2px; }
+.aa-cautela { margin: 0; font-size: 14px; color: #5C666E; }
+.aa-pill { font: inherit; background: #FFFFFF; border: 1px solid #8A7F68; border-radius: 9999px; padding: 6px 14px;
+  font-size: 14px; font-weight: 600; color: #23303A; cursor: pointer; min-height: 36px;
+  display: inline-flex; align-items: center; gap: 6px; }
+.aa-pill .icon { width: 16px; height: 16px; }
+.aa-stk { position: sticky; top: var(--aa-tope, 0px); z-index: 4; background: var(--cream); box-sizing: border-box;
+  padding: 14px 0 12px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+.aa-stk-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 40px; }
+.aa-estado { font-size: 14px; }
+.aa-acciones { display: flex; gap: 10px; align-items: center; }
+.aa-ley { background: #FFFDF7; border: 1px solid #E4DCC6; border-radius: 8px; padding: 12px 18px 7px;
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); row-gap: 10px; column-gap: 20px; align-items: center;
+  font-size: 15px; line-height: 1.35; color: #23303A; }
+.aa-ley-t { font-weight: 700; color: #0A3A5C; }
+.aa-ley-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; min-height: 26px; }
+.aa-ley-i { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.aa-ley-i svg { flex: none; display: block; }
+.aa-ley-ic { flex: none; width: 30px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+.aa-ley-ayuda { margin-left: auto; color: #5C666E; font-size: 14px; }
+@media (max-width: 900px) { .aa-ley { grid-template-columns: minmax(0, 1fr); } .aa-ley-ayuda { margin-left: 0; } }
+@media (max-width: 640px) { .aa-ley { padding: 12px 14px 7px; } .aa-ley-i { white-space: normal; } }
+/* En pantallas angostas el bloque fijo taparía media pantalla: queda en su lugar. */
+@media (max-width: 900px) { .aa-stk { position: static; } }
+.aa-tbw { background: #FFFFFF; border: 1px solid #E4DCC6; border-radius: 9px; }
+/* Con desplazamiento horizontal (bajo 1180 px) el contenedor de la tabla
+   recorta lo fijo: el encabezado queda en su lugar. */
+@media (max-width: 1180px) { .aa-tbw { overflow-x: auto; }
+  .aa-tb thead th, .aa-tb thead tr:nth-child(2) th { position: static; } }
+.aa-tb { width: 100%; min-width: 1080px; border-collapse: separate; border-spacing: 0; }
+.aa-tb th, .aa-tb td { padding: 12px 10px; border-bottom: 1px solid #E4DCC6; text-align: center; vertical-align: middle;
+  font-size: 14px; font-weight: 400; color: #23303A; }
+.aa-tb thead th { background: #F4E9CC; font-weight: 700; white-space: nowrap; position: sticky;
+  top: calc(var(--aa-tope, 0px) + var(--aa-stk, 170px)); z-index: 3; box-shadow: 0 1px 0 #E4DCC6; }
+.aa-tb thead tr:nth-child(2) th { top: calc(var(--aa-tope, 0px) + var(--aa-stk, 170px) + var(--aa-fila1, 42px)); }
+.aa-tb thead tr:first-child th:first-child { border-top-left-radius: 9px; }
+.aa-tb thead tr:first-child th:last-child { border-top-right-radius: 9px; }
+.aa-tb tbody tr:last-child th, .aa-tb tbody tr:last-child td { border-bottom: 0; }
+.aa-tb .aa-izq { text-align: left; }
+.aa-tb .aa-nowrap { white-space: nowrap; }
+.aa-tag { display: inline-block; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.aa-tag.is-critica { background: #CE112C; color: #FFFFFF; }
+.aa-tag.is-alta { background: #FBE3E6; color: #9E0D22; }
+.aa-tag.is-seguimiento { background: #F4E9CC; color: #23303A; }
+.aa-tag.is-avance { background: #FFFFFF; color: #00314F; box-shadow: inset 0 0 0 1px #0062A0; }
+.aa-lnk { font: inherit; font-weight: 600; color: #0062A0; background: none; border: 0; padding: 0; text-align: left;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.aa-sub { display: block; margin-top: 4px; font-size: 12px; color: #5C666E; }
+.aa-tipo { display: block; font-weight: 600; }
+.aa-gr { position: relative; font: inherit; background: none; border: 0; padding: 2px; cursor: help; border-radius: 4px; }
+.aa-gr:focus-visible { outline: 2px solid #0062A0; }
+.aa-tip { display: none; position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 300px;
+  z-index: 6; text-align: left; background: #0A3A5C; color: #FFF6E0; border-radius: 8px; padding: 12px 14px;
+  font-size: 13px; font-weight: 400; line-height: 1.45; box-shadow: 0 6px 18px rgba(10, 58, 92, .25); }
+.aa-gr:hover .aa-tip, .aa-gr:focus .aa-tip { display: block; }
+/* En las dos últimas filas el recuadro se abre hacia arriba, para que el
+   contenedor de la tabla no lo recorte. */
+.aa-tb > tbody > tr:nth-last-child(-n+2) .aa-tip { top: auto; bottom: calc(100% + 8px); }
+.aa-tip-tit { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.aa-tip table { border-collapse: collapse; margin: 6px 0; width: 100%; }
+/* La tabla del recuadro vive dentro de .aa-tb: estas reglas le quitan lo de
+   la tabla grande (encabezado fijo, fondo y bordes). */
+.aa-tb .aa-tip td, .aa-tb .aa-tip th { padding: 2px 6px; text-align: center; font-size: 13px; color: #FFF6E0; border: 0;
+  font-weight: 400; position: static; background: none; box-shadow: none; white-space: nowrap; }
+.aa-tb .aa-tip th { font-weight: 700; }
+.aa-tb .aa-tip .aa-izq { text-align: left; }
+.aa-simb { color: #C45A3E; font-weight: 400; font-family: "Segoe UI", "Segoe UI Symbol", Arial, sans-serif; }
+.aa-mas { display: flex; justify-content: center; }
+.aa-uso { background: #EEF3F7; border: 1px solid #D4E2EC; border-radius: 9px; padding: 16px 22px; color: #23303A; }
+.aa-uso summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.aa-uso summary::-webkit-details-marker { display: none; }
+.aa-uso-cab { display: flex; flex-direction: column; gap: 2px; }
+.aa-uso-tit { font-size: 18px; font-weight: 700; color: #0A3A5C; }
+.aa-uso-res { font-size: 14px; color: #3D5566; }
+.aa-uso-ver { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #0062A0; white-space: nowrap; }
+.aa-uso .aa-chev { display: inline-flex; transition: transform .15s; }
+.aa-uso .aa-chev .icon { width: 16px; height: 16px; }
+.aa-uso[open] .aa-chev { transform: rotate(180deg); }
+.aa-uso-cuerpo { margin-top: 14px; padding-top: 14px; border-top: 1px solid #D4E2EC; display: flex; flex-direction: column;
+  gap: 12px; font-size: 15px; line-height: 1.55; }
+.aa-uso-cuerpo p, .aa-uso-cuerpo ol { margin: 0; }
+.aa-uso-cuerpo ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.aa-notas { font-size: 14px; color: #5C666E; display: flex; flex-direction: column; gap: 8px; }
+.aa-notas p { margin: 0; }
+.aa-notas b { color: #23303A; }
+@media (max-width: 640px) { .aa { padding: 12px 16px 48px; } .aa-res, .aa-aviso { padding: 14px 16px; } }
+
+/* ============================================================
    Panorama territorial
    ============================================================ */
 .panorama-section { padding: 22px 40px 8px; }
@@ -2058,6 +2186,14 @@ code {
       );
     }
 
+    // Etiquetas cortas del selector de nivel en todas las vistas (diseño común
+    // de Avances y alertas, D37-9): el valor sigue siendo el nombre del curso,
+    // que nombran los textos.
+    const ETIQUETA_NIVEL_CORTA = { "4b": "Básica", "2m": "Media" };
+    function opcionesNivel(niveles) {
+      return niveles.map(v => ({ value: v, label: ETIQUETA_NIVEL_CORTA[SimceData.NIVEL_LABEL_TO_COD[v]] || v }));
+    }
+
     function ControlsBar({ nivel, setNivel, prueba, setPrueba, loading }) {
       const niveles = Object.entries(DATA.meta.niveles)
         .sort(([a], [b]) => a === "4b" ? -1 : 1)
@@ -2067,7 +2203,7 @@ code {
         <section className="controls-bar">
           <div className="control-group">
             <span className="control-label">Nivel</span>
-            <Segmented value={nivel} options={niveles} onChange={setNivel} />
+            <Segmented value={nivel} options={opcionesNivel(niveles)} onChange={setNivel} />
           </div>
           <div className="control-group">
             <span className="control-label">Prueba</span>
@@ -4146,7 +4282,7 @@ code {
           </div>
           <div className="hero-card-right">
             <span className="hero-card-control-label">Nivel</span>
-            <Segmented value={nivel} options={niveles} onChange={setNivel} variante="on-dark" />
+            <Segmented value={nivel} options={opcionesNivel(niveles)} onChange={setNivel} variante="on-dark" />
           </div>
         </section>
       );
@@ -4469,14 +4605,18 @@ code {
       );
     }
 
-    function AddEntityModal({ editing, onSave, onSaveMany, onCancel, takenColors, slotsLibres }) {
+    // soloTerritorios (Avances y alertas, D37-9): sin las pestañas
+    // Establecimiento y Grupo personalizado ni el filtro de dependencia,
+    // porque la lista cuenta todas las dependencias del territorio.
+    function AddEntityModal({ editing, onSave, onSaveMany, onCancel, takenColors, slotsLibres, soloTerritorios }) {
       const [tab, setTab] = React.useState(
         editing?.kind === "slep" ? "slep"
           : editing?.kind === "region" ? "region"
           : editing?.kind === "nacional" ? "nacional"
           : editing?.kind === "estab" ? "estab"
           : editing?.kind === "group" ? "group"
-          : "estab"
+          : editing?.kind === "comuna" ? "comuna"
+          : soloTerritorios ? "slep" : "estab"
       );
       // Tab comuna
       const [comunaCod, setComunaCod] = React.useState(
@@ -4641,12 +4781,12 @@ code {
               <button className="icon-btn" onClick={onCancel}><Icon name="x" /></button>
             </div>
             <div className="modal-tabs">
-              <button className={"modal-tab" + (tab === "estab" ? " is-active" : "")} onClick={() => setTab("estab")}>Establecimiento</button>
+              {!soloTerritorios && <button className={"modal-tab" + (tab === "estab" ? " is-active" : "")} onClick={() => setTab("estab")}>Establecimiento</button>}
               <button className={"modal-tab" + (tab === "comuna" ? " is-active" : "")} onClick={() => setTab("comuna")}>Comuna</button>
               <button className={"modal-tab" + (tab === "slep" ? " is-active" : "")} onClick={() => setTab("slep")}>SLEP</button>
               <button className={"modal-tab" + (tab === "region" ? " is-active" : "")} onClick={() => setTab("region")}>Región</button>
               <button className={"modal-tab" + (tab === "nacional" ? " is-active" : "")} onClick={() => setTab("nacional")}>Nacional</button>
-              <button className={"modal-tab" + (tab === "group" ? " is-active" : "")} onClick={() => setTab("group")}>Grupo personalizado</button>
+              {!soloTerritorios && <button className={"modal-tab" + (tab === "group" ? " is-active" : "")} onClick={() => setTab("group")}>Grupo personalizado</button>}
             </div>
             <div className="modal-body">
               {tab === "estab" && (() => {
@@ -4733,7 +4873,7 @@ code {
                     </div>
                   </label>
                   {depe2 === "5" && <SlepDisclaimer />}
-                  <label className="field field-full">
+                  {!soloTerritorios && <label className="field field-full">
                     <span className="field-label">Dependencia</span>
                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
                       <option value="">Todas las dependencias</option>
@@ -4741,7 +4881,7 @@ code {
                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
                       ))}
                     </select>
-                  </label>
+                  </label>}
                 </div>
               )}
               {tab === "comuna" && (
@@ -4768,7 +4908,7 @@ code {
                     )}
                   </label>
                   {depe2 === "5" && <SlepDisclaimer />}
-                  <label className="field field-full">
+                  {!soloTerritorios && <label className="field field-full">
                     <span className="field-label">Dependencia</span>
                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
                       <option value="">Todas las dependencias</option>
@@ -4776,14 +4916,14 @@ code {
                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
                       ))}
                     </select>
-                  </label>
-                  <div className="field field-full">
+                  </label>}
+                  {!soloTerritorios && <div className="field field-full">
                     <span className="field-label">Color</span>
                     <div className="color-preview">
                       <span className="entity-swatch" style={{ background: editing?.color || availableColor }} />
                       <span className="color-note">Asignado automáticamente.</span>
                     </div>
-                  </div>
+                  </div>}
                 </div>
               )}
               {tab === "slep" && (
@@ -4835,7 +4975,7 @@ code {
                     </p>
                   </div>
                   {depe2 === "5" && <SlepDisclaimer />}
-                  <label className="field field-full">
+                  {!soloTerritorios && <label className="field field-full">
                     <span className="field-label">Dependencia</span>
                     <select className="select" value={depe2} onChange={e => setDepe2(e.target.value)}>
                       <option value="">Todas las dependencias</option>
@@ -4843,7 +4983,7 @@ code {
                         <option key={d} value={d}>{SimceData.DEPE2_LABELS[d]}</option>
                       ))}
                     </select>
-                  </label>
+                  </label>}
                 </div>
               )}
               {tab === "group" && (
@@ -5062,6 +5202,485 @@ code {
     // ============================================================
     // App principal
     // ============================================================
+    // ============================================================
+    // Avances y alertas (D37-9). Las reglas (percentil, foco de apoyo,
+    // prioridad, avances, excluidos) y las cifras del resumen las calcula
+    // 10_utils/10_alertas.R y viajan en DATA.alertas; el motor solo las
+    // muestra. Territorios: el país, una región, un SLEP o una comuna; la
+    // comuna, la región y el país cuentan todas las dependencias y el SLEP,
+    // los establecimientos de su lista.
+    // ============================================================
+    const ALERTAS = DATA.alertas || null;
+    const ALERTAS_NIVEL = { "4b": "4° básico", "2m": "2° medio" };
+    const ALERTAS_SEL = { todos: ["4b", "2m"], basica: ["4b"], media: ["2m"] };
+    const ALERTAS_OPCIONES = [
+      { value: "todos", label: "Todos" }, { value: "basica", label: "Básica" }, { value: "media", label: "Media" },
+    ];
+    const ALERTAS_LOTE = 50;
+    const ALERTAS_K = ALERTAS ? {
+      salio: { av: true, ord: 1, t: "Salió del foco de apoyo", tp: "Salieron del foco de apoyo",
+        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anterior + "; en " + ALERTAS.anio + ", ninguna" },
+      subio: { av: true, ord: 2, t: "Subió en su grupo", tp: "Subieron en su grupo",
+        d: "25 percentiles o más en las dos pruebas frente a " + ALERTAS.anterior },
+      sobre: { av: true, ord: 3, t: "Sobre su grupo", tp: "Sobre su grupo",
+        d: "Percentil 80 o más de su GSE en las dos pruebas en " + ALERTAS.anio },
+      critica: { ord: 4, t: "Prioridad crítica", prio: "Crítica", grave: true,
+        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio + " y también en " + ALERTAS.anterior },
+      alta: { ord: 5, t: "Prioridad alta", prio: "Alta",
+        d: "Las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio + ", pero no en " + ALERTAS.anterior },
+      seguimiento: { ord: 6, t: "Seguimiento", prio: "Seguimiento",
+        d: "Una de las dos pruebas bajo el percentil 20 de su GSE en " + ALERTAS.anio },
+    } : {};
+
+    // Filas de la tabla (las que tienen avance o alerta), como objetos.
+    const ALERTAS_FILAS = (function () {
+      if (!ALERTAS) return [];
+      const F = ALERTAS.filas, n = F.rows || 0, out = [];
+      const iAnt = ALERTAS.anios_serie.indexOf(ALERTAS.anterior), iUlt = ALERTAS.anios_serie.indexOf(ALERTAS.anio);
+      for (let i = 0; i < n; i++) {
+        const sl = F.sl[i], sm = F.sm[i];
+        out.push({
+          rbd: String(F.rbd[i]), nom: aNombrePropio(F.nom[i] || ""), com: String(F.com[i]), nivel: F.nivel[i],
+          clave: F.clave[i], sl, sm,
+          p0: [iAnt >= 0 ? sl[iAnt] : null, iAnt >= 0 ? sm[iAnt] : null],
+          p1: [sl[iUlt], sm[iUlt]],
+          ade: [F.ade_l[i], F.ade_m[i]], ins: [F.ins_l[i], F.ins_m[i]], ev: [F.ev_l[i], F.ev_m[i]],
+          simb: F.simb[i] === 1,
+        });
+      }
+      return out;
+    })();
+
+    function nombreComunaAlertas(cod) {
+      const c = SimceData.COMUNA_BY_COD.get(String(cod));
+      return c ? aNombrePropio(c.nom) : String(cod);
+    }
+
+    // Clave del territorio en DATA.alertas.terr; null si el territorio no
+    // admite la lista (un establecimiento o un grupo personalizado).
+    function claveTerritorioAlertas(entity) {
+      if (!entity) return null;
+      if (entity.kind === "nacional") return "pais";
+      if (entity.kind === "region") return "region:" + entity.cod_reg;
+      if (entity.kind === "slep") return "slep:" + entity.cod_slep;
+      if (entity.kind === "comuna") return "comuna:" + entity.comunas[0];
+      return null;
+    }
+
+    // ¿La fila pertenece al territorio? La misma pertenencia que 10_alertas.R.
+    function filaEnTerritorio(f, entity, rbdsSlep) {
+      if (entity.kind === "nacional") return true;
+      if (entity.kind === "comuna") return f.com === String(entity.comunas[0]);
+      if (entity.kind === "region") {
+        const c = SimceData.COMUNA_BY_COD.get(f.com);
+        return !!c && String(c.cod_reg) === String(entity.cod_reg);
+      }
+      if (entity.kind === "slep") return rbdsSlep.has(f.rbd);
+      return false;
+    }
+
+    // Resumen en párrafos breves que se adaptan a las cifras, al nivel y al
+    // tipo de territorio. Devuelve [{seg: [{t, cls}]}]; cls "num" va marcado.
+    function resumenAlertas(S, nivel, kind, PAIS, anio, anterior) {
+      const G = ALERTAS_NIVEL;
+      const pl = (n, a, b) => (n === 1 ? a : b);
+      const F = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      const pct = (x) => Number(x).toFixed(1).replace(".", ",") + "%";
+      const est = (n) => F(n) + pl(n, " establecimiento", " establecimientos");
+      const y = (p) => p.length <= 1 ? p.join("") : p.slice(0, -1).join(", ") + " y " + p[p.length - 1];
+      const frases = []; let seg = [];
+      const T = (x) => seg.push({ t: x, cls: "" });
+      const N = (x) => seg.push({ t: String(x), cls: "num" });
+      const fin = () => { if (seg.length) frases.push({ seg }); seg = []; };
+      const gs = ALERTAS_SEL[nivel];
+      // 1. Cifra principal, desglose por nivel y proporción frente al país (por nivel, nunca sumando niveles).
+      T(nivel === "todos" ? "En el Simce " + anio + ", " : "En el Simce " + anio + " de " + G[gs[0]] + ", ");
+      if (S.den === 0) T("ningún establecimiento de este territorio tiene resultado en Lectura y Matemática.");
+      else if (S.den === 1) { N("el único establecimiento con resultado en Lectura y Matemática" + (S.ins === 1 ? " tiene" : " no tiene") + " las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)."); }
+      else if (S.ins === 0) { N("ninguno de los " + F(S.den) + " establecimientos con resultado en Lectura y Matemática tiene las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)."); }
+      else {
+        T("de los " + F(S.den) + " establecimientos con resultado en Lectura y Matemática, "); N(F(S.ins) + pl(S.ins, " tiene", " tienen") + " las dos pruebas bajo el percentil 20"); T(" de su grupo socioeconómico (GSE)");
+        if (nivel === "todos" && S.nb > 0 && S.nm > 0) T(": " + F(S.nb) + " en 4° básico y " + F(S.nm) + " en 2° medio" + (S.dos > 0 ? "; " + F(S.dos) + pl(S.dos, " está en los dos niveles", " están en los dos niveles") : ""));
+        else if (nivel === "todos") T(", " + pl(S.ins, "", "todos ") + "en " + (S.nb > 0 ? "4° básico" : "2° medio"));
+        T(".");
+      }
+      if (S.den > 0) T(" El percentil 20 marca al 20% de los establecimientos del país de su mismo GSE con menor proporción de estudiantes en nivel Adecuado.");
+      const conRef = gs.filter((g) => S.ref[g] !== null && S.ref[g] !== undefined);
+      if (S.ins > 0 && S.den > 1 && conRef.length === 1) {
+        const g = conRef[0];
+        T(" Es el "); N(pct(S.ref[g])); T(" de los establecimientos con resultado" + (kind === "pais" ? "." : "; en el país, el " + pct(PAIS[g]) + "."));
+      } else if (S.ins > 0 && S.den > 1 && conRef.length > 1) {
+        const gMax = kind === "pais" ? null : conRef.reduce((m, g) => (S.ref[g] - PAIS[g] > S.ref[m] - PAIS[m] ? g : m), conRef[0]);
+        T(" Por nivel, la proporción es de ");
+        conRef.forEach((g, i) => { if (i > 0) T(i === conRef.length - 1 ? " y " : ", "); const x = pct(S.ref[g]) + " en " + G[g]; (g === gMax && S.ref[g] > PAIS[g]) ? N(x) : T(x); });
+        T(kind === "pais" ? "." : "; en el país, de " + y(conRef.map((g) => pct(PAIS[g]))) + ".");
+      }
+      fin();
+      // 2. Cambio frente a la evaluación anterior, por nivel.
+      const cam = S.cambio.filter((c) => c.antes > 0 || c.entraron > 0);
+      const maxEntr = Math.max(0, ...cam.map((c) => c.entraron));
+      cam.forEach((c, i) => {
+        if (i > 0) T(" ");
+        if (c.antes === 0) T("En " + G[c.g] + ", ningún establecimiento tenía en " + c.anio + " las dos pruebas bajo el percentil 20 de su GSE; hoy ");
+        else {
+          T("En " + G[c.g] + ", " + est(c.antes) + pl(c.antes, " tenía", " tenían") + " en " + c.anio + " las dos pruebas bajo el percentil 20 de su GSE; hoy ");
+          const p = [];
+          if (c.siguen > 0) p.push(c.siguen === c.antes ? pl(c.antes, "sigue en esa condición", "los " + F(c.antes) + " siguen en esa condición") : F(c.siguen) + " " + pl(c.siguen, "sigue", "siguen") + " en esa condición");
+          if (c.salieron > 0) p.push(c.salieron === c.antes ? pl(c.antes, "ya no está en esa condición", "§ninguno de ellos está en esa condición§") : F(c.salieron) + (c.siguen > 0 ? " ya no " + pl(c.salieron, "lo está", "lo están") : " ya no " + pl(c.salieron, "está", "están") + " en esa condición"));
+          if (c.sindato > 0) p.push(F(c.sindato) + " ya no " + pl(c.sindato, "tiene", "tienen") + " resultado en las dos pruebas");
+          y(p).split("§").forEach((x, k) => { if (x) (k % 2 ? N(x) : T(x)); });
+          if (c.entraron > 0) T(", pero ");
+        }
+        if (c.entraron > 0) {
+          const txt = c.entraron === 1 ? (c.antes > 0 ? "otro establecimiento" : "1 establecimiento") : est(c.entraron);
+          const full = txt + (c.antes === 0 ? pl(c.entraron, " sí las tiene", " sí las tienen") : pl(c.entraron, " que no lo estaba ahora sí lo está", " que no lo estaban ahora sí lo están"));
+          (c.entraron === maxEntr && maxEntr > 1) ? N(full) : T(full);
+        }
+        T(".");
+      });
+      if (cam.length) { T(" En cada evaluación responden estudiantes distintos."); fin(); }
+      // 3. Dónde están (si el territorio tiene más de una comuna) y quiénes quedan fuera del cálculo.
+      const cs = S.comunas.map(([cod, n]) => [nombreComunaAlertas(cod), n]);
+      const nComunas = cs.length + S.resto_c;
+      if (S.ins > 0 && kind !== "comuna") {
+        if (nComunas === 1) T(pl(S.ins, "Ese establecimiento está en " + cs[0][0] + ".", "Los " + F(S.ins) + " están en " + cs[0][0] + "."));
+        else {
+          T("De esos " + F(S.ins) + ", ");
+          cs.forEach(([c, n], i) => { if (i > 0) T(i === cs.length - 1 && !S.resto_c ? " y " : ", "); const x = i === 0 ? F(n) + pl(n, " está", " están") + " en " + c : F(n) + " en " + c; i === 0 ? N(x) : T(x); });
+          if (S.resto_c) T(" y " + F(S.resto_n) + " en " + pl(S.resto_c, "otra comuna", "otras " + F(S.resto_c) + " comunas"));
+          T(".");
+        }
+      }
+      const MOT = [
+        ["menos10", (k) => pl(k, "tuvo", "tuvieron") + " menos de 10 estudiantes evaluados en " + anio + " (la Agencia no publica su resultado por estándar)"],
+        ["sinest", (k) => pl(k, "no tiene", "no tienen") + " resultado por estándar publicado en " + anio],
+        ["una", (k) => pl(k, "tiene", "tienen") + " resultado en una sola de las dos pruebas"],
+        ["sin2025", (k) => pl(k, "tuvo", "tuvieron") + " resultado en " + anterior + ", pero no en " + anio]];
+      const ex = MOT.filter(([m]) => S.excl[m] > 0), nEx = ex.reduce((s, [m]) => s + S.excl[m], 0);
+      if (nEx > 0) {
+        if (seg.length) T(" "); N(pl(nEx, "Queda", "Quedan") + " fuera del cálculo " + est(nEx));
+        if (ex.length === 1) T(" porque " + ex[0][1](nEx) + ".");
+        else { T(": "); T(y(ex.map(([m, f]) => F(S.excl[m]) + " porque " + f(S.excl[m]))) + "."); }
+      }
+      fin();
+      // 4. Avances y alertas, con la invitación a filtrar.
+      if (S.nAv === 0 && S.nAl === 0) T(S.den === 0 ? "No hay avances ni alertas que mostrar." : "Ningún establecimiento tiene un avance ni una alerta.");
+      else {
+        if (S.nAv === 0) T("Ningún establecimiento tiene un avance y "); else { N(F(S.nAv) + pl(S.nAv, " establecimiento tiene un avance", " establecimientos tienen un avance")); T(" y "); }
+        if (S.nAl === 0) T("ninguno tiene una alerta"); else N(F(S.nAl) + pl(S.nAl, " tiene una alerta", " tienen una alerta"));
+        T(". Elige una tarjeta para filtrar la tabla.");
+      }
+      fin();
+      return frases;
+    }
+
+    // Tipo (primera línea) y detalle (segunda) de la columna «Avance o alerta».
+    function textosFilaAlertas(f) {
+      const [l, m] = f.p1;
+      const A = ALERTAS.anterior;
+      if (f.clave === "salio") return ["Salió del foco de apoyo", "en " + A + ", las dos bajo el percentil 20; hoy, percentil " + l + " en Lectura y " + m + " en Matemática"];
+      if (f.clave === "subio") return ["Subió en su grupo", "Lectura del percentil " + f.p0[0] + " al " + l + "; Matemática del " + f.p0[1] + " al " + m];
+      if (f.clave === "sobre") return ["Sobre su grupo", "percentil " + l + " en Lectura y " + m + " en Matemática"];
+      if (f.clave === "seguimiento") {
+        const i = l <= m ? 0 : 1, P = ["Lectura", "Matemática"];
+        return [P[i] + " bajo el percentil 20", "percentil " + f.p1[i] + "; " + P[1 - i] + ", percentil " + f.p1[1 - i]];
+      }
+      return ["Las dos pruebas bajo el percentil 20",
+        f.clave === "critica" ? "también en " + A : f.p0[0] == null ? "sin resultado en las dos pruebas en " + A : "nuevo frente a " + A];
+    }
+
+    const fmtDecAlertas = (x) => x == null ? "—" : Number(x).toFixed(1).replace(".", ",");
+    const fmtPctAlertas = (x) => x == null ? "—" : fmtDecAlertas(x) + "%";
+
+    // Columna gráfica (opción A): regla de 0 a 100 con la franja bajo el
+    // percentil 20; círculo vacío el año anterior y lleno el último; flecha si
+    // cambia más de 3 puntos. Recuadro emergente con la serie por año.
+    function GraficoAlertas({ f }) {
+      const W = 204, X = (p) => 16 + p * 1.8, base = 58;
+      const iAnt = ALERTAS.anios_serie.indexOf(ALERTAS.anterior), iUlt = ALERTAS.anios_serie.indexOf(ALERTAS.anio);
+      const cel = (v) => v == null ? "sin dato" : v;
+      const ev = f.ev[0] === f.ev[1] ? fmtInt(f.ev[0]) : fmtInt(f.ev[0]) + " y " + fmtInt(f.ev[1]);
+      const aria = "Posición en su grupo. Lectura: " + ALERTAS.anios_serie.map((a, i) => a + " " + cel(f.sl[i])).join(", ") +
+        ". Matemática: " + ALERTAS.anios_serie.map((a, i) => a + " " + cel(f.sm[i])).join(", ") + ".";
+      const marcas = [["L", f.sl, "#0062A0", 20], ["M", f.sm, "#E88663", 44]];
+      const idTip = "aa-tip-" + f.rbd + "-" + f.nivel;
+      return (
+        <button type="button" className="aa-gr" aria-label={aria} aria-describedby={idTip}
+          onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }}>
+          <svg width={W} height={base + 14} viewBox={"0 0 " + W + " " + (base + 14)} aria-hidden="true">
+            <rect x={X(0)} y="6" width={X(20) - X(0)} height={base - 6} fill="#FBE3E6" />
+            <line x1={X(20)} x2={X(20)} y1="6" y2={base} stroke="#CE112C" strokeWidth="1" strokeDasharray="4 3" />
+            <line x1={X(0)} x2={X(100)} y1={base} y2={base} stroke="#B9B2A2" strokeWidth="1" />
+            {[0, 20, 80, 100].map((p) => <text key={p} x={X(p)} y={base + 12} fontSize="10" textAnchor="middle" fill="#7A8087">{p}</text>)}
+            {marcas.map(([lbl, s, c, yy]) => {
+              const a = iAnt >= 0 ? s[iAnt] : null, b = s[iUlt];
+              const flecha = a != null && b != null && Math.abs(b - a) > 3;
+              const fin = flecha ? X(b) + (b > a ? -7 : 7) : 0, d = b > a ? -5 : 5;
+              return (
+                <g key={lbl}>
+                  <text x="5" y={yy + 4} fontSize="11" fill="#3F4A52" textAnchor="middle">{lbl}</text>
+                  {flecha && <line x1={X(a)} x2={fin} y1={yy} y2={yy} stroke={c} strokeWidth="1.6" />}
+                  {flecha && <path d={"M" + (fin + d) + " " + (yy - 4) + "L" + fin + " " + yy + "L" + (fin + d) + " " + (yy + 4)} fill="none" stroke={c} strokeWidth="1.6" />}
+                  {a != null && <circle cx={X(a)} cy={yy} r="4.5" fill="#FFFFFF" stroke={c} strokeWidth="1.6" />}
+                  {b != null && <circle cx={X(b)} cy={yy} r="5" fill={c} />}
+                  {b != null && <text x={X(b)} y={yy - 8} fontSize="11" fontWeight="700" textAnchor="middle" fill="#23303A">{b}</text>}
+                </g>
+              );
+            })}
+          </svg>
+          <span className="aa-tip" role="tooltip" id={idTip}>
+            <span className="aa-tip-tit">Posición en su grupo socioeconómico</span>
+            Percentil del % de estudiantes en nivel Adecuado frente a los establecimientos del país de su mismo GSE (bajo 20, en la franja rosada). Serie completa:
+            <table>
+              <thead><tr><th></th>{ALERTAS.anios_serie.map((a) => <th key={a}>{a}</th>)}</tr></thead>
+              <tbody>
+                <tr><th className="aa-izq">Lectura</th>{f.sl.map((v, i) => <td key={i}>{cel(v)}</td>)}</tr>
+                <tr><th className="aa-izq">Matemática</th>{f.sm.map((v, i) => <td key={i}>{cel(v)}</td>)}</tr>
+              </tbody>
+            </table>
+            {"En " + ALERTAS.anio + ": " + fmtPctAlertas(f.ade[0]) + " en nivel Adecuado en Lectura y " + fmtPctAlertas(f.ade[1]) +
+              " en Matemática, con " + ev + " estudiantes evaluados." + (f.simb ? " Tiene simbología adicional de la Agencia (‡)." : "")}
+          </span>
+        </button>
+      );
+    }
+
+    // Descarga CSV: separador punto y coma, coma decimal y BOM, con las filas
+    // del filtro activo.
+    function descargarCsvAlertas(filas, nomTerr) {
+      const A = ALERTAS.anterior, U = ALERTAS.anio;
+      const cab = ["Establecimiento", "RBD", "Comuna", "Nivel", "Prioridad", "Avance o alerta", "Detalle",
+        "Percentil Lectura " + A, "Percentil Matemática " + A, "Percentil Lectura " + U, "Percentil Matemática " + U,
+        "% Adecuado Lectura " + U, "% Adecuado Matemática " + U, "% Insuficiente Lectura " + U, "% Insuficiente Matemática " + U,
+        "Evaluados Lectura " + U, "Evaluados Matemática " + U, "Simbología adicional de la Agencia"];
+      const q = (v) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const dec = (x) => x == null ? "" : fmtDecAlertas(x);
+      const lineas = [cab.map(q).join(";")].concat(filas.map((f) => {
+        const [t, d] = textosFilaAlertas(f), K = ALERTAS_K[f.clave];
+        return [f.nom, f.rbd, nombreComunaAlertas(f.com), ALERTAS_NIVEL[f.nivel], K.av ? "Avance" : K.prio, t, d,
+          f.p0[0], f.p0[1], f.p1[0], f.p1[1], dec(f.ade[0]), dec(f.ade[1]), dec(f.ins[0]), dec(f.ins[1]),
+          f.ev[0], f.ev[1], f.simb ? "sí" : "no"].map(q).join(";");
+      }));
+      const blob = new Blob(["\uFEFF" + lineas.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+      const slug = String(nomTerr).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "avances_y_alertas_" + slug + "_" + U + ".csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function LeyendaAlertas() {
+      return (
+        <div className="aa-ley">
+          <span className="aa-ley-t">Posición en su grupo</span>
+          <div className="aa-ley-f">
+            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="14" aria-hidden="true"><line x1="2" x2="28" y1="7" y2="7" stroke="#0062A0" strokeWidth="3" strokeLinecap="round" /></svg></span>L, Lectura</span>
+            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="14" aria-hidden="true"><line x1="2" x2="28" y1="7" y2="7" stroke="#E88663" strokeWidth="3" strokeLinecap="round" /></svg></span>M, Matemática</span>
+            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="#FFFFFF" stroke="#3F4A52" strokeWidth="1.8" /></svg></span>{ALERTAS.anterior}</span>
+            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#3F4A52" /></svg></span>{ALERTAS.anio}</span>
+            <span className="aa-ley-i"><span className="aa-ley-ic"><svg width="30" height="18" aria-hidden="true"><rect x="1" y="2" width="28" height="14" fill="#FBE3E6" /><line x1="29" x2="29" y1="2" y2="16" stroke="#CE112C" strokeWidth="1.2" strokeDasharray="3 2" /></svg></span>Bajo el percentil 20 de su GSE</span>
+          </div>
+          <span className="aa-ley-t">En la tabla</span>
+          <div className="aa-ley-f">
+            <span className="aa-ley-i"><span className="aa-ley-ic"><span className="aa-simb" style={{ fontSize: 18, lineHeight: 1, position: "relative", top: -2 }}>‡</span></span>Resultado con simbología adicional de la Agencia</span>
+            <span className="aa-ley-i aa-ley-ayuda">Pasa el cursor o toca el gráfico para ver el detalle.</span>
+          </div>
+        </div>
+      );
+    }
+
+    // Título de la pestaña, con el nombre del territorio en nombre propio (las
+    // comunas vienen en mayúsculas en el catálogo).
+    function tituloAlertas(entity) {
+      return "Avances y alertas" + (entity && claveTerritorioAlertas(entity) ? " en " + aNombrePropio(entity.name) : "");
+    }
+
+    function AlertasSection({ entity, onOpenSelector, onVerEstablecimiento }) {
+      const [nivel, setNivel] = React.useState("todos");
+      const [filtro, setFiltro] = React.useState(null);
+      const [ver, setVer] = React.useState(ALERTAS_LOTE);
+      const raizRef = React.useRef(null);
+      const claveT = claveTerritorioAlertas(entity);
+      React.useEffect(() => { setFiltro(null); setVer(ALERTAS_LOTE); }, [claveT, nivel]);
+
+      // Bloque fijo bajo la barra de pantallas: las alturas se miden.
+      React.useLayoutEffect(() => {
+        const medir = () => {
+          const raiz = raizRef.current; if (!raiz) return;
+          const nav = document.querySelector(".view-tabs");
+          const fija = nav && ["sticky", "fixed"].includes(getComputedStyle(nav).position);
+          raiz.style.setProperty("--aa-tope", (fija ? nav.offsetHeight : 0) + "px");
+          const stk = raiz.querySelector(".aa-stk"); if (stk) raiz.style.setProperty("--aa-stk", stk.offsetHeight + "px");
+          const f1 = raiz.querySelector(".aa-tb thead tr"); if (f1) raiz.style.setProperty("--aa-fila1", f1.offsetHeight + "px");
+        };
+        medir();
+        window.addEventListener("resize", medir);
+        const raiz = raizRef.current, stk = raiz && raiz.querySelector(".aa-stk");
+        const ro = stk && typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
+        if (ro) ro.observe(stk);
+        document.fonts && document.fonts.ready.then(medir);
+        return () => { window.removeEventListener("resize", medir); if (ro) ro.disconnect(); };
+      }, [claveT, nivel, filtro, ver]);
+
+      const nomTerr = entity ? entity.name : "";
+      const franja = (
+        <section className="aa-franja">
+          <TerritorioSelect entity={entity} onOpenSelector={onOpenSelector} />
+          <div className="aa-franja-grupo">
+            <span className="aa-franja-lab">Nivel</span>
+            <Segmented value={nivel} options={ALERTAS_OPCIONES} onChange={setNivel} />
+          </div>
+        </section>
+      );
+      const cabecera = (
+        <div className="aa-cabecera">
+          <h2 className="aa-titulo">{tituloAlertas(entity)}</h2>
+          <p className="aa-apoyo">Esta lista sirve para orientar el apoyo y reconocer lo que mejoró. El % de estudiantes en nivel Adecuado es un punto de partida para la conversación con el equipo, no un juicio sobre el establecimiento.</p>
+        </div>
+      );
+      if (!ALERTAS || !entity || !claveT) {
+        return (
+          <div className="aa" ref={raizRef}>
+            {franja}{cabecera}
+            <p className="aa-aviso" role="note">
+              {!ALERTAS ? "Este motor no trae los datos de avances y alertas."
+                : "La lista de avances y alertas está disponible para el país, una región, un SLEP o una comuna. Elige uno de ellos en «Territorio»."}
+            </p>
+          </div>
+        );
+      }
+      const S = ALERTAS.terr[claveT + "|" + nivel];
+      const kindRes = entity.kind === "nacional" ? "pais" : entity.kind;
+      const rbdsSlep = new Set((entity.rbds || []).map(String));
+      const gs = ALERTAS_SEL[nivel];
+      const enNivel = ALERTAS_FILAS.filter((f) => gs.includes(f.nivel) && filaEnTerritorio(f, entity, rbdsSlep));
+      const vis = enNivel.filter((f) => !filtro || f.clave === filtro);
+      const pl = (n, a, b) => (n === 1 ? a : b);
+      const nE = (l) => new Set(l.map((f) => f.rbd)).size;
+      const unidad = (l) => nE(l) === l.length ? pl(l.length, "establecimiento", "establecimientos")
+        : pl(l.length, "fila", "filas") + " (" + fmtInt(nE(l)) + pl(nE(l), " establecimiento)", " establecimientos)");
+      const nVis = Math.min(ver, vis.length), quedan = vis.length - nVis;
+      const estado = vis.length === 0
+        ? (filtro ? "Ningún establecimiento de este territorio está en esta tarjeta." : "Ningún establecimiento de este territorio tiene un avance o una alerta.")
+        : (quedan > 0 || filtro) ? "Mostrando " + fmtInt(nVis) + " de " + fmtInt(vis.length) + " " + unidad(vis) + (filtro ? " de esta tarjeta" : " con avance o alerta, avances primero")
+        : vis.length === 1 ? "Mostrando el único establecimiento con avance o alerta"
+        : "Mostrando " + (nE(vis) === vis.length ? "los " : "las ") + fmtInt(vis.length) + " " + unidad(vis) + " con avance o alerta, avances primero";
+      const tarjeta = (k) => {
+        const n = enNivel.filter((f) => f.clave === k).length, on = filtro === k, K = ALERTAS_K[k];
+        return (
+          <button key={k} type="button" aria-pressed={on} data-clave={k}
+            className={"aa-card" + (K.av ? " is-avance" : "") + (K.grave ? " is-grave" : "") + (on ? " is-active" : "")}
+            onClick={() => { setFiltro(on ? null : k); setVer(ALERTAS_LOTE); }}>
+            <span className="aa-card-n">{fmtInt(n)}</span>
+            <span className="aa-card-t">{K.av ? pl(n, K.t, K.tp) : K.t}</span>
+            <span className="aa-card-d">{K.d}</span>
+          </button>
+        );
+      };
+      const frases = resumenAlertas(S, nivel, kindRes, ALERTAS.pais, ALERTAS.anio, ALERTAS.anterior);
+      return (
+        <div className="aa" ref={raizRef}>
+          {franja}
+          {cabecera}
+          <section className="aa-res" aria-label="Resumen del territorio">
+            {frases.map((fr, i) => (
+              <p key={i}>{fr.seg.map((s, j) => s.cls ? <span key={j} className="aa-marca">{s.t}</span> : <React.Fragment key={j}>{s.t}</React.Fragment>)}</p>
+            ))}
+          </section>
+          <div className="aa-grupo">
+            <h3 className="aa-grupo-tit is-avance">Avances</h3>
+            <div className="aa-cards" role="group" aria-label="Filtrar la tabla por avance">{["salio", "subio", "sobre"].map(tarjeta)}</div>
+            <p className="aa-cautela">Un avance que se apoya en una sola evaluación puede ser una variación puntual: conviene confirmarlo en el próximo Simce.</p>
+          </div>
+          <div className="aa-grupo">
+            <h3 className="aa-grupo-tit">Alertas</h3>
+            <div className="aa-cards" role="group" aria-label="Filtrar la tabla por alerta">{["critica", "alta", "seguimiento"].map(tarjeta)}</div>
+          </div>
+          <div>
+            <div className="aa-stk">
+              <div className="aa-stk-barra">
+                <span className="aa-estado" role="status">{estado}</span>
+                <div className="aa-acciones">
+                  {filtro && <button type="button" className="aa-pill" onClick={() => { setFiltro(null); setVer(ALERTAS_LOTE); }}>Quitar filtro</button>}
+                  {vis.length > 0 && <button type="button" className="aa-pill aa-csv" onClick={() => descargarCsvAlertas(vis, nomTerr)}><Icon name="download" />Descargar lista (CSV)</button>}
+                </div>
+              </div>
+              <LeyendaAlertas />
+            </div>
+            <div className="aa-tbw">
+              <table className="aa-tb">
+                <thead>
+                  <tr>
+                    <th rowSpan="2" scope="col" className="aa-izq" style={{ width: "25%" }}>Establecimiento</th>
+                    <th rowSpan="2" scope="col" className="aa-izq">Comuna</th>
+                    <th rowSpan="2" scope="col">Nivel</th>
+                    <th rowSpan="2" scope="col">Prioridad</th>
+                    <th rowSpan="2" scope="col" className="aa-izq" style={{ width: "20%" }}>Avance o alerta</th>
+                    <th rowSpan="2" scope="col">{"Posición en su grupo, " + ALERTAS.anterior + " y " + ALERTAS.anio}</th>
+                    <th colSpan="2" scope="colgroup">{"% Adecuado " + ALERTAS.anio}</th>
+                    <th colSpan="2" scope="colgroup">{"% Insuficiente " + ALERTAS.anio}</th>
+                  </tr>
+                  <tr><th scope="col">Lectura</th><th scope="col">Matemática</th><th scope="col">Lectura</th><th scope="col">Matemática</th></tr>
+                </thead>
+                <tbody>
+                  {vis.slice(0, ver).map((f) => {
+                    const [t, d] = textosFilaAlertas(f), K = ALERTAS_K[f.clave];
+                    return (
+                      <tr key={f.rbd + "_" + f.nivel} data-rbd={f.rbd} data-clave={f.clave}>
+                        <th scope="row" className="aa-izq">
+                          <button type="button" className="aa-lnk" title={"Abre la comparación con este establecimiento en " + ALERTAS_NIVEL[f.nivel]}
+                            onClick={() => onVerEstablecimiento(f)}>{f.nom}</button>
+                          <span className="aa-sub">{"RBD " + f.rbd}</span>
+                        </th>
+                        <td className="aa-izq aa-nowrap">{nombreComunaAlertas(f.com)}</td>
+                        <td className="aa-nowrap">{ALERTAS_NIVEL[f.nivel]}</td>
+                        <td><span className={"aa-tag is-" + (K.av ? "avance" : f.clave)}>{K.av ? "Avance" : K.prio}</span></td>
+                        <td className="aa-izq">
+                          <span className="aa-tipo">{t}{f.simb && <> <span className="aa-simb" title="Resultado con simbología adicional de la Agencia">‡</span></>}</span>
+                          <span className="aa-sub">{d}</span>
+                        </td>
+                        <td><GraficoAlertas f={f} /></td>
+                        <td>{fmtPctAlertas(f.ade[0])}</td><td>{fmtPctAlertas(f.ade[1])}</td>
+                        <td>{fmtPctAlertas(f.ins[0])}</td><td>{fmtPctAlertas(f.ins[1])}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {quedan > 0 && (
+            <div className="aa-mas"><button type="button" className="aa-pill" onClick={() => setVer(ver + ALERTAS_LOTE)}>{"Mostrar " + fmtInt(Math.min(ALERTAS_LOTE, quedan)) + " más"}</button></div>
+          )}
+          <details className="aa-uso">
+            <summary>
+              <span className="aa-uso-cab">
+                <span className="aa-uso-tit">Cómo usar esta lista</span>
+                <span className="aa-uso-res">Cuatro pasos para pasar de la lista a una decisión y tres cautelas para leer el percentil.</span>
+              </span>
+              <span className="aa-uso-ver">Ver más <span className="aa-chev" aria-hidden="true"><Icon name="chevron" /></span></span>
+            </summary>
+            <div className="aa-uso-cuerpo">
+              <p>Sigue los cuatro pasos del Modelo de uso de datos para el mejoramiento escolar de la Agencia de Calidad de la Educación (2021):</p>
+              <ol>
+                <li>Definir el problema: elegir un establecimiento o un grupo de la lista y formular la pregunta junto al equipo del establecimiento, por ejemplo, qué explica que Matemática de 4° básico esté bajo el percentil 20 de su grupo.</li>
+                <li>Seleccionar datos válidos y relevantes: sumar el Diagnóstico Integral de Aprendizajes (DIA), los resultados por eje, la asistencia y la información del propio establecimiento.</li>
+                <li>Analizar e interpretar las causas en equipo, junto con el establecimiento.</li>
+                <li>Decidir y planificar acciones con seguimiento. La lista es un insumo del diagnóstico del Plan de Mejoramiento Educativo (PME) y de la planificación del Servicio, no un veredicto.</li>
+              </ol>
+              <p>Cautelas de lectura: el percentil es la posición frente a los establecimientos del país de su mismo grupo socioeconómico, en el mismo año, nivel y prueba; no es una diferencia estadísticamente significativa. En cursos pequeños, un estudiante mueve el porcentaje varios puntos: el detalle del gráfico dice cuántos rindieron. Un resultado con simbología adicional (‡) entra al cálculo, y conviene revisar su motivo en el motor.</p>
+            </div>
+          </details>
+          <section className="aa-notas">
+            <p><b>Notas.</b> Percentil: posición del % de estudiantes en nivel Adecuado entre los establecimientos del país de su mismo grupo socioeconómico, en el mismo año, nivel y prueba. Entran los resultados con los tres niveles de logro publicados. Evaluación anterior: {ALERTAS.anterior}, en los dos niveles. La comuna, la región y el país cuentan todas las dependencias; un SLEP, los establecimientos de su lista.</p>
+            <p>En «Todos» solo hay conteos de establecimientos, nunca porcentajes que sumen niveles: cada fila de la tabla es un establecimiento en un nivel (así cuentan también las tarjetas y el cambio), y el total cuenta establecimientos distintos, con su desglose por nivel. La casilla «Excluir resultados con simbología adicional» no cambia esta lista.</p>
+          </section>
+        </div>
+      );
+    }
+
     function App() {
       const niveles = Object.entries(DATA.meta.niveles)
         .sort(([a], [b]) => a === "4b" ? -1 : 1).map(([,v]) => v);
@@ -5086,8 +5705,12 @@ code {
       // sitio (33_fragmento_sitio.html): sus dos primeras entradas cambian la
       // dirección (#comparacion, #panorama) y la vista de trayectorias vuelve
       // con index.html#panorama (D33-2).
-      const vistaDesdeDireccion = () =>
-        window.location.hash === "#panorama" ? "panorama" : "comparacion";
+      // `#alertas` abre Avances y alertas (D37-9), y `#comparacion?rbd=…&nivel=…`
+      // abre la comparación con ese establecimiento en ese nivel.
+      const vistaDesdeDireccion = () => {
+        const h = window.location.hash;
+        return h === "#panorama" ? "panorama" : h === "#alertas" ? "alertas" : "comparacion";
+      };
       const [vista, setVista] = React.useState(vistaDesdeDireccion);
       React.useEffect(() => {
         const alCambiar = () => setVista(vistaDesdeDireccion());
@@ -5105,6 +5728,10 @@ code {
       }, [vista]);
       const [panoramaEntity, setPanoramaEntity] = React.useState(null);
       const [panoramaModal, setPanoramaModal] = React.useState(false);
+      // Territorio de Avances y alertas: propio, como el del panorama, y por
+      // defecto el SLEP Costa Central completo.
+      const [alertasEntity, setAlertasEntity] = React.useState(null);
+      const [alertasModal, setAlertasModal] = React.useState(false);
 
       // Parámetros de visualización. yScale fijo (panel de ajustes removido en
       // sesión 10). showElemInsuf controlable vía toggle (sesión 14).
@@ -5164,7 +5791,48 @@ code {
       // SLEP. Si no aparece en los datos, queda vacío con su invitación.
       React.useEffect(() => {
         setPanoramaEntity(prev => prev || territorioPanoramaPorDefecto());
+        setAlertasEntity(prev => prev || territorioPanoramaPorDefecto());
       }, []);
+
+      // Ruta de un establecimiento desde la tabla de Avances y alertas:
+      // `#comparacion?rbd=<rbd>&nivel=<4b|2m>` deja la comparación con ese
+      // establecimiento solo, en ese nivel.
+      function entidadEstablecimiento(rbd) {
+        const e = SimceData.ESTAB_LIST.find(x => String(x.rbd) === String(rbd));
+        const f = ALERTAS_FILAS.find(x => x.rbd === String(rbd));
+        if (!e && !f) return null;
+        return {
+          id: "ruta_" + rbd,
+          name: e ? e.nom : f.nom,
+          kind: "estab",
+          rbd: String(rbd),
+          com: e ? e.com : nombreComunaAlertas(f.com),
+          comunas: [e ? e.cod_com : f.com],
+          depe2: e ? (e.depe2 || null) : null,
+          color: ENTITY_PALETTE[0],
+        };
+      }
+      React.useEffect(() => {
+        const aplicar = () => {
+          const m = /^#comparacion\?(.*)$/.exec(window.location.hash);
+          if (!m) return;
+          const q = new URLSearchParams(m[1]);
+          const ent = q.get("rbd") ? entidadEstablecimiento(q.get("rbd")) : null;
+          if (!ent) return;
+          const nv = q.get("nivel");
+          if (nv && DATA.meta.niveles[nv]) setNivel(DATA.meta.niveles[nv]);
+          setEntities([ent]);
+          // La ruta se consume una vez: volver atrás no la aplica de nuevo.
+          window.history.replaceState(null, "", "#comparacion");
+          window.scrollTo(0, 0);
+        };
+        aplicar();
+        window.addEventListener("hashchange", aplicar);
+        return () => window.removeEventListener("hashchange", aplicar);
+      }, []);
+      function verEstablecimientoDesdeAlertas(f) {
+        window.location.hash = "#comparacion?rbd=" + encodeURIComponent(f.rbd) + "&nivel=" + f.nivel;
+      }
 
       function saveEntity(ent) {
         setEntities(prev => {
@@ -5264,7 +5932,10 @@ code {
                 loading={loading} />
             )}
 
-            {vista === "panorama" ? (
+            {vista === "alertas" ? (
+              <AlertasSection entity={alertasEntity} onOpenSelector={() => setAlertasModal(true)}
+                onVerEstablecimiento={verEstablecimientoDesdeAlertas} />
+            ) : vista === "panorama" ? (
               <PanoramaSection entity={panoramaEntity} nivel={nivel} setNivel={setNivel}
                 niveles={niveles} onOpenSelector={() => setPanoramaModal(true)}
                 casillaSimb={casillaSimb} />
@@ -5462,6 +6133,23 @@ code {
                 setPanoramaModal(false);
               }}
               onCancel={() => setPanoramaModal(false)}
+            />
+          )}
+
+          {alertasModal && (
+            <AddEntityModal
+              editing={alertasEntity}
+              takenColors={[]}
+              slotsLibres={1}
+              soloTerritorios
+              onSave={(ent) => { setAlertasEntity(ent); setAlertasModal(false); }}
+              onSaveMany={(nuevas) => {
+                if (nuevas && nuevas.length) {
+                  setAlertasEntity({ ...nuevas[0], color: nuevas[0].color || ENTITY_PALETTE[0] });
+                }
+                setAlertasModal(false);
+              }}
+              onCancel={() => setAlertasModal(false)}
             />
           )}
 

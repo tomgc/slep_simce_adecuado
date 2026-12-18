@@ -32,6 +32,7 @@ library(here)
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis), ANIOS_SIN_SIMCE
 source(here::here("10_utils", "10_html.R"))           # reemplazar_literal(), insertar_sitio(), sustituir_anios()
 source(here::here("10_utils", "10_utils.R"))          # fila_con_resultado(), afirmar_umbral_evaluados() (D36-1)
+source(here::here("10_utils", "10_alertas.R"))        # armar_alertas(), reglas de Avances y alertas (D37-9)
 
 
 # ============================================================================
@@ -380,6 +381,16 @@ sleps_lst <- df_sleps |>
     nom_rbd       = nom_rbd
   )
 
+# --- Avances y alertas (D37-9) ---
+# Las reglas y las cifras del resumen se calculan en R (10_utils/10_alertas.R)
+# sobre todas las filas de simce_rbd.parquet; el motor solo las muestra.
+alertas_lst <- armar_alertas(
+  arrow::read_parquet(here::here("40_salidas", "intermedios", "simce_rbd.parquet")),
+  df_sleps, df_comunas
+)
+message(sprintf("    Avances y alertas: %d filas con avance o alerta, %d territorios por nivel (%d frente a %d)",
+                alertas_lst$filas$rows, length(alertas_lst$terr), alertas_lst$anio, alertas_lst$anterior))
+
 # --- Estructura raíz ---
 json_root <- list(
   meta             = meta,
@@ -391,7 +402,8 @@ json_root <- list(
   rbds_por_nivel   = df_rbd_np,
   rbd_gse          = df_rbd_gse,
   simce_rbd        = simce_rbd_lst,
-  simbologia       = simbologia_lst
+  simbologia       = simbologia_lst,
+  alertas          = alertas_lst
 )
 
 # Serialización: auto_unbox=TRUE para que escalares (anios_preliminar=2025L)

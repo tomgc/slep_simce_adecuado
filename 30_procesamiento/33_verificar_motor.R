@@ -24,8 +24,8 @@
 #       fuentes, porque la salida trae __PURE__ y __REACT_DEVTOOLS_GLOBAL_HOOK__.
 #   M3  meta$anios es la lista de años de los nombres de archivo de
 #       20_insumos/simce/, sin ANIOS_SIN_SIMCE.
-#   M4  Sin desborde horizontal en #comparacion y #panorama a 375, 768 y
-#       1280 px (I-8 de s35h).
+#   M4  Sin desborde horizontal en #comparacion, #panorama y #alertas a 375,
+#       768 y 1280 px (I-8 de s35h; #alertas desde D37-9).
 #   M5  El modal «Agregar territorio» cabe en la ventana a 375 px en sus 6
 #       pestañas (Q-55; M1 de s35h).
 #   M6  Con 5 territorios, ningún texto del supergrid sale de su celda a 375,
@@ -47,13 +47,21 @@
 #       prospectivos del catálogo y dice que administran o administrarán sus
 #       establecimientos, y el selector de SLEP y la cabecera del supergrid
 #       escriben «1 comuna» en singular (D37-8).
+#   M14 La tabla y las tarjetas de Avances y alertas cuadran con las cifras
+#       que calcula 10_utils/10_alertas.R en cada territorio y nivel, y una
+#       tarjeta filtra la tabla (D37-9).
+#   M15 Los textos del resumen de Avances y alertas pasan las pruebas de texto
+#       del arnés del lienzo en todos los territorios y niveles (D37-9).
+#   M16 El nombre de una fila abre la comparación con ese establecimiento en
+#       su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas
+#       (D37-9).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
 #           20_insumos/simce/{2m,4b}/ (M3);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
-# Requiere: chromote y Chrome (M4 a M13 leen el motor en el navegador).
+# Requiere: chromote y Chrome (M4 a M16 leen el motor en el navegador).
 # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
 #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
 #           borran al leerlo.
@@ -331,7 +339,7 @@ JS_PLANTAR_DESBORDE <- sprintf(paste0(
 JS_QUITAR_DESBORDE <- "(() => { document.getElementById('control-desborde').remove(); return true; })()"
 desborda <- function(m) m$sw > m$vw || m$sw > m$cw
 m4 <- list(); m4_ctl <- NULL
-for (vista in c("comparacion", "panorama")) {
+for (vista in c("comparacion", "panorama", "alertas")) {
   for (ancho in ANCHOS_DESBORDE) {
     r <- intentar(con_motor(RUTA_MOTOR, ancho, ALTO_VENTANA, function(s) {
       m <- js_json(s, JS_DESBORDE)
@@ -341,8 +349,9 @@ for (vista in c("comparacion", "panorama")) {
         js(s, JS_QUITAR_DESBORDE)
       }
       m
-    }, hash = if (vista == "panorama") "#panorama" else "",
-       esperar_js = if (vista == "panorama") JS_ESPERA_PANORAMA else JS_ESPERA_COMPARACION))
+    }, hash = switch(vista, panorama = "#panorama", alertas = "#alertas", ""),
+       esperar_js = switch(vista, panorama = JS_ESPERA_PANORAMA,
+                           alertas = "!!document.querySelector('.aa-res p')", JS_ESPERA_COMPARACION)))
     m4[[length(m4) + 1]] <- list(vista = vista, ancho = ancho, m = r)
   }
 }
@@ -353,7 +362,7 @@ m4_desc <- vapply(m4, function(x) {
 m4_ok_real <- all(vapply(m4, function(x) !es_error(x$m) && !desborda(x$m), logical(1)))
 m4_ctl_detecta <- !is.null(m4_ctl) && desborda(m4_ctl)
 comprobar(
-  "M4", "Sin desborde horizontal en #comparacion y #panorama a 375, 768 y 1280 px (scrollWidth del documento = ancho de la ventana)",
+  "M4", "Sin desborde horizontal en #comparacion, #panorama y #alertas a 375, 768 y 1280 px (scrollWidth del documento = ancho de la ventana)",
   m4_ok_real && m4_ctl_detecta,
   sprintf("%s; control con un bloque de %d px plantado (comparacion %d): %s",
           paste(m4_desc, collapse = "; "), ANCHO_CONTROL_DESBORDE, min(ANCHOS_DESBORDE),
@@ -1045,7 +1054,215 @@ comprobar(
     if (m13_ctl_detecta) "detectado" else "no_detectado")
 )
 
-# Cierra el navegador que abrió chromote para M4 a M13.
+# ---- M14. La tabla y las tarjetas de Avances y alertas cuadran con R (D37-9) ----------
+# En el navegador, para cada territorio y nivel de DATA.alertas.terr (las cifras
+# que calcula 10_utils/10_alertas.R): las filas de la tabla que el motor
+# selecciona con filaEnTerritorio() son tantas como S.filas, y por tarjeta,
+# tantas como S.tarjetas. En la página: la pestaña abre en el SLEP Costa Central
+# con «Todos»; las tarjetas muestran S.tarjetas, el estado cuenta S.filas, y una
+# tarjeta filtra la tabla. Control positivo: una fila movida de comuna en
+# memoria descuadra al menos un territorio.
+JS_ESPERA_ALERTAS <- "!!document.querySelector('.aa-res p')"
+JS_M14_CUADRE <- "(() => {
+  const claves = ['salio','subio','sobre','critica','alta','seguimiento'];
+  const entidad = (k) => {
+    if (k === 'pais') return { kind: 'nacional' };
+    const [t, id] = k.split(':');
+    if (t === 'region') return { kind: 'region', cod_reg: id };
+    if (t === 'comuna') return { kind: 'comuna', comunas: [id] };
+    const s = SimceData.SLEPS.find(x => String(x.cod_slep) === id);
+    return { kind: 'slep', rbds: s ? s.rbds : [] };
+  };
+  let n = 0, malos = [];
+  for (const [clave, S] of Object.entries(ALERTAS.terr)) {
+    const [k, nv] = clave.split('|');
+    const e = entidad(k), rb = new Set((e.rbds || []).map(String));
+    const f = ALERTAS_FILAS.filter(x => ALERTAS_SEL[nv].includes(x.nivel) && filaEnTerritorio(x, e, rb));
+    const ok = f.length === S.filas && claves.every(c => f.filter(x => x.clave === c).length === S.tarjetas[c]);
+    n++; if (!ok) malos.push(clave);
+  }
+  return JSON.stringify({ n, malos: malos.length, ej: malos.slice(0, 3).join(', ') });
+})()"
+# Control: la primera fila del SLEP Costa Central pasa a otra comuna, en memoria.
+JS_M14_PLANTAR <- "(() => {
+  const s = SimceData.SLEPS.find(x => /costa central/i.test(x.nombre));
+  const f = ALERTAS_FILAS.find(x => s.rbds.map(String).includes(x.rbd));
+  f.com_original = f.com; f.com = '99999'; return true;
+})()"
+JS_M14_PAGINA <- "(() => {
+  const S = ALERTAS.terr['slep:' + SimceData.SLEPS.find(x => /costa central/i.test(x.nombre)).cod_slep + '|todos'];
+  const tarj = Object.fromEntries(Array.from(document.querySelectorAll('.aa-card')).map(c =>
+    [c.dataset.clave, Number(c.querySelector('.aa-card-n').textContent.replace(/\\./g, ''))]));
+  return JSON.stringify({ titulo: document.querySelector('.aa-titulo').textContent,
+    activo: (document.querySelector('.aa-franja .segmented-btn.is-active') || {}).textContent,
+    tarj, esperado: S.tarjetas, filasS: S.filas,
+    estado: document.querySelector('.aa-estado').textContent,
+    filas: document.querySelectorAll('.aa-tb > tbody > tr').length });
+})()"
+m14 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
+  pag <- js_json(s, JS_M14_PAGINA)
+  cuadre <- js_json(s, JS_M14_CUADRE)
+  # Filtro: la tarjeta de prioridad alta deja solo sus filas en la tabla.
+  js(s, "document.querySelector('.aa-card[data-clave=\"alta\"]').click()"); cuadro(s); Sys.sleep(ESPERA_CLIC_S)
+  filtro <- js_json(s, paste0("JSON.stringify({ filas: Array.from(document.querySelectorAll('.aa-tb > tbody > tr'))",
+                              ".map(t => t.dataset.clave), estado: document.querySelector('.aa-estado').textContent })"))
+  js(s, JS_M14_PLANTAR)
+  ctl <- js_json(s, JS_M14_CUADRE)
+  list(pag = pag, cuadre = cuadre, filtro = filtro, ctl = ctl)
+}, hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
+m14_pag_ok <- function(p) {
+  startsWith(p$titulo, "Avances y alertas en SLEP") && identical(p$activo, "Todos") &&
+    all(vapply(names(p$esperado), function(k) identical(as.integer(p$tarj[[k]]), as.integer(p$esperado[[k]])), logical(1))) &&
+    grepl(paste0("\\b", p$filasS, " filas\\b|\\b", p$filasS, " establecimientos\\b"), p$estado) &&
+    p$filas == min(p$filasS, 50L)
+}
+m14_ok_real <- !es_error(m14) && m14$cuadre$n > 0 && m14$cuadre$malos == 0 && m14_pag_ok(m14$pag) &&
+  length(m14$filtro$filas) == m14$pag$esperado$alta && all(m14$filtro$filas == "alta") &&
+  grepl("de esta tarjeta", m14$filtro$estado, fixed = TRUE)
+m14_ctl_detecta <- !es_error(m14) && m14$ctl$malos > 0
+comprobar(
+  "M14", "La tabla y las tarjetas de Avances y alertas cuadran con las cifras de R en cada territorio y nivel, y una tarjeta filtra la tabla (D37-9)",
+  m14_ok_real && m14_ctl_detecta,
+  if (es_error(m14)) mensaje(m14) else sprintf(
+    "territorios y niveles %d, descuadrados %d; página: «%s», nivel «%s», tarjetas %s, estado «%s», %d filas; tarjeta alta: %d filas; control con una fila movida de comuna: %d descuadrados, %s",
+    m14$cuadre$n, m14$cuadre$malos, m14$pag$titulo, m14$pag$activo,
+    paste(names(m14$pag$tarj), unlist(m14$pag$tarj), collapse = " "), m14$pag$estado, m14$pag$filas,
+    length(m14$filtro$filas), m14$ctl$malos, if (m14_ctl_detecta) "detectado" else "no_detectado")
+)
+
+# ---- M15. Textos del resumen en todos los territorios y niveles (D37-9) ----------------
+# resumenAlertas() sobre cada territorio y nivel de DATA.alertas.terr, con las
+# pruebas de texto del arnés del lienzo aprobado (2026-12-18): sin undefined,
+# NaN ni null; concordancia de número en 0, 1 y más; sin espacio entre cifra y
+# «%»; punto de miles; sin « · », raya larga, «peor situación» ni mayúsculas
+# sostenidas; sin lista de comunas en una comuna ni comparación con el país en
+# el país; al menos dos párrafos con datos; ninguna marca vacía. Además, el
+# título de cada territorio y el texto de la página abierta, sin mayúsculas
+# sostenidas ni las marcas prohibidas. Control positivo: las mismas pruebas
+# sobre un texto con «1 establecimientos» y «24,5 %» y un título en
+# mayúsculas plantados.
+JS_M15 <- "(() => {
+  const P = [
+    ['undefined/NaN/null', t => /undefined|NaN|null|\\[object/.test(t)],
+    ['espacio doble o antes de signo', t => /  | [,.;:]/.test(t)],
+    ['punto doble', t => /\\.\\./.test(t)],
+    ['1 + plural', t => /(^|[^\\d.,])1 (establecimientos|tienen|están|siguen|salieron|quedan)(?![a-záéíóúñ])/.test(t)],
+    ['plural con singular', t => /(^|[^\\d.,])([2-9]|\\d{2,}) (establecimiento|tiene|está|sigue)(?![a-záéíóúñ])/.test(t)],
+    ['verbo plural con 1', t => /(Quedan|tienen|están) [a-z ]*?\\b1 establecimiento\\b/.test(t) || /Quedan fuera del cálculo 1 /.test(t)],
+    ['espacio entre cifra y %', t => /\\d[ \\u00a0]%/.test(t)],
+    ['separador punto medio', t => / · /.test(t)],
+    ['raya larga', t => /\\u2014/.test(t)],
+    ['peor situación', t => /peor situaci/i.test(t)],
+    ['número sin punto de miles', t => /\\b\\d{4,}\\b/.test(t.replace(/\\b(20[0-9]{2})\\b/g, ''))],
+    ['mayúsculas sostenidas', t => /\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/.test(t.replace(/\\b(GSE|SLEP|PME)\\b/g, ''))],
+    ['minúscula al inicio de párrafo', t => t.split('\\n').some(p => /^[a-záéíóú]/.test(p))]
+  ];
+  const fallas = {}; let n = 0;
+  const marca = (k, id) => { fallas[k] = fallas[k] || { n: 0, ej: id }; fallas[k].n++; };
+  for (const [clave, S] of Object.entries(ALERTAS.terr)) {
+    const [k, nv] = clave.split('|'), kind = k === 'pais' ? 'pais' : k.split(':')[0];
+    const fr = resumenAlertas(S, nv, kind, ALERTAS.pais, ALERTAS.anio, ALERTAS.anterior);
+    const t = fr.map(f => f.seg.map(s => s.t).join('')).join('\\n');
+    n++;
+    for (const [nom, f] of P) if (f(t)) marca(nom, clave);
+    if (kind === 'comuna' && /De esos|están en [A-Z]|está en [A-Z]/.test(t)) marca('lista de comunas en una comuna', clave);
+    if (kind === 'pais' && /en el país/.test(t)) marca('comparación con el país en el país', clave);
+    if (fr.length < 2 && S.den > 0) marca('menos de dos párrafos', clave);
+    if (fr.some(f => f.seg.some(s => s.cls && !s.t.trim()))) marca('marca vacía', clave);
+  }
+  // Títulos de la pestaña para cada territorio, y el texto completo de la
+  // página abierta (SLEP Costa Central, «Todos»), sin los RBD.
+  const nombre = (k) => {
+    if (k === 'pais') return { kind: 'nacional', name: 'Chile' };
+    const [t, id] = k.split(':');
+    if (t === 'region') { const r = SimceData.REGIONES.find(x => String(x.cod_reg) === id); return { kind: 'region', cod_reg: id, name: r ? r.nombre : id }; }
+    if (t === 'comuna') { const c = SimceData.COMUNA_BY_COD.get(id); return { kind: 'comuna', comunas: [id], name: c ? c.nom : id }; }
+    const s = SimceData.SLEPS.find(x => String(x.cod_slep) === id); return { kind: 'slep', cod_slep: id, name: 'SLEP ' + (s ? s.nombre : id) };
+  };
+  const PG = P.filter(([k]) => ['undefined/NaN/null', 'espacio entre cifra y %', 'separador punto medio', 'raya larga', 'peor situación'].includes(k));
+  const MAY = t => /\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/.test(t.replace(/\\b(GSE|SLEP|PME|CSV|RBD|DIA)\\b/g, ''));
+  let nt = 0;
+  for (const k of new Set(Object.keys(ALERTAS.terr).map(c => c.split('|')[0]))) {
+    const t = tituloAlertas(nombre(k)); nt++;
+    if (MAY(t) || PG.some(([, f]) => f(t))) marca('título', k + ': ' + t);
+  }
+  const pag = document.querySelector('.aa').innerText.replace(/RBD \\d+/g, 'RBD');
+  if (MAY(pag)) marca('mayúsculas sostenidas en la página', (pag.match(/\\b[A-ZÁÉÍÓÚÑ]{4,}\\b/g) || []).filter(w => !/^(GSE|SLEP|PME|CSV|RBD|DIA)$/.test(w)).slice(0, 3).join(' '));
+  for (const [nom, f] of PG) if (f(pag)) marca(nom + ' en la página', 'SLEP Costa Central');
+  const plantado = 'En el Simce, 1 establecimientos tienen el 24,5 % de los casos.';
+  const ctl = P.filter(([, f]) => f(plantado)).map(([k]) => k).concat(MAY('Avances y alertas en VIÑA DEL MAR') ? ['título en mayúsculas'] : []);
+  return JSON.stringify({ n, nt, fallas: Object.entries(fallas).map(([k, v]) => k + ' ' + v.n + ' (' + v.ej + ')'), ctl });
+})()"
+m15 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) js_json(s, JS_M15),
+                         hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
+m15_ok_real <- !es_error(m15) && m15$n > 0 && length(m15$fallas) == 0
+m15_ctl_detecta <- !es_error(m15) && all(c("1 + plural", "espacio entre cifra y %", "título en mayúsculas") %in% m15$ctl)
+comprobar(
+  "M15", "Los textos del resumen y los títulos de Avances y alertas pasan las pruebas de texto en todos los territorios y niveles, y la página también (D37-9)",
+  m15_ok_real && m15_ctl_detecta,
+  if (es_error(m15)) mensaje(m15) else sprintf(
+    "territorios y niveles %d, títulos %d; fallas: %s; control con «1 establecimientos», «24,5 %%» y un título en mayúsculas plantados: %s, %s",
+    m15$n, m15$nt, if (length(m15$fallas)) paste(m15$fallas, collapse = "; ") else "ninguna",
+    paste(m15$ctl, collapse = ", "), if (m15_ctl_detecta) "detectado" else "no_detectado")
+)
+
+# ---- M16. El nombre abre la comparación y la descarga CSV (D37-9) -------------------
+# El nombre de la primera fila de la tabla abre la comparación con ese
+# establecimiento solo (su cabecera dice «RBD <rbd>»), en el nivel de la fila
+# («Básica» o «Media» activo), y la dirección queda en #comparacion (la ruta
+# #comparacion?rbd=…&nivel=… se consume una vez). La descarga CSV lleva BOM,
+# separador punto y coma y una línea por fila del territorio (S.filas de
+# R) más el encabezado; el navegador no guarda el archivo. Control positivo:
+# el mismo cotejo sobre el CSV con una línea quitada.
+JS_M16_CAPTURA <- "(() => { window.__csv = null; const o = URL.createObjectURL;
+  URL.createObjectURL = (b) => { b.arrayBuffer().then(x => {
+    window.__csv = new TextDecoder('utf-8', { ignoreBOM: true }).decode(new Uint8Array(x)); }); return o.call(URL, b); };
+  return true; })()"
+# (ignoreBOM: el decodificador conserva el BOM, que es lo que se mide.)
+m16 <- intentar(con_motor(RUTA_MOTOR, ANCHO_NOTA_TRASPASO, ALTO_VENTANA, function(s) {
+  s$Browser$setDownloadBehavior(behavior = "deny")
+  fila <- js_json(s, paste0("(() => { const t = document.querySelector('.aa-tb > tbody > tr'); ",
+                            "const cod = SimceData.SLEPS.find(x => /costa central/i.test(x.nombre)).cod_slep; ",
+                            "return JSON.stringify({ rbd: t.dataset.rbd, nivel: t.querySelectorAll('td')[1].textContent, ",
+                            "filas: ALERTAS.terr['slep:' + cod + '|todos'].filas }); })()"))
+  js(s, JS_M16_CAPTURA)
+  js(s, "document.querySelector('.aa-csv').click()")
+  esperar(s, "window.__csv !== null", 10)
+  csv <- js(s, "window.__csv")
+  js(s, "document.querySelector('.aa-tb > tbody > tr .aa-lnk').click()")
+  esperar(s, "document.querySelectorAll('.supergrid-entity-head').length === 1", 15)
+  Sys.sleep(ESPERA_CARGA_ANCHA_S); cuadro(s)
+  ruta <- js_json(s, paste0("JSON.stringify({ hash: location.hash, ",
+                            "meta: Array.from(document.querySelectorAll('.sg-ent-meta')).map(e => e.textContent.trim()), ",
+                            "nivel: (document.querySelector('.controls-bar .segmented-btn.is-active') || {}).textContent })"))
+  list(fila = fila, csv = csv, ruta = ruta)
+}, hash = "#alertas", esperar_js = JS_ESPERA_ALERTAS))
+m16_lineas <- function(csv) strsplit(sub("\r\n$", "", csv), "\r\n", fixed = FALSE)[[1]]
+m16_csv_ok <- function(csv, n) {
+  startsWith(csv, "\ufeff") && grepl("^\ufeffEstablecimiento;RBD;Comuna;Nivel;Prioridad;", csv) &&
+    length(m16_lineas(csv)) == n + 1L
+}
+if (!es_error(m16)) {
+  nivel_fila <- if (startsWith(m16$fila$nivel, "4")) "4b" else "2m"
+  lin <- m16_lineas(m16$csv)
+  csv_ctl <- paste0(paste(lin[-length(lin)], collapse = "\r\n"), "\r\n")
+}
+m16_ok_real <- !es_error(m16) && identical(m16$ruta$hash, "#comparacion") &&
+  length(m16$ruta$meta) == 1L && startsWith(m16$ruta$meta, paste0("RBD ", m16$fila$rbd, " ")) &&
+  identical(m16$ruta$nivel, if (nivel_fila == "4b") "Básica" else "Media") &&
+  m16_csv_ok(m16$csv, m16$fila$filas)
+m16_ctl_detecta <- !es_error(m16) && !m16_csv_ok(csv_ctl, m16$fila$filas)
+comprobar(
+  "M16", "El nombre de una fila abre la comparación con ese establecimiento en su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas (D37-9)",
+  m16_ok_real && m16_ctl_detecta,
+  if (es_error(m16)) mensaje(m16) else sprintf(
+    "dirección «%s»; territorios en la comparación %d, cabecera con el RBD de la fila: %s; nivel activo «%s»; CSV con %d líneas para %d filas de R, BOM %s; control con una línea quitada: %s",
+    m16$ruta$hash, length(m16$ruta$meta), length(m16$ruta$meta) == 1L && startsWith(m16$ruta$meta, paste0("RBD ", m16$fila$rbd, " ")),
+    m16$ruta$nivel, length(m16_lineas(m16$csv)), m16$fila$filas,
+    startsWith(m16$csv, "\ufeff"), if (m16_ctl_detecta) "detectado" else "no_detectado")
+)
+
+# Cierra el navegador que abrió chromote para M4 a M16.
 if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromote_object()) {
   try(chromote::default_chromote_object()$close(), silent = TRUE)
 }
