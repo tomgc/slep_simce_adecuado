@@ -1,0 +1,80 @@
+R-01 | FASE 0 | H1 a H7 coinciden, con 22 archivos en el primer commit y sin atribución
+R-02 | FASE 0 | universo: 18 scripts, 56 fuentes, 53 decisiones con registro, 74 sin registro, 13 seleccionadas, 11 en la guía, 285 cambios, 37 sesiones
+R-03 | T1 | 56 fichas de lectura completas, sin huella distinta ni lectura incompleta
+R-04 | T2 | índice de 127 decisiones: 53 con registro y 74 sin él
+R-05 | T2 | técnico con 16 secciones, 21 fichas de scripts y plantillas, 13 fichas de decisión, ninguna unidad sin cita y ninguna cita inválida
+R-06 | T2 | 122 rutas citadas y ninguna sin explicar
+R-07 | T3 | guía con 11 secciones, nueve fichas de decisión, dos fichas del dato, seis momentos, ejemplo rotulado y ningún término prohibido
+R-08 | T3 | respaldo de la guía con 199 filas, una por marca, sin fuente inválida
+R-09 | T4 | respaldo del técnico con 774 filas, cinco inferencias y ninguna sin fuente
+R-10 | T4 | lista de vacíos con 23 preguntas, y 42 en la sección 9
+R-11 | T5 | 824 filas revisadas en ocho lotes, siete plantadas y vistas, 49 discrepancias y 39 confirmadas
+R-12 | T6 | doce reglas de gobernanza, con dos hallazgos de forma y ningún dato personal expuesto
+R-13 | T7 | manifiestos con 60 y 4 fuentes, todas iguales
+R-14 | alcance global | nada cambió fuera del ALCANCE y el encargo conserva su md5
+R-15 | invariante 1 | registros y código intactos
+R-16 | invariante 2 | ningún dato versionado de más
+R-17 | invariante 3 | sin datos personales ni forma de recuperar el directorio
+R-18 | invariante 4 | sin rutas ni nombres de la estación
+R-19 | invariante 5 | sin atribución a la herramienta
+R-20 | invariante 6 | nada publicado ni recibido
+R-21 | invariante 7 | el archivo de la otra sesión no cambió
+R-22 | invariante 8 | el sistema, el kit y lo aprobado de G1 no cambiaron
+R-23 | T4 paso 2 | cinco correcciones del técnico: cuatro marcas de inferencia y una cita
+R-24 | T5 | T-0016, cita de las fechas de las etapas
+R-25 | T5 | T-0017, cita de los territorios de la etapa 1
+R-26 | T5 | T-0024, cita de los productos sin versión
+R-27 | T5 | T-0030, dependencia de la lista de establecimientos educacionales
+R-28 | T5 | T-0031, momento del menú en teléfonos
+R-29 | T5 | T-0044, razón de no suprimir celdas
+R-30 | T5 | T-0053, número de desvíos de estructura
+R-31 | T5 | T-0090, frecuencia del archivo de glosas
+R-32 | T5 | T-0154, filtro del paso 30
+R-33 | T5 | T-0177, constantes del paso 33
+R-34 | T5 | T-0321, límite de años de D37-2
+R-35 | T5 | V-006, pendiente derivado de D37-7
+R-36 | T5 | V-007, alternativas de D37-1
+R-37 | T5 | V-010, justificación de D37-2
+R-38 | T5 | V-011, qué no autoriza D37-2
+R-39 | T5 | V-015, pendiente derivado de D32-2
+R-40 | T5 | V-018, alternativas de D35-4
+R-41 | T5 | V-022, pendiente derivado de D35-4
+R-42 | T5 | T-0354, alternativas de D35-4
+R-43 | T5 | T-0421, qué comprueban M14 a M16
+R-44 | T5 | V-030, evidencia de D35-6
+R-45 | T5 | T-0443, cita del histórico versionado
+R-46 | T5 | T-0472, huella de las bibliotecas JavaScript
+R-47 | T5 | T-0479, alcance de la auditoría de noviembre
+R-48 | T5 | T-0480, alcance de la auditoría de diciembre
+R-49 | T5 | T-0503, qué hace la Agencia
+R-50 | T5 | T-0670, filas del CSV de avances y alertas
+R-51 | T5 | G-008, mismas reglas en todos los años
+R-52 | T5 | G-021, qué cuenta aparte la vista
+R-53 | T5 | G-024, qué mueve el directorio nuevo
+R-54 | T5 | G-190, cita de las dos páginas
+R-55 | T5 | G-191, cita del lector
+R-56 | T5 | G-078, límite de años en la guía
+R-57 | T5 | G-106, qué pasa cuando una comuna postergada recibe fecha
+R-58 | T5 | G-113, medición del signo de un solo establecimiento educacional
+R-59 | T5 | G-130, cita de las causas
+R-60 | T5 | G-134, qué trae el sitio para triangular
+R-61 | T5 | G-151, uso para calificar (al equipo)
+R-62 | T5 | G-178, quién usa las pantallas
+R-63 | T6 | regla 8: el nombre de una prioridad sin comillas en el técnico
+R-64 | T6 | regla 10: primeras menciones incompletas del término
+R-65 | decisión | D36-1
+R-66 | decisión | D37-7
+R-67 | decisión | D37-1
+R-68 | decisión | D37-2
+R-69 | decisión | D32-2
+R-70 | decisión | D35-1
+R-71 | decisión | D35-4
+R-72 | decisión | D35-2
+R-73 | decisión | D37-5
+R-74 | decisión | D37-6
+R-75 | decisión | D35-6
+R-76 | decisión | D32-3
+R-77 | decisión | D37-9
+R-78 | diagramas | los pasos de la sección 7 son los del orquestador, y los de contexto dicen lo que dice la sección 3
+R-79 | coherencia | las cifras, las fechas y los nombres que repite la guía son los del técnico
+R-80 | lectura final | la guía se entiende, de corrido, sin conocer el proyecto
