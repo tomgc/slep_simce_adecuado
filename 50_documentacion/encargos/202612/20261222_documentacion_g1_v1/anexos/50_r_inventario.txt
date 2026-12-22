@@ -1,0 +1,60 @@
+R-01	FASE 0: H1 a H9 coinciden con su esperado
+R-02	FASE 0: 18 archivos en staging, asunto literal y atribución en 0
+R-03	T1: 333 de 333 versionados cubiertos y 0 en los diez defectos
+R-04	T2: libro con 53 filas, 13 seleccionadas y todos los defectos en 0
+R-05	T2: 123 identificadores citados, 48 con registro y 75 sin registro
+R-06	T3: 37 sesiones, 285 cambios, 9 fechas que difieren
+R-07	T3: 6 etapas continuas, 13 hitos y 6 momentos
+R-08	T4: esquema técnico con 16 secciones y 13 decisiones
+R-09	T4: esquema de la guía con 11 secciones y 11 decisiones
+R-10	Invariante 1: registros, código y expediente intactos
+R-11	Invariante 2: ningún dato versionado de más
+R-12	Invariante 3: sin RUT, correo, RBD ni nombres de personas
+R-13	Invariante 4: sin rutas ni nombres de la estación
+R-14	Invariante 5: sin atribución a la herramienta
+R-15	Invariante 6: nada se publicó ni llegó de fuera
+R-16	Invariante 7: el archivo de la otra sesión no cambió
+R-17	Invariante 8: el sistema y el kit no cambiaron
+R-18	Alcance global: líneas c1_ y md5 del encargo
+R-19	FASE 0: lecturas previas declaradas (EP-01)
+R-20	T2: barrido de relaciones de 77 líneas, cada una en el libro o descartada
+R-21	Estado: D32-2 enmendada por D35-1
+R-22	Estado: D35-1 enmendada por D35-4
+R-23	Estado: D35-2 superada en parte por D37-5
+R-24	Estado: D33-1 superada en parte por D36-1
+R-25	Estado: D33-2 superada en parte por D34-5 (inferencia)
+R-26	Estado: D33-3 superada en parte por D33-4 (inferencia)
+R-27	Estado: D35-4 enmendada por D37-6
+R-28	Estado: D35-15 enmendada por D35-16
+R-29	Estado: D35-22 enmendada por D35-24 (inferencia)
+R-30	Estado: D36-1 enmendada por D37-7
+R-31	Seleccionada: D32-2, universo
+R-32	Seleccionada: D32-3, definición
+R-33	Seleccionada: D35-1, presentación
+R-34	Seleccionada: D35-2, población
+R-35	Seleccionada: D35-4, clasificación
+R-36	Seleccionada: D35-6, presentación
+R-37	Seleccionada: D36-1, universo
+R-38	Seleccionada: D37-1, clasificación
+R-39	Seleccionada: D37-2, población
+R-40	Seleccionada: D37-5, clasificación
+R-41	Seleccionada: D37-6, presentación
+R-42	Seleccionada: D37-7, clasificación
+R-43	Seleccionada: D37-9, definición y umbral
+R-44	Hito: inicio del proyecto, 2026-05-27
+R-45	Hito: primera publicación del motor, 2026-06-08
+R-46	Hito: cifras corregidas del motor, 2026-06-11
+R-47	Hito: primera publicación del panorama, 2026-08-29
+R-48	Hito: base Simce 2025 final, 2026-09-23
+R-49	Hito: primera publicación de la vista de trayectorias, 2026-09-24
+R-50	Hito: D35-2, 2026-09-24
+R-51	Hito: D35-6, 2026-09-25
+R-52	Hito: D36-1, 2026-11-09
+R-53	Hito: D37-5, 2026-12-16
+R-54	Hito: D37-6, 2026-12-16
+R-55	Hito: D37-7, 2026-12-17
+R-56	Hito: primera publicación de Avances y alertas, 2026-12-18
+R-57	Fila sin_id:repo_publico: sin relación que exija recíproca
+R-58	Texto de los productos: sin nombres de personas ni de establecimientos, sin justificación redactada, cada fila con fuente
+R-59	Regresión: las cinco sondas de producto con el esperado de su tarea
+R-60	Control positivo: 37 defectos plantados, 37 detectados

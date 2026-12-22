@@ -1,0 +1,77 @@
+20260611_decision_color_por_nivel.md:69:  swatches y bordes de identidad, aunque el cambio de esquema lo haya superado
+20260611_decision_color_por_nivel.md-70-  parcialmente en el trazo de series.
+
+20260611_decision_licencia_apache.md:13:de cara a una eventual publicación y difusión amplia (replicación por otros
+20260611_decision_licencia_apache.md-14-SLEP o servicios del Estado), se revisó si MIT es la opción óptima o si conviene
+
+20260611_decision_licencia_apache.md:37:  contraproducente para un proyecto que busca difusión y reutilización amplia.
+20260611_decision_licencia_apache.md-38-
+
+20260924_decision_datos_vista_trayectorias.md:8:> **Ampliada por D35-1** (`20260924_decision_referente_traspasos.md`, sesión 35): el universo se mantiene; el rótulo de la leyenda y la marca de ola se fijan allí.
+20260924_decision_datos_vista_trayectorias.md-9-
+
+20260924_decision_referente_traspasos.md:5:**Reemplaza:** D32-2 (`20260924_decision_datos_vista_trayectorias.md`), cuya regla de universo sigue vigente
+20260924_decision_referente_traspasos.md:6:y se amplía aquí. Resuelve el pendiente 1 de v34 y levanta D34-4 para el rótulo y las marcas de ola.
+20260924_decision_referente_traspasos.md-7-**Contexto medido:** `50_documentacion/andamios/20260924_contexto_referente_trayectorias.html` (md5
+
+20260924_decision_referente_traspasos.md:19:   en el directorio oficial como municipales en comunas de las olas 2027 (475), 2028 (406) y 2029 (401) (corregido tras el encargo: ver D35-4). Los
+20260924_decision_referente_traspasos.md-20-   otros 17 no figuran en el directorio: cerraron antes de su traspaso, y su último resultado es de 2014 a
+
+20260924_decision_referente_traspasos.md:25:   los de 2028 quedarían 401 y con los de 2029, 0 (corregido tras el encargo: ver D35-4). El referente se acaba con la ola 2029.
+20260924_decision_referente_traspasos.md-26-3. Un referente dinámico (opción B: los municipales fuera del catálogo en cada año, sin ancla) suma 313
+
+20260924_decision_referente_traspasos.md:37:  siguen municipales (maqueta: «807 de 1.282 aún municipales», corregida por D35-4).
+20260924_decision_referente_traspasos.md-38-- **Marca de ola.** Si la serie tiene un año igual o posterior a una ola, se dibuja en ese año una marca
+
+20260924_decision_referente_traspasos.md:115:## Enmiendas tras el encargo `encargo_pendientes_s35.md` (sesión 35, 2026-09-25)
+20260924_decision_referente_traspasos.md-116-
+
+20260924_decision_referente_traspasos.md:127:de FASE R pasa de BLOQUEADO a APROBADO CON ADVERTENCIAS y se autoriza el push. La línea 206 se corrige en el
+20260924_decision_referente_traspasos.md-128-encargo siguiente (agregar `cod_com_rbd` al `.by`), y desde ahí I-7 se mide en forma absoluta:
+
+20260924_decision_referente_traspasos.md:130:resultado esperado vacío. El log del encargo queda congelado tal como se commiteó; esta enmienda es la que
+20260924_decision_referente_traspasos.md-131-registra el cambio de veredicto.
+
+20260924_decision_referente_traspasos.md:135:Reemplaza la regla que dejó el encargo en `olas_referente()`, que usa la comuna de la última fila Simce
+20260924_decision_referente_traspasos.md-136-(479/407/408, con 12 cerrados dentro y 5 cerrados fuera de las olas futuras). Desde ahora `meta$REF$olas` cuenta
+
+20260924_decision_referente_traspasos.md:142:aprendizaje cambia: la serie del referente se calcula con filas municipales de cada año. Corrige ERR-35-08.
+20260924_decision_referente_traspasos.md-143-
+
+20260924_decision_referente_traspasos.md:148:franjas no cambian (D-color-nivel). I-8 se amplía para admitir esa constante.
+20260924_decision_referente_traspasos.md-149-
+
+20260924_decision_referente_traspasos.md:158:D35-7 a D35-27 (enmiendas y decisiones del titular tras los encargos s35b a s35q) viven en
+20260924_decision_referente_traspasos.md-159-`20260925_decision_cierre_pendientes_v34.md`, separadas el 2026-11-09 (sesión 36) para que el nombre de
+
+20260924_decision_regla_filas_y_publicacion_trayectorias.md:73:**Decisión.** La duda 1 de la compuerta v32 se mide cuando los nueve defectos estén corregidos, con una
+20260924_decision_regla_filas_y_publicacion_trayectorias.md-74-lista nueva escrita como archivo en `50_documentacion/activa/`. La lista de la sesión 32 se entregó en el
+
+20260925_decision_cierre_pendientes_v34.md:7:## Enmiendas tras el encargo `encargo_pendientes_s35b.md` (sesión 35, 2026-09-25)
+20260925_decision_cierre_pendientes_v34.md-8-
+
+20260925_decision_cierre_pendientes_v34.md:25:Reemplaza la regla de choque de M2 y R-51, que dibujaba 627 pares con el orden vertical invertido (R-48). Cada
+20260925_decision_cierre_pendientes_v34.md-26-cifra parte en `cy - 6`. Ante un choque, solo se mueve en la dirección que conserva el orden por valor: la
+
+20260925_decision_cierre_pendientes_v34.md:88:- Q-67: el corte del supergrid queda en 670 px (primer múltiplo de 10 sobre `W_FUERA` = 666, medido con 5 territorios); corrige la estimación «del orden de 690 px» de D35-15.
+20260925_decision_cierre_pendientes_v34.md-89-- Q-68: R2, R6 y R7 quedan en la familia B (invariantes del motor de la vista).
+
+20260925_decision_cierre_pendientes_v34.md:125:- Q-81: los cuatro textos de `documentar.R` que llaman «preliminar» al 2025 se corrigen con la próxima regeneración de la suite.
+20260925_decision_cierre_pendientes_v34.md-126-- Q-82: las baterías del motor y de la vista siguen manuales; se corren antes de cada copia a `docs/`.
+
+20260925_decision_cierre_pendientes_v34.md:157:- Q-94: los tres documentos de junio de `50_documentacion/activa/` que la suite reemplaza pasan a `_archivo/`.
+20260925_decision_cierre_pendientes_v34.md-158-
+
+20260925_decision_cierre_pendientes_v34.md:173:- Q-100: `50_documentacion/activa/50_locale_utf8.md` queda como registro fechado del 2026-08-27; su cita a `.Renviron.example:29` no se corrige.
+20260925_decision_cierre_pendientes_v34.md-174-- Quedan para la próxima sesión, sin encargo ahora (verificación independiente del log de s35q): la sección «Cómo correr en una máquina nueva» del README no pide copiar `LANG` a `~/.Renviron`; el README remite a un protocolo en el repositorio privado `herramientas_dev`; el mensaje de `10_validar_portabilidad.R` L280 sugiere declarar `DATA_ROOT` (plantilla de la cartera).
+
+20261109_decision_inclusion_resultados_simbologia.md:58:**Deroga.** A2 opción a (`referencia_glosas_simce.md`), el invariante 5 de `33_generar_html.R` en lo
+20261109_decision_inclusion_resultados_simbologia.md-59-que toca a la marca y al umbral, y D33-1 en lo que toca a la regla de filas. `34_historico` ya incluía las
+
+20261216_decision_directorio_slep_y_olas.md:6:- **Relación con decisiones anteriores:** reemplaza la fuente del catálogo de olas de D35-2 (`20260924_decision_referente_traspasos.md`) y precisa cómo nombra la vista a los presentes de su enmienda D35-4. La regla del referente (D35-1) y la de filas (D36-1) no cambian.
+20261216_decision_directorio_slep_y_olas.md-7-
+
+20261217_decision_simbologia_2014.md:6:- **Relación con decisiones anteriores:** precisa qué marca define la «simbología adicional» de D36-1 punto 2. Las filas que entran al cálculo no cambian: siguen siendo las que tienen resultado por estándar (D36-1). D37-8 corrige textos del motor que D37-1 y D37-2 dejaron desactualizados.
+20261217_decision_simbologia_2014.md-7-
+
+20261217_decision_simbologia_2014.md:31:- Las cifras de simbología publicadas antes de este cambio, para 2014, quedan reemplazadas. El historial de git conserva las anteriores.
