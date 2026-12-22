@@ -4,7 +4,7 @@
 
 El Motor de comparación Simce es un sitio web público que muestra qué parte de los estudiantes está en cada nivel de los estándares de aprendizaje, según el Simce. Tiene dos páginas: una para comparar territorios y otra para seguir a los Servicios Locales de Educación Pública (SLEP) antes y después de su traspaso. <!-- G-190 -->
 
-Esta guía es para equipos del servicio, equipos directivos y docentes. No hace falta saber de estadística ni de programación. <!-- G-191 -->
+Esta guía es para equipos del servicio, equipos directivos y docentes. No hace falta tener formación técnica. <!-- G-191 -->
 
 Permite:
 
@@ -25,7 +25,7 @@ Tres signos acompañan a las cifras: «*» señala un dato preliminar; «†», 
 
 > Aprobación del equipo: pendiente
 
-El proyecto muestra la proporción de estudiantes en cada nivel de los estándares de aprendizaje que mide el Simce. Permite comparar territorios, separados por grupo socioeconómico (GSE), y seguir a los Servicios Locales de Educación Pública (SLEP) antes y después de su traspaso. <!-- G-001 -->
+El proyecto muestra la proporción de estudiantes en cada nivel de los estándares de aprendizaje que mide el Simce. Permite comparar territorios, separados por grupo socioeconómico (GSE), y seguir a los Servicios Locales de Educación Pública (SLEP) antes y después de su traspaso, que es cuando reciben los establecimientos educacionales que administraban los municipios. <!-- G-001 -->
 
 El equipo espera que ver esa proporción permita identificar los avances y los desafíos de las comunidades educativas en el desarrollo de las habilidades que propone el currículum nacional. La sección 9 dice qué parte de ese aporte está demostrada y cuál no. <!-- G-002 -->
 
@@ -41,13 +41,13 @@ La guía apoya las decisiones con datos y no es un manual del producto. Se ubica
 
 ## 2. Comprender el proyecto
 
-El proyecto toma los resultados del Simce que publica la Agencia de Calidad de la Educación, les aplica las mismas reglas en todos los años y los muestra en dos páginas. <!-- G-008 -->
+El proyecto toma los resultados del Simce que publica la Agencia de Calidad de la Educación y los muestra en dos páginas, con una misma regla para decidir cuáles entran. <!-- G-008 -->
 
 ```mermaid
 flowchart LR
   A["Agencia de Calidad de la Educación: resultados del Simce"] --> P["Motor de comparación Simce"]
-  B["Ministerio de Educación: directorios de establecimientos y de Servicios Locales"] --> P
-  C["SLEP Costa Central: características de sus establecimientos"] --> P
+  B["Ministerio de Educación: directorios de establecimientos educacionales y de Servicios Locales"] --> P
+  C["SLEP Costa Central: características de sus establecimientos educacionales"] --> P
   P --> M["Comparación, panorama territorial y avances y alertas"]
   P --> T["Trayectorias de los Servicios Locales"]
   M --> U["Equipos del servicio y público general"]
@@ -75,21 +75,21 @@ Estos momentos cambiaron lo que se ve o cómo se lee:
 2. Agosto de 2026: aparece el panorama territorial. Un territorio se puede mirar completo, con los cinco GSE combinados y las dos pruebas lado a lado. <!-- G-018 -->
 3. Septiembre de 2026: aparece la vista de trayectorias. Se puede seguir a cada Servicio Local antes y después de su traspaso, junto a un grupo de referencia municipal. <!-- G-019 -->
 4. Noviembre de 2026: entran todos los resultados por nivel de logro que publica la Agencia de Calidad de la Educación. Los que llevan una advertencia se señalan con «‡» y se pueden excluir. <!-- G-020 -->
-5. Diciembre de 2026: el calendario de traspasos sale del directorio de Servicios Locales por comuna. El motor suma los que se traspasan en 2027, y la vista nombra aparte a las comunas que postergaron su traspaso. <!-- G-021 -->
+5. Diciembre de 2026: el calendario de traspasos sale del directorio de Servicios Locales por comuna. El motor suma los que se traspasan en 2027, y la vista cuenta aparte los establecimientos educacionales de las comunas que postergaron su traspaso. <!-- G-021 -->
 6. Diciembre de 2026: se agrega «Avances y alertas». Se puede ver qué establecimientos educacionales avanzaron y cuáles requieren apoyo. <!-- G-022 -->
 
 Hoy las dos páginas están vigentes, y los datos llegan hasta el Simce 2025, en su versión final. <!-- G-023 -->
 
 Lo que viene puede cambiar la lectura y no tiene fecha comprometida:
 
-- Los resultados del Simce 2026, cuando la Agencia los publique, junto con un directorio de establecimientos educacionales actualizado. Ese cambio mueve el calendario de traspasos y el grupo de referencia. <!-- G-024 -->
+- Los resultados del Simce 2026, cuando la Agencia los publique, junto con un directorio de establecimientos educacionales actualizado. En la vista de trayectorias, ese cambio mueve los grupos por año de traspaso y el grupo de referencia. <!-- G-024 -->
 - Una lista de establecimientos educacionales que siga la misma regla que las cifras. Hoy no muestra a los que cerraron. <!-- G-025 -->
 - Una casilla en la vista de trayectorias para excluir los resultados con advertencia. <!-- G-026 -->
 - Una definición de lo que mostrará la vista cuando ya no queden establecimientos educacionales en el grupo de referencia. <!-- G-027 -->
 
 ## 4. Productos y capacidades
 
-El sitio es público y se abre en https://tomgc.github.io/slep_simce_adecuado/. Un menú común lleva a todas las pantallas, también a la vista de trayectorias. <!-- G-028 -->
+El sitio es público y se abre en https://tomgc.github.io/slep_simce_adecuado/. Un menú común lleva a sus cuatro pantallas: las tres primeras forman el motor de comparación, y la última es la vista de trayectorias. <!-- G-028 -->
 
 No está registrado cada cuánto se actualiza. Sí consta que los resultados llegan hasta 2025 y que los de 2026 esperan la publicación de la Agencia de Calidad de la Educación. <!-- G-029 -->
 
@@ -123,7 +123,7 @@ No está registrado cada cuánto se actualiza. Sí consta que los resultados lle
 
 | Apartado | Contenido |
 |---|---|
-| Cómo se produce y con qué regularidad | La Agencia de Calidad de la Educación aplica el Simce y publica un resultado por establecimiento educacional, año, nivel y prueba. El sitio reúne nueve años; en 2019, 2020 y 2021 no hubo aplicación. <!-- G-042 --> |
+| Cómo se produce y con qué regularidad | La Agencia de Calidad de la Educación publica los resultados del Simce por establecimiento educacional, año, nivel y prueba. El sitio reúne nueve años; en 2019, 2020 y 2021 no hubo aplicación. <!-- G-042 --> |
 | Qué mide | La proporción de estudiantes evaluados en cada nivel de los estándares de aprendizaje. En Adecuado, lograron de manera satisfactoria lo exigido en el currículum; en Elemental, de manera parcial; en Insuficiente, no logran demostrar de forma consistente lo más elemental. No dice las causas. <!-- G-043 --> |
 | Con qué precisión y estabilidad | El proyecto no la registra. El producto sí advierte que en un curso pequeño un solo estudiante mueve el porcentaje varios puntos. <!-- G-044 --> |
 | Para qué problemas sirve | Para ver cómo se reparten los estudiantes entre los niveles, seguir ese reparto en el tiempo y comparar territorios dentro de un mismo grupo socioeconómico (GSE). <!-- G-045 --> |
@@ -179,7 +179,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Qué cambia con la otra opción.* Con la marca del puntaje, 309 resultados de 2014 llevarían el signo. Las cifras que se ven por defecto serían las mismas. <!-- G-070 -->
 
-*Lo que no está resuelto.* No está registrado si hay usos de esta marca que la regla no permita, ni si quedó algo pendiente. <!-- G-071 -->
+*Lo que no está resuelto.* No está registrado si hay usos de esta marca que la regla no permita. Falta poner al día otros textos del proyecto que explican la marca. <!-- G-071 -->
 
 *Detalle técnico.* Documentación técnica, sección 9, decisión D37-7. <!-- G-072 -->
 
@@ -187,15 +187,15 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *La pregunta.* El calendario de traspasos cambió durante 2026, y algunas comunas postergaron el suyo. Había que definir de dónde sale el año de traspaso y qué Servicios Locales se muestran. <!-- G-073 -->
 
-*Lo que se eligió.* El año sale del directorio de Servicios Locales por comuna, de la columna que registra las postergaciones. El motor muestra a los ya traspasados y a los que se traspasan hasta el año siguiente al año en curso. La vista de trayectorias muestra también a los que se traspasan hasta 2029. Una comuna que postergó sin fecha sigue como municipal. <!-- G-074 -->
+*Lo que se eligió.* El año sale del directorio de Servicios Locales por comuna, de la columna que registra las postergaciones. El motor muestra a los ya traspasados y a los que se traspasan hasta el año siguiente al año en curso, porque ya administran sus establecimientos educacionales o están por recibirlos. La vista de trayectorias muestra también a los que se traspasan hasta 2029. Una comuna que postergó sin fecha sigue como municipal. <!-- G-074 -->
 
-*Otras formas correctas que se descartaron.* En la vista se dejó de usar la copia de un catálogo de otro proyecto, porque no se había actualizado y no reflejaba las postergaciones. Para el motor no está registrado qué otras opciones se evaluaron. <!-- G-075 -->
+*Otras formas correctas que se descartaron.* Se descartó la copia de un catálogo de otro proyecto, porque no se había actualizado y no reflejaba las postergaciones. No está registrado si se evaluó otro límite para los años que muestra el motor. <!-- G-075 -->
 
 *Qué significa al leer una cifra.* Un Servicio Local por traspasar aparece con los establecimientos educacionales municipales de sus comunas. Sus cifras corresponden a la administración municipal. <!-- G-076 -->
 
 *Qué cambia con la otra opción.* Con la regla anterior, el motor no mostraba a los nueve Servicios Locales que se traspasan en 2027, con 720 establecimientos educacionales municipales. Las cifras ya publicadas no cambiaron. <!-- G-077 -->
 
-*Lo que no está resuelto.* No está registrado por qué el límite del motor es el año siguiente al año en curso. Falta confirmar los datos de una comuna, Santo Domingo. El directorio es de una fecha, y el calendario puede volver a cambiar. <!-- G-078 -->
+*Lo que no está resuelto.* Falta confirmar los datos de una comuna, Santo Domingo. El directorio es de una fecha, y el calendario puede volver a cambiar. <!-- G-078 -->
 
 *Detalle técnico.* Documentación técnica, sección 9, decisiones D37-1, D37-2 y D37-5. <!-- G-079 -->
 
@@ -259,7 +259,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Qué cambia con la otra opción.* Sin esa separación, la vista diría que se traspasan 7 establecimientos educacionales más de los que tienen fecha. <!-- G-105 -->
 
-*Lo que no está resuelto.* No está registrado qué se hará cuando una comuna postergada reciba una fecha. <!-- G-106 -->
+*Lo que no está resuelto.* Cuando una comuna postergada reciba una fecha, un directorio nuevo la ubicará en ese año. Si el año es posterior a 2029, habrá que decidir si se suma un grupo a la vista. <!-- G-106 -->
 
 *Detalle técnico.* Documentación técnica, sección 9, decisión D37-6. <!-- G-107 -->
 
@@ -267,7 +267,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *La pregunta.* Algunas cifras vienen de un solo establecimiento educacional. El asterisco que las señalaba ya marcaba también un dato preliminar. <!-- G-108 -->
 
-*Lo que se eligió.* Esas cifras llevan el signo «†» y se muestran con la misma intensidad que las demás. <!-- G-109 -->
+*Lo que se eligió.* Esas cifras llevan el signo «†» y se muestran con la misma intensidad que las demás. Antes se atenuaban, y quedaban con poco contraste. <!-- G-109 -->
 
 *Otras formas correctas que se descartaron.* No está registrado qué otros signos se evaluaron. <!-- G-110 -->
 
@@ -275,7 +275,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Qué cambia con la otra opción.* Con el asterisco, un mismo signo tendría dos significados: dato preliminar y un solo establecimiento educacional. <!-- G-112 -->
 
-*Lo que no está resuelto.* No está registrada una medición que haya sostenido el cambio, ni cómo se comprueba que el signo aparece donde corresponde. <!-- G-113 -->
+*Lo que no está resuelto.* No está registrado cómo se comprueba que el signo aparece donde corresponde, ni qué costo se aceptó al dejar de atenuar esas cifras. <!-- G-113 -->
 
 *Detalle técnico.* Documentación técnica, sección 9, decisión D35-6. <!-- G-114 -->
 
@@ -327,7 +327,7 @@ Los datos del sitio sirven para contrastar hipótesis. Una hipótesis con eviden
 
 ### 7.3 Con qué otras fuentes se triangula
 
-Triangular es contrastar una hipótesis con más de una fuente. El sitio trae una sola, y estas otras pueden sumarse. <!-- G-134 -->
+Triangular es contrastar una hipótesis con más de una fuente. El sitio trae un solo conjunto de datos, el de aprendizaje, y estas otras fuentes pueden sumarse. <!-- G-134 -->
 
 - El Diagnóstico Integral de Aprendizajes (DIA) y los resultados por eje. <!-- G-135 -->
 - Los Indicadores de Desarrollo Personal y Social (IDPS). <!-- G-136 -->
@@ -420,7 +420,7 @@ Esta cadena va desde el sitio hasta la mejora de los aprendizajes. Cada eslabón
 | Eslabón | Supuesto | Factores externos | Evidencia de hoy | Grado |
 |---|---|---|---|---|
 | Los equipos pueden ver qué parte de los estudiantes está en cada nivel de logro | El sitio se conoce y se abre | La Agencia de Calidad de la Educación sigue publicando sus bases | El sitio está publicado, con datos hasta 2025 | lo entrega <!-- G-177 --> |
-| Los equipos identifican avances y desafíos de un territorio | Las cifras se leen con sus cautelas | Cambia el conjunto de establecimientos educacionales con resultado | Las pantallas comparan años, territorios y grupos; no se registra quién las usa | lo permite analizar <!-- G-178 --> |
+| Los equipos identifican avances y desafíos de un territorio | Las cifras se leen con sus cautelas | Cambia el conjunto de establecimientos educacionales con resultado | Las pantallas comparan años, territorios y grupos; no se registra cuánto ni cómo se usan | lo permite analizar <!-- G-178 --> |
 | Los equipos conversan sobre los resultados y contrastan hipótesis con otras fuentes | Hay tiempo protegido y otras fuentes a mano | La carga de trabajo de los equipos | No registrada | no evaluado <!-- G-179 --> |
 | Las decisiones y los planes recogen esa conversación | Quienes conversan participan en la planificación | Los plazos de cada instrumento | No registrada | no evaluado <!-- G-180 --> |
 | Mejoran los aprendizajes de los estudiantes | Las acciones son pertinentes y se sostienen en el tiempo | Las condiciones de cada comunidad educativa | No registrada | no evaluado <!-- G-181 --> |
