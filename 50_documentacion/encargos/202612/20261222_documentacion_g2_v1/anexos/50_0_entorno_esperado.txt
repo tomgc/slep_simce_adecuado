@@ -1,0 +1,10 @@
+sistema: windows
+r_version: ~^4\.
+rscript_en_path: si
+locale_ctype: ~(?i)utf-?8
+bash_en_path: ~^5\.
+git: *
+claude: ~^(2\.1\.(35[4-9]|3[6-9][0-9]|[4-9][0-9]{2}|[0-9]{4,})|2\.([2-9]|[1-9][0-9]+)\.[0-9]+|([3-9]|[1-9][0-9]+)\.[0-9.]+)$
+var.HERRAMIENTAS_DEV_PATH: valida
+var.CLAUDE_CODE_EFFORT_LEVEL: ausente
+var.CLAUDE_CODE_SUBAGENT_MODEL: ausente

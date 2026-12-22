@@ -1,0 +1,56 @@
+codigo	entera	00_build.R	todo
+codigo	parte	00_escanear_proyecto.R	encabezado, constantes, funciones que define (firma y comentario), qué lee y qué escribe
+codigo	entera	10_utils/10_configuracion.R	todo
+codigo	entera	10_utils/10_utils.R	todo
+codigo	entera	10_utils/10_alertas.R	todo
+codigo	entera	10_utils/10_html.R	todo
+codigo	parte	10_utils/10_locale.R	encabezado y, por función, firma y comentario
+codigo	parte	10_utils/10_validar_portabilidad.R	encabezado y, por función, firma y comentario; qué comprueba y su autoprueba
+codigo	entera	30_procesamiento/30_construir_auxiliares.R	todo
+codigo	entera	30_procesamiento/31_leer_normalizar.R	todo
+codigo	entera	30_procesamiento/32_agregar_comunal.R	todo
+codigo	entera	30_procesamiento/33_generar_html.R	todo
+codigo	parte	30_procesamiento/33_verificar_motor.R	encabezado, qué lee, umbrales, nombre y propósito de cada prueba, control positivo y código de salida; sus funciones internas no llevan apartado
+codigo	parte	30_procesamiento/34_historico_pct_adecuado_costa_central.R	encabezado, constantes, su función, qué lee y qué escribe
+codigo	entera	30_procesamiento/36_funciones_trayectorias.R	todo
+codigo	entera	30_procesamiento/36_generar_trayectorias.R	todo
+codigo	parte	30_procesamiento/36_verificar_trayectorias.R	encabezado, qué lee, umbrales, nombre y propósito de cada prueba, control positivo y código de salida; sus funciones internas no llevan apartado
+codigo	parte	50_documentacion/suite/documentar.R	encabezado, qué lee, qué escribe y nombres de sus funciones; su prosa no es fuente
+codigo	entera	30_procesamiento/33_fragmento_sitio.html	todo
+codigo	parte	30_procesamiento/33_motor_template.html	por búsqueda: textos que ve el lector, signos, casilla, exportables, notas y el panel «Cómo usar esta lista»
+codigo	parte	30_procesamiento/36_trayectorias_template.html	por búsqueda: textos que ve el lector, rótulos, notas y marcas
+decisiones	entera	50_documentacion/activa/decisiones/20260611_decision_color_por_nivel.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260611_decision_licencia_apache.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260611_decision_nombres_establecimientos.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260611_decision_repo_publico.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260620_decision_celda_unico_establecimiento.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260622_decision_cumplimiento_ley_21719.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260923_decision_transpilacion_en_build.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260924_decision_datos_vista_trayectorias.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260924_decision_referente_traspasos.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260924_decision_regla_filas_y_publicacion_trayectorias.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20260925_decision_cierre_pendientes_v34.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20261109_decision_inclusion_resultados_simbologia.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20261216_decision_directorio_slep_y_olas.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20261217_decision_simbologia_2014.md	todo
+decisiones	entera	50_documentacion/activa/decisiones/20261218_decision_avances_y_alertas.md	todo
+registros	entera	README.md	todo
+registros	entera	NOTICE	todo
+registros	entera	.Renviron.example	todo
+registros	parte	renv.lock	por comando: versión de R y lista de paquetes con su versión
+registros	entera	50_documentacion/activa/ESTADO.md	todo
+registros	entera	50_documentacion/traspasos/traspaso_cierre_v37.md	todo
+registros	parte	50_documentacion/activa/backlog_acumulativo.md	objetivo, nota metodológica, clasificación y tabla de sesiones; el detalle, por búsqueda de cada entrada que se cita
+registros	entera	50_documentacion/activa/gobernanza_datos.md	todo
+registros	entera	50_documentacion/activa/manifiesto_insumos.md	todo
+registros	entera	50_documentacion/activa/referencia_glosas_simce.md	todo
+registros	entera	50_documentacion/activa/publicacion_github_pages.md	todo
+registros	entera	50_documentacion/activa/50_datos_versionados_autorizados.md	todo
+registros	entera	50_documentacion/activa/50_excepciones_estructura.md	todo
+registros	entera	50_documentacion/activa/50_locale_utf8.md	todo
+registros	entera	50_documentacion/activa/50_ordenacion_repositorio.md	todo
+registros	entera	50_documentacion/activa/50_revision_safari_trayectorias.md	todo
+registros	entera	50_documentacion/activa/resena_slep_simce_adecuado.md	todo
+registros	parte	50_documentacion/estructura/estructura_actual.md	encabezado y árbol hasta el segundo nivel
+registros	parte	50_documentacion/auditorias_externas/202611/20261119_154943_auditoria.md	encabezado: alcance, commit auditado y número de hallazgos; ningún hallazgo se transcribe
+registros	parte	50_documentacion/auditorias_externas/202612/20261201_122326_auditoria.md	encabezado: alcance, commit auditado y número de hallazgos; ningún hallazgo se transcribe

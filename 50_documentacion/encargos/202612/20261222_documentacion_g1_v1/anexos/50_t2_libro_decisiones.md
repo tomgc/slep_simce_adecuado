@@ -63,9 +63,9 @@ Commit base `0aaabd0`; libro del 2026-12-22. Una fila por identificador; sale de
 ## Cobertura
 
 - Identificadores citados en el backlog y en los traspasos: 123
-- Con registro: 48. Citados sin registro: D-s24-1, D-s24-2, D-s24-3, D-s25-1, D-s25-2, D-s25-3, D-s25-4, D-s26-1, D-s26-2, D-s26-3, D-s26-4, D-s26-5, D-s27-1, D-s27-2, D-s28-1, D-s28-2, D-s28-3, D-s28-4, D-s28-5, D-s28-6, D-s30-1, D-s30-2, D-s30-3, D-s30-4, D-s30-5, D-s30-6, D15-2, D15-3, D16-2, D16-3, D17-1, D17-2, D17-3, D17-4, D18-1, D19-1, D19-2, D19-3, D19-4, D20-2, D20-3, D22-1, D23-1, D29-1, D29-2, D29-3, D29-4, D29-5, D29-6, D31-2, D31-3, D31-4, D31-5, D32-1, D32-4, D32-5, D33-7, D34-1, D34-2, D34-3, D34-4, D34-5, D36-10, D36-11, D36-12, D36-13, D36-14, D36-15, D36-16, D36-3, D36-4, D36-5, D36-6, D36-7, D36-8
+- Con registro: 49. Citados sin registro: D-s24-1, D-s24-2, D-s24-3, D-s25-1, D-s25-2, D-s25-3, D-s25-4, D-s26-1, D-s26-2, D-s26-3, D-s26-4, D-s26-5, D-s27-1, D-s27-2, D-s28-1, D-s28-2, D-s28-3, D-s28-4, D-s28-5, D-s28-6, D-s30-1, D-s30-2, D-s30-3, D-s30-4, D-s30-5, D-s30-6, D15-2, D15-3, D16-2, D16-3, D17-1, D17-2, D17-3, D17-4, D18-1, D19-2, D19-3, D19-4, D20-2, D20-3, D22-1, D23-1, D29-1, D29-2, D29-3, D29-4, D29-5, D29-6, D31-2, D31-3, D31-4, D31-5, D32-1, D32-4, D32-5, D33-7, D34-1, D34-2, D34-3, D34-4, D34-5, D36-10, D36-11, D36-12, D36-13, D36-14, D36-15, D36-16, D36-3, D36-4, D36-5, D36-6, D36-7, D36-8
 - Identificadores con formato distinto del habitual: D-color-nivel, D-nombres, D-celda-unico-establecimiento, los de forma D-sNN-N (sesiones 24 a 30) y sin_id:repo_publico (puesto por este libro)
-- Equivalencias: D15-1 = D-color-nivel (20260611_decision_color_por_nivel.md, «Referencia»; backlog 95); D20-1 = D-celda-unico-establecimiento (traspaso v20, §8; backlog 106)
+- Equivalencias: D15-1 = D-color-nivel (20260611_decision_color_por_nivel.md, «Referencia»; backlog 95); D20-1 = D-celda-unico-establecimiento (traspaso v20, §8; backlog 106); D19-1 = D-celda-unico-establecimiento (traspaso v19, §8; confirmada por el titular el 2026-12-22)
 - Metodológicas no seleccionadas: D33-1 (su regla de filas la derogó D36-1, que la reemplaza en la vista)
 
 ## Decisiones citadas sin registro que cambian una cifra
@@ -86,8 +86,10 @@ Candidatas a que el equipo pida un registro. Salen de lo que dicen el backlog y 
 
 ## Confirmación del equipo
 
-- Estado: pendiente
-- Fecha: pendiente
+- Estado: confirmado con cambios, por el titular
+- Fecha: 2026-12-22
+- D33-1 queda superada en parte: sí.
+- D19-1 es la misma decisión que `D-celda-unico-establecimiento`: sí. El registro dice que formaliza el cierre de la sesión 19, y el traspaso v19 (§8, D19-1) lo dejó pendiente de formalizar. El cambio está en «Cobertura».
 
 ## Hallazgos
 
@@ -100,7 +102,7 @@ Candidatas a que el equipo pida un registro. Salen de lo que dicen el backlog y 
 - Las cifras de establecimientos de D35-1, D35-2 y D35-4 (referente, olas y unidades futuras) son anteriores a D36-1 y a D37-5, que las cambian (`20261216_decision_directorio_slep_y_olas.md`, «Efectos medidos»): G2 debe tomarlas del código o de D37-5 y D37-6, no de D35.
 - El encabezado de `20260924_decision_referente_traspasos.md` dice «Reemplaza: D32-2» y, en la misma oración, que su regla de universo «sigue vigente y se amplía aquí»; D32-2 anota que está «ampliada». Vale la ampliación: D32-2 va como enmendada y no como superada.
 - `D-celda-unico-establecimiento` lleva fecha 2026-06-20 y dice que el cierre se tomó en la sesión 19, cuyo traspaso (v19) es del 2026-06-19; el traspaso v20 lo registra como D20-1. Se conserva la fecha del registro.
-- D19-1 (traspaso v19, §8) describe el mismo cierre que formaliza `D-celda-unico-establecimiento`, pero ninguna fuente los iguala por su identificador: quedó como citado sin registro.
+- D19-1 (traspaso v19, §8) describe el mismo cierre que formaliza `D-celda-unico-establecimiento`, pero ninguna fuente los iguala por su identificador: el titular confirmó la equivalencia el 2026-12-22.
 - El criterio de tipo deja fuera de «metodologica» lo que cambia el dibujo de una cifra sin cambiar qué cuenta ni qué signo lleva (D-color-nivel, D35-5, D35-8). La plantilla no fija ese límite.
 - `gobernanza_datos.md` describe como producto publicado solo `docs/index.html` (§1.2 y §4); la vista `docs/trayectorias.html` se publica desde D33-2.
 - La plantilla del libro no prevé una decisión corregida por otra que vive solo en un traspaso (D33-2 con D34-5, D35-1 con D34-4): se nombra sin recíproca.

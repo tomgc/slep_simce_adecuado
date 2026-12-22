@@ -68,8 +68,13 @@ Los hitos, con su fecha y su registro, están en `50_t3_etapas_hitos.md`, «Hito
 
 ## 5. Aprobación del equipo
 
-- Estado: pendiente
-- Fecha y cambios pedidos: ninguno
+- Estado: aprobado por el titular
+- Fecha y cambios pedidos: 2026-12-22, con estas respuestas a las preguntas de «Hallazgos»:
+  - «Reporte interactivo» cubre las dos páginas del sitio y deja fuera el histórico de Costa Central: sí.
+  - Las 13 decisiones de la sección 9, en el orden propuesto: sí.
+  - `D-celda-unico-establecimiento` queda como gobernanza, fuera de la sección 9: sí.
+  - Las seis etapas, con sus nombres y cortes: sí.
+  - Las decisiones citadas sin registro que cambian una cifra van solo en el índice de la sección 14, citadas desde su traspaso: sí.
 
 ## Hallazgos
 

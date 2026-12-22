@@ -59,8 +59,15 @@ Momentos candidatos para la línea de tiempo del lector, copiados de `50_t3_etap
 
 ## 5. Aprobación del equipo
 
-- Estado: pendiente
-- Fecha y cambios pedidos: ninguno
+- Estado: aprobado por el titular
+- Fecha y cambios pedidos: 2026-12-22, con estas respuestas a las preguntas de «Hallazgos»:
+  - «Reporte interactivo» cubre las dos páginas del sitio y deja fuera el histórico de Costa Central: sí.
+  - Las 11 decisiones de la sección 6 y su orden: sí.
+  - D37-1, D37-2 y D37-5 van en una sola ficha del lector, en el lugar de D37-1: sí. La sección 6 queda con 9 fichas para las 11 decisiones.
+  - El desglose en tres niveles de logro como séptimo momento: no. Quedan los seis momentos.
+  - Fuente sobre la precisión del Simce para la sección 5: el equipo no la aporta en esta versión; el apartado dice que no está registrada.
+  - Qué decide cada nivel y en qué instrumento: el equipo no lo aporta en esta versión; la sección 7 usa lo que ofrece la pauta como ejemplo.
+  - La guía cita «crítica» entre comillas, como nombre propio de una prioridad del producto: sí.
 
 ## Hallazgos
 
