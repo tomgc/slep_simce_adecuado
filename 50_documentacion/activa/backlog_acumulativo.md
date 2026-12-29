@@ -1,6 +1,6 @@
 # Backlog histórico acumulativo — slep_simce_adecuado
 
-- **Cobertura:** sesiones 1–37 (traspasos v01–v37). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s37 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
+- **Cobertura:** sesiones 1–38 (traspasos v01–v38). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s38 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
 - **Propósito:** registro acumulativo único de los cambios del proyecto, numerados correlativamente. Resuelve de forma definitiva la nota de continuidad heredada de v09 ("consolidar backlog v01–v08").
 - **Regla de mantenimiento:** este es un documento **vivo**. Cada traspaso de cierre futuro documenta solo su delta y **agrega aquí** sus ítems continuando la numeración. Los traspasos (inmutables) referencian este archivo en su sección 5 en lugar de duplicar el histórico.
 
@@ -48,14 +48,14 @@ detalle.
 
 | Código | Categoría | N° | % | Descripción y ejemplos |
 |--------|-----------|----|---|------------------------|
-| P | Pipeline R | 27 | 9,5% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
-| UI | Motor HTML / React / D3 | 104 | 36,5% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
-| D | Datos / Insumos | 13 | 4,6% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
-| DOC | Documentación | 67 | 23,5% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
-| REPO | Gobernanza del repo / Despliegue | 43 | 15,1% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
-| Infra | Infraestructura (escáner, orquestador, CI) | 15 | 5,3% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
-| DT | Deuda técnica | 16 | 5,6% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
-| **Total** | | **285** | **100,0%** | |
+| P | Pipeline R | 27 | 9,3% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
+| UI | Motor HTML / React / D3 | 104 | 35,9% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
+| D | Datos / Insumos | 14 | 4,8% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
+| DOC | Documentación | 69 | 23,8% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
+| REPO | Gobernanza del repo / Despliegue | 45 | 15,5% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
+| Infra | Infraestructura (escáner, orquestador, CI) | 15 | 5,2% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
+| DT | Deuda técnica | 16 | 5,5% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
+| **Total** | | **290** | **100,0%** | |
 
 ## Resumen estadístico por sesión
 
@@ -99,7 +99,8 @@ detalle.
 | 35 | v35 | 37 | no registrado | Referente y cohortes futuras decididos y todos los pendientes de v34 cerrados en encargos autónomos |
 | 36 | v36 | 13 | no registrado | Inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
 | 37 | v37 | 19 | no registrado | SLEP 2027 en el motor y olas de la vista desde el directorio de SLEP, simbología de 2014 corregida y pestaña «Avances y alertas» con reglas en R |
-| **Total** | | **285** | | |
+| 38 | v38 | 5 | no registrado | Triaje de auditorías externas, diseño de la ordenación y revisión de los traspasos 2027 |
+| **Total** | | **290** | | |
 
 ## Detalle cronológico
 
@@ -567,3 +568,13 @@ detalle.
 285. [DOC] Cuatro encargos con sus logs y evaluaciones versionados, y registro de 10 errores del asistente en el traspaso v37.
 
 **Delta del backlog:** 19 entradas nuevas (267–285). Sin cambios de taxonomía. Total acumulado: 285. Pipeline R y la interfaz se reparten la sesión: el directorio de SLEP y las reglas de alertas pasan a R, y la pestaña nueva es la mayor adición visible desde la vista de trayectorias. REPO crece con tres publicaciones verificadas por hash.
+
+### Sesión 38 — 2026-12-29
+
+286. [DOC] Triaje de los 87 hallazgos abiertos de las auditorías externas (27 y 30 del buzón, 30 de la rama `claude/nice-shannon-kmkdc7`) contra `main`, en `50_documentacion/activa/50_triaje_auditorias.md`: 22 confirmados, 2 en parte corregidos, 8 que requieren al titular, 41 sin casos hoy, 3 sin verificar, 6 descartables y 5 corregidos (duda 4 de v37).
+287. [REPO] Hallazgos del buzón al backlog (SETTINGS §1.2.2 punto 4quater): siguen abiertos A20261119_154943-01 a -03 y -05 a -27, y A20261201_122326-01 a -03 y -05 a -30, con su estado propuesto en el triaje; A20261119_154943-04 y A20261201_122326-04 pasan a `corregido` (`237785a`).
+288. [REPO] Diseño de E2, la ordenación del repositorio sin la suite (D38-4), con el censo y el inventario de versionado medidos en la sesión, y la decisión de retirar el paso 34 y su xlsx (D38-2); los CSV siguen sin signo «%» (D38-3).
+289. [D] Revisión de los traspasos 2027 tras la Ley 21.859 y las postergaciones del 2026-12-21: cinco comunas con `2027-1` en el directorio meten 65 de 720 RBD en los SLEP 2027 (D38-5); la corrección queda para el repositorio común de bases.
+290. [DOC] Publicación, con este cierre, del trabajo de la sesión de documentación (encargos G1 y G2 del 2026-12-22): 7 commits y cuatro archivos de revisión del expediente de G2.
+
+**Delta del backlog:** 5 entradas nuevas (286–290). Sin cambios de taxonomía. Total acumulado: 290. Sesión sin código: documentación y gobernanza del repositorio, con una entrada de datos por un cambio normativo externo.
