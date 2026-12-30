@@ -187,17 +187,17 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *La pregunta.* El calendario de traspasos cambió durante 2026, y algunas comunas postergaron el suyo. Había que definir de dónde sale el año de traspaso y qué Servicios Locales se muestran. <!-- G-073 -->
 
-*Lo que se eligió.* El año sale del directorio de Servicios Locales por comuna, de la columna que registra las postergaciones. El motor muestra a los ya traspasados y a los que se traspasan hasta el año siguiente al año en curso, porque ya administran sus establecimientos educacionales o están por recibirlos. La vista de trayectorias muestra también a los que se traspasan hasta 2029. Una comuna que postergó sin fecha sigue como municipal. <!-- G-074 -->
+*Lo que se eligió.* El año sale del directorio de Servicios Locales por comuna, de la columna que registra las postergaciones. El motor muestra a los ya traspasados y a los que se traspasan hasta el año en curso, que hoy es 2027, porque ya administran sus establecimientos educacionales o están por recibirlos. Un traspaso posterior no se muestra, porque todavía puede postergarse. La vista de trayectorias muestra también a los que se traspasan hasta 2029. Una comuna que postergó sin fecha sigue como municipal; las cinco que postergaron en diciembre de 2026 están anotadas en un archivo aparte. <!-- G-074 -->
 
-*Otras formas correctas que se descartaron.* Se descartó la copia de un catálogo de otro proyecto, porque no se había actualizado y no reflejaba las postergaciones. No está registrado si se evaluó otro límite para los años que muestra el motor. <!-- G-075 -->
+*Otras formas correctas que se descartaron.* Se descartó la copia de un catálogo de otro proyecto, porque no se había actualizado y no reflejaba las postergaciones. También se descartó mostrar los traspasos del año siguiente al año en curso, porque su fecha todavía puede cambiar por decreto. <!-- G-075 -->
 
 *Qué significa al leer una cifra.* Un Servicio Local por traspasar aparece con los establecimientos educacionales municipales de sus comunas. Sus cifras corresponden a la administración municipal. <!-- G-076 -->
 
-*Qué cambia con la otra opción.* Con la regla anterior, el motor no mostraba a los nueve Servicios Locales que se traspasan en 2027, con 720 establecimientos educacionales municipales. Las cifras ya publicadas no cambiaron. <!-- G-077 -->
+*Qué cambia con la otra opción.* Con la regla anterior, el motor no mostraba a los nueve Servicios Locales que se traspasan en 2027, con 655 establecimientos educacionales municipales. Las cifras ya publicadas no cambiaron. <!-- G-077 -->
 
 *Lo que no está resuelto.* Falta confirmar los datos de una comuna, Santo Domingo. El directorio es de una fecha, y el calendario puede volver a cambiar. <!-- G-078 -->
 
-*Detalle técnico.* Documentación técnica, sección 9, decisiones D37-1, D37-2 y D37-5. <!-- G-079 -->
+*Detalle técnico.* Documentación técnica, sección 9, decisiones D37-1, D37-2, D37-5, D39-2 y D39-3. <!-- G-079 -->
 
 ### ¿Con quién se comparan los Servicios Locales en la vista de trayectorias?
 
@@ -249,15 +249,15 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 ### ¿Dónde quedan las comunas que postergaron su traspaso?
 
-*La pregunta.* Siete establecimientos educacionales del grupo de referencia están en comunas que postergaron su traspaso y no tienen fecha. Había que nombrarlos sin decir que se traspasan. <!-- G-101 -->
+*La pregunta.* En el grupo de referencia, 53 establecimientos educacionales están en comunas que postergaron su traspaso y no tienen fecha. Había que nombrarlos sin decir que se traspasan. <!-- G-101 -->
 
 *Lo que se eligió.* Siguen en el grupo de referencia, y la vista los cuenta aparte. <!-- G-102 -->
 
-*Otras formas correctas que se descartaron.* Se descartó un conteo separado para los que cerraron, porque daba el mismo texto con más trabajo. También se descartó decir que se traspasan los 1.316 que siguen en el directorio, porque sobraban 7. <!-- G-103 -->
+*Otras formas correctas que se descartaron.* Se descartó un conteo separado para los que cerraron, porque daba el mismo texto con más trabajo. También se descartó decir que se traspasan los 1.316 que siguen en el directorio, porque sobraban los de esas comunas. <!-- G-103 -->
 
-*Qué significa al leer una cifra.* La leyenda separa a los que se traspasan, 1.309, de los que están en comunas con traspaso postergado, 7. <!-- G-104 -->
+*Qué significa al leer una cifra.* La leyenda separa a los que se traspasan, 1.263, de los que están en comunas con traspaso postergado, 53. <!-- G-104 -->
 
-*Qué cambia con la otra opción.* Sin esa separación, la vista diría que se traspasan 7 establecimientos educacionales más de los que tienen fecha. <!-- G-105 -->
+*Qué cambia con la otra opción.* Sin esa separación, la vista diría que se traspasan 53 establecimientos educacionales más de los que tienen fecha. <!-- G-105 -->
 
 *Lo que no está resuelto.* Cuando una comuna postergada reciba una fecha, un directorio nuevo la ubicará en ese año. Si el año es posterior a 2029, habrá que decidir si se suma un grupo a la vista. <!-- G-106 -->
 

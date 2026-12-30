@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-30 (sesión 39).
 - **Decide:** el titular. Es común a `slep_categoria_desempeno`, `slep_idps` y `slep_simce_adecuado`.
-- **Estado:** vigente. Se publica junto con D39-2, cuando los tres productos dan el mismo conjunto (`20261229_decision_postergaciones_traspaso.md`, «Condición para publicar»).
+- **Estado:** vigente. Publicada el 2026-12-30 en `ce9f3d9`, junto con D39-2 y con los otros dos productos (`20261229_decision_postergaciones_traspaso.md`, «Condición para publicar»).
 - **Relación con decisiones anteriores:** reemplaza el límite de D37-2 (`20261216_decision_directorio_slep_y_olas.md`), que llegaba al año siguiente al año en curso. El resto de D37-2 no cambia. La decisión equivalente en `slep_categoria_desempeno` tiene este mismo nombre de archivo; en `slep_idps` está en `20261229_decision_traspaso_slep.md`, sección 1.
 
 ## Contexto

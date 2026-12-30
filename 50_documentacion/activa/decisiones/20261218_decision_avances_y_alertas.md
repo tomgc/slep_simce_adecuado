@@ -3,7 +3,7 @@
 - **Fecha:** 2026-12-18 (sesión 37).
 - **Decide:** el titular, sobre propuestas de la sesión redactora y el diseño común de los productos SIMCE hermanos.
 - **Estado:** vigente. La aplica el encargo `20261218_avances_y_alertas`.
-- **Relación con decisiones anteriores:** sigue el diseño común de «Avances y alertas» (implementación de referencia en `slep_categoria_desempeno`, encargo `20261217_avances_y_alertas`) con los ajustes aprobados en el lienzo de `slep_idps`. Las filas que entran al cálculo son las de D36-1 y D37-7. Hace dos excepciones a la regla de no mezclar niveles ni pruebas (README, «Reglas de cálculo»).
+- **Relación con decisiones anteriores:** sigue el diseño común de «Avances y alertas» (implementación de referencia en `slep_categoria_desempeno`, encargo `20261217_avances_y_alertas`; el diseño y la línea editorial comunes están en `50_documentacion/andamios/` de ese repositorio, `20261218_diseno_avances_y_alertas.md` y `20261217_linea_editorial_alertas.md`) con los ajustes aprobados en el lienzo de `slep_idps`. Las filas que entran al cálculo son las de D36-1 y D37-7. Hace dos excepciones a la regla de no mezclar niveles ni pruebas (README, «Reglas de cálculo»).
 
 ## Contexto
 

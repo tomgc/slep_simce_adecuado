@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-29 (sesión 39).
 - **Decide:** el titular, sobre propuesta de la sesión redactora.
-- **Estado:** vigente. La aplica el encargo `20261229_directorio_canonico`.
+- **Estado:** vigente. La aplicó el encargo `20261229_directorio_canonico`. El titular borró el csv local el 2026-12-30.
 - **Relación con decisiones anteriores:** completa D21-1 (`20260622_decision_cumplimiento_ley_21719.md`), que sacó el directorio del control de versiones y lo dejó en el disco de cada máquina. No cambia D36-2: el proyecto sigue con el corte 2025 hasta que la Agencia publique el Simce 2026. Modifica Q-90 (D35-25) y Q-95 (D35-26) de `20260925_decision_cierre_pendientes_v34.md`, que dejaron `.Renviron.example` sin raíz de datos porque no había ninguna que declarar: ahora hay una carpeta externa, solo para el directorio. Mantiene Q-98 (D35-26): una columna que falte, también `cod_depe`, detiene la lectura.
 
 ## Contexto
@@ -20,7 +20,7 @@ El 2026-12-29 el directorio de 2011 a 2026 quedó disponible en `_canonico`, el 
 | Ruta | La resuelve `10_utils/10_leer_canonico.R`, copia idéntica de la función común, con `CANONICO_DATA_ROOT` o `WORKSPACE_DATA_ROOT`, declarada en `~/.Renviron`. Ninguna ruta queda escrita en el código. |
 | Lector | `arrow`, que ya está en `renv.lock`. `leer_canonico()` pide además `duckdb`, que el proyecto no tiene. |
 | Textos | Llegan tal como los publica la fuente, igual que antes. |
-| Archivo local | `directorio_oficial_ee.csv` deja de usarse. Lo borra el titular después de comprobar el cambio. |
+| Archivo local | `directorio_oficial_ee.csv` deja de usarse. El titular lo borró el 2026-12-30, después de comprobar el cambio. |
 
 **Alternativas descartadas.** Mover el csv a la raíz de datos del proyecto: también cambia el código, y deja otra copia con el dato personal. Dejarlo como estaba: el repositorio seguiría con un desvío del criterio único de versionado.
 

@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-29 (sesión 39).
 - **Decide:** el titular. Es común a `slep_categoria_desempeno`, `slep_idps` y `slep_simce_adecuado`.
-- **Estado:** vigente. Se publica solo cuando los tres productos dan el mismo conjunto (ver «Condición para publicar»).
+- **Estado:** vigente. Publicada el 2026-12-30 en `ce9f3d9`, junto con los otros dos productos, cuando los tres dieron el mismo conjunto (ver «Condición para publicar»).
 - **Relación con decisiones anteriores:** resuelve D38-5 (traspaso v38 §8), que dejaba la corrección para el espacio común de datos: mientras no exista ahí, cada producto lleva una copia idéntica del archivo. Precisa D37-1 (el año sale de `agno_mes_traspaso_educ`) y cambia las cifras de D37-5 y D37-6, no sus reglas. La decisión equivalente en `slep_categoria_desempeno` tiene este mismo nombre de archivo.
 
 ## Contexto
@@ -47,5 +47,6 @@ Con los intermedios de la máquina con Windows, el 2026-12-30: `.tests_postergac
 ## Riesgos y cómo se actualiza
 
 - Las postergaciones se conocen por la prensa: cuando se publiquen las resoluciones, se agregan a la fuente del archivo, en los tres productos a la vez.
-- Calbuco y Requínoa podían apelar hasta el 2026-12-29. Si una apelación se acoge, se agrega su fila, y la condición de arriba y M17 cambian en los tres.
+- Calbuco y Requínoa podían apelar hasta el 2026-12-29. Al 2026-12-30 no se encontró una resolución publicada (búsqueda en la prensa). Si una apelación se acoge, se agrega su fila, y la condición de arriba y M17 cambian en los tres.
 - Cuando `ANIO_EN_CURSO` pase a 2028 entran los SLEP con traspaso 2028 (D39-3, `20261230_decision_anio_en_curso_2027.md`), y las cinco comunas siguen fuera. El conjunto común cambia: se mide de nuevo en los tres productos y se actualiza la condición de arriba y M17. Lo mismo al subir `ANIO_DATOS_VIGENTE`.
+- No se carga el directorio de establecimientos de 2027 sin una regla que distinga el mes. Si ese directorio trae todavía como municipales a las comunas que traspasan en julio, el paso 30 pierde sin aviso 3 SLEP, 20 comunas y 285 establecimientos, porque compara solo el año (simulado el 2026-12-30). La regla común la lleva la sesión del kit, con base en `10_utils/10_traspaso_slep.R` de `slep_idps`.
