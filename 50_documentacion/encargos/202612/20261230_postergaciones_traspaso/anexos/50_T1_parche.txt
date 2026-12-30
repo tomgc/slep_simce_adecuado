@@ -1,0 +1,615 @@
+diff --git a/.gitignore b/.gitignore
+index 63fd8db..7e9348a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -135,3 +135,7 @@ _archivo/
+ CLAUDE.md
+ # Retirada por 98_alinear_gitignore.R v1.1 (2026-12-08): 50_documentacion/activa/POLITICA_PROYECTO.md (ignoraba copias mecánicas)
+ # Retirada por 98_alinear_gitignore.R v1.1 (2026-12-08): 50_documentacion/activa/SETTINGS_Y_PROMPTS_OPERACIONALES.md (ignoraba copias mecánicas)
++# N1: comunas que postergaron su traspaso, dato público autorizado en 50_datos_versionados_autorizados.md (D39-2)
++!20_insumos/auxiliares/
++20_insumos/auxiliares/*
++!20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+diff --git a/10_utils/10_postergaciones.R b/10_utils/10_postergaciones.R
+new file mode 100644
+index 0000000..96bcd2f
+--- /dev/null
++++ b/10_utils/10_postergaciones.R
+@@ -0,0 +1,126 @@
++# =============================================================================
++# 10_postergaciones.R: comunas que postergaron su traspaso a un Servicio Local
++# -----------------------------------------------------------------------------
++# La planilla de Servicios Locales por comuna es de la Dirección de Educación
++# Pública y no se modifica. Lo que cambió después de su fecha va en un archivo
++# aparte, ARCHIVO_POSTERGACIONES: una fila por comuna, con el valor que trae la
++# planilla, el corregido, la norma y la fuente (D39-2). Es el mismo archivo, sin
++# cambios, en slep_categoria_desempeno, slep_idps y slep_simce_adecuado, hasta que
++# exista en el espacio común de datos.
++#
++# 2035-1 es el plazo máximo de la Ley 21.040 (artículo décimo transitorio) y la
++# forma en que la planilla anota a las comunas postergadas: no es una fecha
++# prevista.
++#
++#   leer_postergaciones()            tabla validada
++#   aplicar_postergaciones(planilla) la planilla, con el valor corregido
++#   .tests_postergaciones()          casos escritos a mano
++#
++# Lo usan el paso 30 y 36_funciones_trayectorias.R. La batería
++# 36_verificar_trayectorias.R hace la corrección por su cuenta, a propósito.
++# Solo R base.
++# =============================================================================
++
++ARCHIVO_POSTERGACIONES <- "20261229_postergaciones_traspaso_slep.csv"
++
++#' Lee el archivo de postergaciones y se detiene si algo no calza
++#'
++#' @param ruta Archivo separado por punto y coma, en UTF-8.
++#' @return data.frame con todas las columnas como texto.
++leer_postergaciones <- function(ruta = here::here("20_insumos", "auxiliares", ARCHIVO_POSTERGACIONES)) {
++  if (!file.exists(ruta)) {
++    stop("No existe ", basename(ruta), ". Ver manifiesto_insumos.md.", call. = FALSE)
++  }
++  post <- utils::read.table(ruta, sep = ";", header = TRUE, quote = "", comment.char = "",
++                            colClasses = "character", na.strings = "", encoding = "UTF-8",
++                            check.names = FALSE)
++  requeridas <- c("cod_com_rbd", "nom_comuna", "cod_slep", "agno_mes_planilla",
++                  "agno_mes_corregido", "norma", "fuente", "fecha_consulta")
++  faltan <- setdiff(requeridas, names(post))
++  if (length(faltan) > 0) {
++    stop("Postergaciones: faltan las columnas ", paste(faltan, collapse = ", "), call. = FALSE)
++  }
++  stopifnot(
++    "Postergaciones: el archivo no trae filas" = nrow(post) > 0,
++    "Postergaciones: hay una celda vacía en una columna obligatoria" = !anyNA(post[requeridas]),
++    "Postergaciones: hay una comuna repetida" = !anyDuplicated(post$cod_com_rbd),
++    "Postergaciones: agno_mes_corregido no tiene la forma año-mes de la planilla" =
++      all(grepl("^[0-9]{4}-([1-9]|1[0-2])$", post$agno_mes_corregido))
++  )
++  post
++}
++
++#' Reemplaza en la planilla el año y mes de las comunas que postergaron
++#'
++#' Se detiene, y nombra la comuna, si la planilla ya no trae el valor anotado: la
++#' fila sobra y hay que retirarla. También si la comuna no está en la planilla una
++#' sola vez o está en otro Servicio Local.
++#' @param planilla Tabla con cod_com_rbd, cod_slep y agno_mes_traspaso_educ, como texto.
++#' @param post Tabla de leer_postergaciones().
++#' @return La planilla con agno_mes_traspaso_educ corregido en esas comunas.
++aplicar_postergaciones <- function(planilla, post = leer_postergaciones()) {
++  veces <- vapply(post$cod_com_rbd, function(k) sum(planilla$cod_com_rbd %in% k), integer(1))
++  if (any(veces != 1L)) {
++    stop("Postergaciones: la planilla no trae una sola vez a ",
++         paste(post$nom_comuna[veces != 1L], collapse = ", "), call. = FALSE)
++  }
++  fila <- match(post$cod_com_rbd, planilla$cod_com_rbd)
++  otro <- !(planilla$cod_slep[fila] %in% post$cod_slep) | planilla$cod_slep[fila] != post$cod_slep
++  if (any(otro)) {
++    stop("Postergaciones: la planilla trae otro Servicio Local para ",
++         paste(post$nom_comuna[otro], collapse = ", "), call. = FALSE)
++  }
++  hoy <- planilla$agno_mes_traspaso_educ[fila]
++  sobra <- is.na(hoy) | hoy != post$agno_mes_planilla
++  if (any(sobra)) {
++    stop("Postergaciones: la planilla ya no trae el valor anotado para ",
++         paste(sprintf("%s (anotado %s, hoy %s)", post$nom_comuna[sobra],
++                       post$agno_mes_planilla[sobra], hoy[sobra]), collapse = "; "),
++         ". Esa fila sobra en ", ARCHIVO_POSTERGACIONES, ": revísala y retírala.", call. = FALSE)
++  }
++  planilla$agno_mes_traspaso_educ[fila] <- post$agno_mes_corregido
++  message(sprintf("    Postergaciones: %d comunas con el año corregido (%s).",
++                  nrow(post), paste(post$nom_comuna, collapse = ", ")))
++  planilla
++}
++
++#' Casos con el resultado escrito a mano
++.tests_postergaciones <- function() {
++  planilla <- data.frame(
++    cod_com_rbd = c("10", "11", "20"), cod_slep = c("1", "1", "2"),
++    agno_mes_traspaso_educ = c("2027-1", "2027-1", "2026-1")
++  )
++  post <- data.frame(
++    cod_com_rbd = "11", nom_comuna = "Comuna B", cod_slep = "1", agno_mes_planilla = "2027-1",
++    agno_mes_corregido = "2035-1", norma = "ley", fuente = "enlace", fecha_consulta = "2026-12-29"
++  )
++  aplicar <- function(p, q = post) {
++    tryCatch(suppressMessages(aplicar_postergaciones(p, q)), error = conditionMessage)
++  }
++  cambiar <- function(d, columna, fila, valor) { d[[columna]][fila] <- valor; d }
++  leer <- function(d) {
++    f <- tempfile(fileext = ".csv"); on.exit(unlink(f))
++    utils::write.table(d, f, sep = ";", quote = FALSE, row.names = FALSE, na = "", fileEncoding = "UTF-8")
++    tryCatch(leer_postergaciones(f), error = conditionMessage)
++  }
++  detiene <- function(r, texto) is.character(r) && grepl(texto, r, fixed = TRUE)
++  stopifnot(
++    "P1: cambia solo la comuna que postergó" =
++      identical(aplicar(planilla), cambiar(planilla, "agno_mes_traspaso_educ", 2, "2035-1")),
++    "P2: la planilla trae otro valor: se detiene y nombra la comuna" =
++      detiene(aplicar(cambiar(planilla, "agno_mes_traspaso_educ", 2, "2028-1")), "Comuna B (anotado 2027-1, hoy 2028-1)"),
++    "P3: la planilla ya trae el valor corregido: también se detiene" =
++      detiene(aplicar(cambiar(planilla, "agno_mes_traspaso_educ", 2, "2035-1")), "Esa fila sobra"),
++    "P4: la comuna no está en la planilla" =
++      detiene(aplicar(planilla[-2, ]), "no trae una sola vez a Comuna B"),
++    "P5: la comuna está en otro Servicio Local" =
++      detiene(aplicar(cambiar(planilla, "cod_slep", 2, "2")), "otro Servicio Local para Comuna B"),
++    "P6: el archivo se lee como texto" = identical(leer(post), post),
++    "P7: una fila sin fuente detiene" = detiene(leer(cambiar(post, "fuente", 1, NA)), "celda vacía"),
++    "P8: una comuna repetida detiene" = detiene(leer(rbind(post, post)), "comuna repetida"),
++    "P9: un valor corregido sin mes detiene" =
++      detiene(leer(cambiar(post, "agno_mes_corregido", 1, "2035")), "forma año-mes")
++  )
++  message("OK: 9 casos de .tests_postergaciones() pasaron.")
++  invisible(TRUE)
++}
+diff --git a/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv b/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+new file mode 100644
+index 0000000..ae33766
+--- /dev/null
++++ b/20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv
+@@ -0,0 +1,6 @@
++cod_com_rbd;nom_comuna;cod_slep;agno_mes_planilla;agno_mes_corregido;norma;fuente;fecha_consulta;observacion
++2102;Mejillones;201;2027-1;2035-1;Ley 21.040, artículo décimo transitorio (modificado por las leyes 21.819 y 21.859), y resolución del Mineduc informada el 21-12-2026;https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090 | https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Plazo máximo, no una fecha prevista: el Mineduc evalúa la postergación cada año y la comuna puede traspasar antes, desde 2028
++2103;Sierra Gorda;201;2027-1;2035-1;Ley 21.040, artículo décimo transitorio (modificado por las leyes 21.819 y 21.859), y resolución del Mineduc informada el 21-12-2026;https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090 | https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Plazo máximo, no una fecha prevista: el Mineduc evalúa la postergación cada año y la comuna puede traspasar antes, desde 2028
++6115;Rengo;602;2027-1;2035-1;Ley 21.040, artículo décimo transitorio (modificado por las leyes 21.819 y 21.859), y resolución del Mineduc informada el 21-12-2026;https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090 | https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Plazo máximo, no una fecha prevista: el Mineduc evalúa la postergación cada año y la comuna puede traspasar antes, desde 2028
++13120;Ñuñoa;1308;2027-1;2035-1;Ley 21.040, artículo décimo transitorio (modificado por las leyes 21.819 y 21.859), y resolución del Mineduc informada el 21-12-2026;https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090 | https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Plazo máximo, no una fecha prevista: el Mineduc evalúa la postergación cada año y la comuna puede traspasar antes, desde 2028
++13605;Peñaflor;1316;2027-1;2035-1;Ley 21.040, artículo décimo transitorio (modificado por las leyes 21.819 y 21.859), y resolución del Mineduc informada el 21-12-2026;https://www.bcn.cl/leychile/navegar?idNorma=1111237&idParte=9853090 | https://www.latercera.com/nacional/noticia/mineduc-ya-tiene-su-veredicto-cinco-municipios-cumplen-los-requisitos-para-aplazar-su-ingreso-a-los-slep/;2026-12-29;Plazo máximo, no una fecha prevista: el Mineduc evalúa la postergación cada año y la comuna puede traspasar antes, desde 2028
+diff --git a/30_procesamiento/30_construir_auxiliares.R b/30_procesamiento/30_construir_auxiliares.R
+index 55209cc..1e175b7 100644
+--- a/30_procesamiento/30_construir_auxiliares.R
++++ b/30_procesamiento/30_construir_auxiliares.R
+@@ -18,7 +18,8 @@
+ #        operativos con matrícula).
+ #
+ #   3. sleps_chile.parquet
+-#        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
++#        Desde 20261126_directorio_slep_total_comuna.xlsx, con las comunas que
++#        postergaron su traspaso (D39-2), + directorio oficial.
+ #
+ #   4. establecimientos_chile.parquet
+ #        Desde el directorio oficial (establecimientos operativos con
+@@ -36,6 +37,7 @@
+ 
+ library(here)
+ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
++source(here::here("10_utils", "10_postergaciones.R"))  # aplicar_postergaciones() (D39-2)
+ 
+ # ----------------------------------------------------------------------------
+ # Constantes de configuración
+@@ -44,18 +46,20 @@ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (
+ # establecimientos tiene corte al 30 de abril de este año, por lo que los SLEP
+ # con AGNO_TRASPASO_EDUC <= ANIO_DATOS_VIGENTE ya figuran con COD_DEPE == 6
+ # (Servicio Local) en el directorio. Los SLEP con traspaso posterior, hasta el
+-# año siguiente al en curso (ver ANIO_EN_CURSO), en el directorio aún aparecen
++# año en curso (ver ANIO_EN_CURSO), en el directorio aún aparecen
+ # como municipales (COD_DEPE 1/2): se incluyen vía la rama prospectiva de la
+ # sección 4.2 y se marcan en el motor.
+ ANIO_DATOS_VIGENTE <- 2025L
+ 
+-# Año calendario en curso. Los SLEP con traspaso hasta el año siguiente al en
+-# curso ya administran o están por administrar sus establecimientos (D37-2).
+-# Se actualiza a mano cada año; la fecha del sistema solo avisa, no filtra.
+-ANIO_EN_CURSO <- 2026L
++# Año en curso: hasta ese año, incluido, entran los SLEP por traspasar (D39-3,
++# común a los tres productos hermanos). Un traspaso posterior no se muestra,
++# porque todavía puede postergarse por decreto. Se actualiza a mano cada enero; la
++# fecha del sistema solo avisa, no filtra. Está en 2027 desde el 2026-12-30: ese
++# día y el siguiente avisa, y es lo previsto.
++ANIO_EN_CURSO <- 2027L
+ if (as.integer(format(Sys.Date(), "%Y")) != ANIO_EN_CURSO) {
+   warning(sprintf(
+-    "ANIO_EN_CURSO es %d y el anio del sistema es %s: revisar la constante (D37-2).",
++    "ANIO_EN_CURSO es %d y el anio del sistema es %s: revisar la constante (D39-3).",
+     ANIO_EN_CURSO, format(Sys.Date(), "%Y")
+   ), call. = FALSE)
+ }
+@@ -235,7 +239,8 @@ message(sprintf(
+ # en minúsculas), provisto por el titular; reemplaza al listado de SLEP 2026 de
+ # la sesión anterior. Contiene una fila por SLEP x comuna, con cod_com_rbd ya
+ # disponible; el año de traspaso sale de agno_mes_traspaso_educ, que registra
+-# las postergaciones (D37-1). Se joineara con el directorio oficial para
++# las postergaciones (D37-1), y las que se resolvieron después de la planilla se
++# corrigen con aplicar_postergaciones() (D39-2). Se joineara con el directorio oficial para
+ # obtener los RBDs que pertenecen a cada SLEP.
+ #
+ # Esquema del parquet resultante (7 columnas):
+@@ -248,10 +253,10 @@ message(sprintf(
+ #   nom_rbd       character   nombre del establecimiento
+ # (7 columnas: sin cod_depe — parquet contiene solo establecimientos SLEP)
+ #
+-# Dos ramas (D37-2): RBDs con COD_DEPE == 6 en directorio 2025 de los SLEP con
++# Dos ramas (D37-2 y D39-3): RBDs con COD_DEPE == 6 en directorio 2025 de los SLEP con
+ # anio_traspaso <= ANIO_DATOS_VIGENTE (rama a de 4.2), mas los municipales
+ # (COD_DEPE 1/2) de los SLEP con ANIO_DATOS_VIGENTE < anio_traspaso <=
+-# ANIO_EN_CURSO + 1 (rama b). El join con SIMCE por RBD garantiza cobertura
++# ANIO_EN_CURSO (rama b). El join con SIMCE por RBD garantiza cobertura
+ # historica: los mismos establecimientos existian con COD_DEPE == 1 antes del
+ # traspaso.
+ 
+@@ -277,6 +282,10 @@ stopifnot(
+     length(faltan_slep) == 0
+ )
+ 
++# Comunas que postergaron su traspaso después de la planilla (D39-2): con 2035-1
++# quedan fuera de las dos ramas y siguen siendo municipales de su comuna.
++df_sleps_raw <- aplicar_postergaciones(df_sleps_raw)
++
+ df_slep_comunas <- df_sleps_raw |>
+   dplyr::transmute(
+     cod_slep      = as.character(.data$cod_slep),
+@@ -305,7 +314,7 @@ message(sprintf(
+ #     mismos establecimientos).
+ #
+ # (b) SLEP con traspaso prospectivo
+-#     (ANIO_DATOS_VIGENTE < anio_traspaso <= ANIO_EN_CURSO + 1, D37-2):
++#     (ANIO_DATOS_VIGENTE < anio_traspaso <= ANIO_EN_CURSO, D39-3):
+ #     ya administran sus establecimientos o están por recibirlos, y en el
+ #     directorio (corte 30-abr del año vigente) aún aparecen como municipales
+ #     (COD_DEPE 1 = Corp. Municipal, 2 = DAEM). Se incluyen esos RBDs para que
+@@ -313,8 +322,8 @@ message(sprintf(
+ #     administra o administrará. El motor los marca: sus resultados corresponden íntegramente
+ #     a la administración municipal previa al traspaso.
+ #
+-# SLEP con anio_traspaso > ANIO_EN_CURSO + 1 NO se incluyen: su traspaso
+-# es demasiado futuro para considerar los establecimientos como propios.
++# SLEP con anio_traspaso > ANIO_EN_CURSO NO se incluyen: su traspaso todavía
++# puede cambiar de fecha.
+ 
+ # Comunas según rama, derivadas del directorio de SLEP.
+ comunas_traspasadas <- df_slep_comunas |>
+@@ -323,7 +332,7 @@ comunas_traspasadas <- df_slep_comunas |>
+   unique()
+ 
+ comunas_prospectivas <- df_slep_comunas |>
+-  dplyr::filter(.data$anio_traspaso > ANIO_DATOS_VIGENTE, .data$anio_traspaso <= ANIO_EN_CURSO + 1L) |>
++  dplyr::filter(.data$anio_traspaso > ANIO_DATOS_VIGENTE, .data$anio_traspaso <= ANIO_EN_CURSO) |>
+   dplyr::pull(cod_com_rbd) |>
+   unique()
+ 
+@@ -342,7 +351,7 @@ df_dir_slep <- df_dir_raw |>
+ 
+ # Expandir SLEP x comuna a SLEP x RBD mediante inner_join.
+ # Solo se conservan las combinaciones SLEP x comuna de las dos ramas; el
+-# inner_join descarta automáticamente los SLEP con traspaso demasiado futuro,
++# inner_join descarta automáticamente los SLEP con traspaso posterior a ANIO_EN_CURSO,
+ # porque sus comunas no tienen RBDs en df_dir_slep.
+ df_sleps <- dplyr::inner_join(
+   df_slep_comunas,
+@@ -366,7 +375,7 @@ if (nrow(df_sleps) == 0) {
+ 
+ n_prospectivos <- dplyr::n_distinct(
+   df_sleps$cod_slep[df_sleps$anio_traspaso > ANIO_DATOS_VIGENTE &
+-                      df_sleps$anio_traspaso <= ANIO_EN_CURSO + 1L]
++                      df_sleps$anio_traspaso <= ANIO_EN_CURSO]
+ )
+ 
+ message(sprintf(
+@@ -377,7 +386,7 @@ message(sprintf(
+ ))
+ message(sprintf(
+   "    Incluye %d SLEP(s) con traspaso prospectivo %d a %d (RBDs municipales).",
+-  n_prospectivos, ANIO_DATOS_VIGENTE + 1L, ANIO_EN_CURSO + 1L
++  n_prospectivos, ANIO_DATOS_VIGENTE + 1L, ANIO_EN_CURSO
+ ))
+ 
+ # Sanity check Costa Central
+diff --git a/30_procesamiento/33_verificar_motor.R b/30_procesamiento/33_verificar_motor.R
+index 9d55bba..4e7d504 100644
+--- a/30_procesamiento/33_verificar_motor.R
++++ b/30_procesamiento/33_verificar_motor.R
+@@ -55,10 +55,15 @@
+ #   M16 El nombre de una fila abre la comparación con ese establecimiento en
+ #       su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas
+ #       (D37-9).
++#   M17 El catálogo de SLEP del motor es el conjunto común de los tres productos
++#       hermanos (Servicio Local, comuna y RBD), sin las comunas que postergaron
++#       su traspaso, y cada una sigue en el motor con sus municipales (D39-2).
++#       El catálogo llega hasta ANIO_EN_CURSO y no más allá (D39-3).
+ #
+ # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
+ #           ruta que se pase como primer argumento;
+ #           20_insumos/simce/{2m,4b}/ (M3);
++#           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
+ #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
+ #           10_utils/10_html.R (M2).
+ # Requiere: chromote y Chrome (M4 a M16 leen el motor en el navegador).
+@@ -1267,6 +1272,58 @@ if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromo
+   try(chromote::default_chromote_object()$close(), silent = TRUE)
+ }
+ 
++# ---- M17. El catálogo de SLEP es el común de los tres productos (D39-2) -------------
++# Condición de cartera: slep_categoria_desempeno, slep_idps y slep_simce_adecuado
++# agrupan los mismos establecimientos en cada Servicio Local. La huella es el md5 de
++# las líneas «SLEP comuna RBD» en orden de bytes. Cambia con otra planilla, otro
++# directorio, otro archivo de postergaciones o al subir los años del paso 30
++# (ANIO_DATOS_VIGENTE y ANIO_EN_CURSO): entonces se mide de nuevo en los tres y se
++# actualiza aquí. Se mide sobre el JSON del motor, que es lo que se publica.
++# También cuida D39-3: ANIO_EN_CURSO en 2027 y el límite en ese año van juntos. Con
++# la constante en 2026 faltan los SLEP de 2027, y con el límite en el año siguiente
++# sobran los de 2028; en los dos casos la huella es otra.
++
++CONJUNTO_SLEP <- list(n = 2992L, md5 = "07719a36f9949145de8631d4b5ddd2dd")
++huella_slep <- function(lineas) {
++  f <- tempfile(); on.exit(unlink(f))
++  x <- sort(unique(lineas), method = "radix")
++  writeBin(charToRaw(paste(x, collapse = "\n")), f)
++  list(n = length(x), md5 = unname(tools::md5sum(f)))
++}
++m17 <- intentar({
++  j <- extraer_json_motor(html)
++  campo <- function(filas, k) vapply(filas, function(f) as.character(f[[k]]), character(1))
++  lineas <- paste(campo(j$sleps, "cod_slep"), campo(j$sleps, "cod_com_rbd"), campo(j$sleps, "rbd"))
++  p <- utils::read.csv2(
++    here::here("20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"),
++    colClasses = "character", quote = "", encoding = "UTF-8"
++  )
++  municipal <- campo(j$establecimientos, "cod_depe2") == "1"
++  por_comuna <- vapply(p$cod_com_rbd, function(k) {
++    sum(municipal & campo(j$establecimientos, "cod_com_rbd") == k)
++  }, integer(1))
++  # ANIO_EN_CURSO se lee del paso 30, sin correrlo.
++  paso_30 <- readLines(here::here("30_procesamiento", "30_construir_auxiliares.R"), encoding = "UTF-8", warn = FALSE)
++  en_curso <- as.integer(sub("^ANIO_EN_CURSO <- ([0-9]{4})L.*$", "\\1", grep("^ANIO_EN_CURSO <- [0-9]{4}L", paso_30, value = TRUE)))
++  stopifnot("Se esperaba una sola asignación de ANIO_EN_CURSO en el paso 30" = length(en_curso) == 1L)
++  list(en_curso = en_curso, ultimo = max(as.integer(campo(j$sleps, "anio_traspaso"))),
++       real = huella_slep(lineas), ctl = huella_slep(lineas[-1]), comunas = nrow(p),
++       en_slep = sum(campo(j$sleps, "cod_com_rbd") %in% p$cod_com_rbd), municipales = sum(por_comuna),
++       sin_municipales = sum(por_comuna == 0L))
++})
++m17_ok <- !es_error(m17) && identical(m17$real, CONJUNTO_SLEP) && m17$comunas > 0 &&
++  m17$en_slep == 0 && m17$sin_municipales == 0 && m17$ultimo == m17$en_curso
++m17_ctl_detecta <- !es_error(m17) && !identical(m17$ctl, CONJUNTO_SLEP)
++comprobar(
++  "M17", "El catálogo de SLEP es el conjunto común de los tres productos, sin las comunas que postergaron su traspaso y hasta el año en curso",
++  m17_ok && m17_ctl_detecta,
++  if (es_error(m17)) mensaje(m17) else sprintf(
++    "%d líneas, md5 %s (esperado %d y %s); %d comunas postergadas, %d filas suyas en un SLEP, %d establecimientos municipales en el motor y %d comunas sin ninguno; último año de traspaso %d, ANIO_EN_CURSO %d; control con una línea menos: %s",
++    m17$real$n, m17$real$md5, CONJUNTO_SLEP$n, CONJUNTO_SLEP$md5, m17$comunas, m17$en_slep, m17$municipales,
++    m17$sin_municipales, m17$ultimo, m17$en_curso,
++    if (m17_ctl_detecta) "detectado" else "no detectado")
++)
++
+ # ---- Salida ----------------------------------------------------------------
+ 
+ tabla <- do.call(rbind, resultados$filas)
+diff --git a/30_procesamiento/36_funciones_trayectorias.R b/30_procesamiento/36_funciones_trayectorias.R
+index 7e701a8..c36146a 100644
+--- a/30_procesamiento/36_funciones_trayectorias.R
++++ b/30_procesamiento/36_funciones_trayectorias.R
+@@ -24,6 +24,8 @@
+ #                            Locales por comuna; de él sale el catálogo de olas
+ #                            (comuna × Servicio Local × año de traspaso, con el
+ #                            año de agno_mes_traspaso_educ: D37-1, D37-5)
++#   - 20261229_postergaciones_traspaso_slep.csv  comunas que postergaron su
++#                            traspaso después de la planilla (D39-2)
+ #
+ # Expone:
+ #   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas
+@@ -81,6 +83,9 @@
+ # ----------------------------------------------------------------------------
+ 
+ 
++# aplicar_postergaciones(), que usa leer_olas_directorio() (D39-2).
++source(here::here("10_utils", "10_postergaciones.R"))
++
+ # ---- Constantes ------------------------------------------------------------
+ 
+ # Dependencia municipal en COD_DEPE2 (glosa en referencia_glosas_simce.md).
+@@ -173,7 +178,8 @@ leer_intermedio <- function(archivo, columnas) {
+ # Catálogo de olas desde el directorio de Servicios Locales por comuna (D37-5):
+ # lee la hoja HOJA_OLAS de ARCHIVO_OLAS como texto y devuelve una fila por
+ # comuna con COLUMNAS_OLAS; anio_traspaso es el año de agno_mes_traspaso_educ
+-# (D37-1). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
++# (D37-1), con la corrección de las comunas que postergaron su traspaso después
++# de la planilla (D39-2). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
+ # la última ola de OLAS_FUTURAS) e informa cuántas comunas leyó y cuántas dejó
+ # fuera. Se detiene si falta una columna, si una comuna viene vacía o repetida,
+ # o si un año no es numérico.
+@@ -187,6 +193,7 @@ leer_olas_directorio <- function() {
+   if (length(faltan) > 0) {
+     stop(ARCHIVO_OLAS, " no trae las columnas: ", paste(faltan, collapse = ", "))
+   }
++  d <- aplicar_postergaciones(d)
+   olas <- d |>
+     dplyr::transmute(
+       cod_comuna    = .data$cod_com_rbd,
+diff --git a/30_procesamiento/36_generar_trayectorias.R b/30_procesamiento/36_generar_trayectorias.R
+index 6636bee..b93cacb 100644
+--- a/30_procesamiento/36_generar_trayectorias.R
++++ b/30_procesamiento/36_generar_trayectorias.R
+@@ -21,7 +21,8 @@
+ #   1. Lee simce_rbd, sleps_chile, comunas_chile y establecimientos_chile
+ #      (40_salidas/intermedios/) y el catálogo de olas, que sale del directorio
+ #      de Servicios Locales por comuna 20261126_directorio_slep_total_comuna.xlsx
+-#      (20_insumos/auxiliares/, D37-5).
++#      (20_insumos/auxiliares/, D37-5), corregido con las comunas que
++#      postergaron su traspaso (20261229_postergaciones_traspaso_slep.csv, D39-2).
+ #   2. Construye DATA con 36_funciones_trayectorias.R, con las cohortes por
+ #      traspasar (D35-2, sesión 35).
+ #   3. Inserta el rango de años (D35-19), el año inicial de la pista y los años
+diff --git a/30_procesamiento/36_verificar_trayectorias.R b/30_procesamiento/36_verificar_trayectorias.R
+index 2aef87a..84adb2a 100644
+--- a/30_procesamiento/36_verificar_trayectorias.R
++++ b/30_procesamiento/36_verificar_trayectorias.R
+@@ -47,7 +47,8 @@
+ #
+ # Insumos:  40_salidas/intermedios/{simce_rbd,sleps_chile,establecimientos_chile}.parquet
+ #           20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx
+-#           (catálogo de olas, D37-5)
++#           (catálogo de olas, D37-5) y 20261229_postergaciones_traspaso_slep.csv
++#           (D39-2)
+ #           40_salidas/trayectorias_traspasos.html (correr antes el paso 36)
+ #           50_documentacion/andamios/mockup_trayectoria_traspasos.html
+ # Requiere: chromote y Chrome (R2, R4, R6, R7, FC1 y FC2 leen la vista en el
+@@ -233,7 +234,9 @@ base_g  <- base_valida(insumos$simce)
+ # Servicios Locales, leídas del directorio de Servicios Locales por comuna
+ # (D37-5) sin pasar por 36_funciones_trayectorias.R: el año de traspaso es el
+ # de agno_mes_traspaso_educ (D37-1), y las comunas con traspaso posterior a la
+-# última ola (postergadas sin fecha) quedan fuera. Las usan el recuento de D9 y
++# última ola (postergadas sin fecha) quedan fuera. Las comunas que postergaron
++# después de la planilla se corrigen aquí por cuenta propia, sin
++# 10_postergaciones.R (D39-2). Las usan el recuento de D9 y
+ # las pruebas de las cohortes futuras y del referente. Un error de lectura queda
+ # guardado: C1 a R8 lo informan como FALLA y D9 se detiene, igual que la lectura
+ # de insumos de arriba.
+@@ -247,6 +250,13 @@ dir_ind <- intentar({
+     here::here("20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"),
+     sheet = "Sheet 1", col_types = "text"
+   )
++  p <- utils::read.csv2(
++    here::here("20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"),
++    colClasses = "character", quote = "", encoding = "UTF-8"
++  )
++  stopifnot("postergaciones: comunas fuera de la planilla" = nrow(p) > 0 && all(p$cod_com_rbd %in% d$cod_com_rbd))
++  corregido <- p$agno_mes_corregido[match(d$cod_com_rbd, p$cod_com_rbd)]
++  d$agno_mes_traspaso_educ <- ifelse(is.na(corregido), d$agno_mes_traspaso_educ, corregido)
+   data.frame(cod_comuna = d$cod_com_rbd, cod_slep = d$cod_slep,
+              anio_traspaso = sub("-.*$", "", d$agno_mes_traspaso_educ),
+              stringsAsFactors = FALSE)
+@@ -567,9 +577,11 @@ comprobar(
+ # Cambian solo cuando se recopia alguno de los dos (decisiones D35-2 y D37-5).
+ # Desde el encargo 20261216_olas_directorio (D37-5), recontados por su sonda
+ # 50_sonda_olas.R; con el catálogo de slep_central_datos (sesión 35) eran 13, 11
+-# y 13 unidades y 2.564 establecimientos.
++# y 13 unidades y 2.564 establecimientos. Desde D39-2, los 65 de las cinco
++# comunas que postergaron su traspaso no están en ninguna unidad: 2.534 pasa a
++# 2.469.
+ ESPERADO_POR_OLA     <- c("2027" = 9L, "2028" = 12L, "2029" = 13L)
+-ESPERADO_EST_FUTURAS <- 2534L
++ESPERADO_EST_FUTURAS <- 2469L
+ 
+ evaluar <- function(expr) {
+   tryCatch(expr, error = function(e) list(ok = FALSE, detalle = paste("error:", conditionMessage(e))))
+@@ -667,7 +679,7 @@ c4 <- evaluar({
+ })
+ comprobar("C4", "Toda unidad futura tiene post == 0 con los datos actuales", c4$ok, c4$detalle)
+ 
+-# ---- C5. Las unidades futuras suman 2.534 establecimientos ------------------
++# ---- C5. Las unidades futuras suman 2.469 establecimientos ------------------
+ # Recuento independiente: RBD que el directorio registra con cod_depe2 == "1"
+ # en las comunas de las olas futuras del catálogo.
+ 
+@@ -680,7 +692,7 @@ c5 <- evaluar({
+                          format(ind, big.mark = ".", decimal.mark = ","),
+                          format(ESPERADO_EST_FUTURAS, big.mark = ".", decimal.mark = ",")))
+ })
+-comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.534", c5$ok, c5$detalle)
++comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.469", c5$ok, c5$detalle)
+ 
+ # ---- C6. Cada botón de cohorte trae su año en un span.tx (Q-58) -------------
+ # Lee el HTML escrito, no el DOM: el año debe venir del generador
+@@ -749,11 +761,14 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
+ # desde D37-7 no cuenta como simbología adicional; siguen en el referente): los
+ # valores pasan de 1.299, 1.282 y 475/406/401 a 1.333, 1.316 y 491/417/408,
+ # según un recuento independiente sobre los xlsx, el directorio, el listado de
+-# Servicios Locales y el catálogo de olas (log del encargo, FASE T2).
++# Servicios Locales y el catálogo de olas (log del encargo, FASE T2). Desde
++# D39-2, 46 establecimientos del referente que contaban en la ola 2027 están en
++# las cinco comunas que postergaron su traspaso: la ola 2027 pasa de 420 a 374,
++# las olas suman 1.263 y los presentes sin ola pasan de 7 a 53.
+ ESPERADO_REF_CAT  <- 1333L
+ ESPERADO_REF_VIG  <- 1316L
+-ESPERADO_REF_OLAS <- c("2027" = 420L, "2028" = 481L, "2029" = 408L)
+-ESPERADO_REF_SIN_OLA <- 7L
++ESPERADO_REF_OLAS <- c("2027" = 374L, "2028" = 481L, "2029" = 408L)
++ESPERADO_REF_SIN_OLA <- 53L
+ # R3 agrega un año sintético que copia el último año publicado del referente;
+ # los establecimientos de OLA_SINTETICA pasan a la dependencia de un Servicio
+ # Local (cod_depe2 "5"), como si se hubieran traspasado.
+@@ -1021,9 +1036,9 @@ comprobar("R4", "Las marcas de ola salen de los datos: ninguna con los datos act
+ # independiente por el directorio (presentes_ind y ola_ref_ind) se declaran con
+ # los del referente, antes de R1: R3 y R4 usan la misma regla.
+ 
+-# ---- R5. El referente se cuenta por ola con el directorio: 420, 481 y 408 ------
+-# meta$REF$olas vale lo esperado por ola y suma 1.309; meta$REF$vig vale 1.316,
+-# y la diferencia son los 7 presentes en comunas postergadas sin fecha (D37-5);
++# ---- R5. El referente se cuenta por ola con el directorio: 374, 481 y 408 ------
++# meta$REF$olas vale lo esperado por ola y suma 1.263; meta$REF$vig vale 1.316,
++# y la diferencia son los 53 presentes en comunas postergadas sin fecha (D37-5);
+ # el recuento independiente da lo mismo. Control positivo: un reparto con un
+ # establecimiento de más en la primera ola se detecta.
+ 
+@@ -1052,17 +1067,17 @@ r5 <- evaluar({
+                          a_texto(ESPERADO_REF_OLAS), fmt_entero(ESPERADO_REF_VIG),
+                          fmt_entero(ESPERADO_REF_SIN_OLA), control))
+ })
+-comprobar("R5", "El referente se cuenta por ola con el directorio: 420, 481 y 408, que suman 1.309, más 7 sin ola",
++comprobar("R5", "El referente se cuenta por ola con el directorio: 374, 481 y 408, que suman 1.263, más 53 sin ola",
+           r5$ok, r5$detalle)
+ 
+-# ---- R6. Con la copia de R3, la leyenda dice «896 de 1.316 aún municipales» ---
++# ---- R6. Con la copia de R3, la leyenda dice «942 de 1.316 aún municipales» ---
+ # La vista escrita con el DATA de la copia de R3, en su último año (el
+ # sintético, que ya pasó la ola OLA_SINTETICA), trae el rótulo de D35-4 completo,
+ # con los postergados sin fecha de D37-5: «Referente: 1.333 municipales en 2014 ·
+-# 1.309 se traspasan entre 2027 y 2029 · 7 en comunas con traspaso postergado ·
+-# con resultado en 2027: <e> · 896 de 1.316 aún municipales». Las cifras
+-# esperadas salen de las constantes de D35-4 y D37-5 (1.309 = 1.316 - 7 y
+-# 896 = 1.316 - 420), no del DATA de la copia; el año ancla es el primero de la
++# 1.263 se traspasan entre 2027 y 2029 · 53 en comunas con traspaso postergado ·
++# con resultado en 2027: <e> · 942 de 1.316 aún municipales». Las cifras
++# esperadas salen de las constantes de D35-4, D37-5 y D39-2 (1.263 = 1.316 - 53 y
++# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es el primero de la
+ # serie y `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
+ # un establecimiento más de los que siguen municipales.
+ 
+@@ -1088,7 +1103,7 @@ r6 <- evaluar({
+        detalle = sprintf("año en pantalla %s; esperado «%s»; leyenda «%s»; control plantado detectado: %s",
+                          ctrl$yr, esperado, ctrl$lg, control))
+ })
+-comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los 7 postergados y «896 de 1.316 aún municipales»",
++comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los 53 postergados y «942 de 1.316 aún municipales»",
+           r6$ok, r6$detalle)
+ 
+ # ---- R7. El tooltip del referente dice sus cifras desde DATA (Q-26) ----------
+@@ -1209,7 +1224,7 @@ r8 <- evaluar({
+                          fmt_entero(sin_ola_ind), fmt_entero(postergados_ind),
+                          fmt_entero(ESPERADO_REF_SIN_OLA), nota_ok, js_ok, control))
+ })
+-comprobar("R8", "La nota y el código de la vista nombran a los 7 presentes en comunas postergadas sin fecha",
++comprobar("R8", "La nota y el código de la vista nombran a los 53 presentes en comunas postergadas sin fecha",
+           r8$ok, r8$detalle)
+ 
+ # ---- Coherencia entre la tabla y el plano (familia C) -------------------------
+diff --git a/50_documentacion/activa/50_datos_versionados_autorizados.md b/50_documentacion/activa/50_datos_versionados_autorizados.md
+index d366bdd..b9e1222 100644
+--- a/50_documentacion/activa/50_datos_versionados_autorizados.md
++++ b/50_documentacion/activa/50_datos_versionados_autorizados.md
+@@ -23,6 +23,7 @@ Este archivo declara esa práctica. No la introduce.
+ 20_insumos/auxiliares/*.xlsx    # catalogos y glosas publicas: anexo de indicadores, caracterizacion de establecimientos, diccionario de territorios, consolidado de glosas SIMCE y directorio de SLEP por comuna (20261126); granularidad de establecimiento, sin persona natural
+ 20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx   # directorio publico de SLEP por comuna (reemplaza a listado_slep_2026.xlsx, sesion 37); 0 coincidencias del patron de RUT de R3 en 8720 celdas y 0 columnas con nombre MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en el encargo 20261216_slep_2027_filtro, con control positivo
+ 20_insumos/auxiliares/*.csv     # metadatos del propio SIMCE: resumen de cambios y tabla comparativa de variables 2014-2025; describen columnas, no personas; y el catalogo publico de comunas por Servicio Local y anio de traspaso (dim_slep_comunas.csv, copia de slep_central_datos); territorio e institucion, sin persona natural
++20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv   # comunas que postergaron su traspaso a un SLEP, con el anio de la planilla, el corregido, la norma y la fuente (D39-2); mismo archivo en los tres productos hermanos; 0 lineas con el patron de RUT de R3 en 6 lineas y 0 columnas MRUN, RUN o RUT, con control positivo
+ 20_insumos/simce/2m/*.xlsx      # resultados SIMCE de II medio por RBD publicados por la Agencia, desde 2014, sin 2019 a 2021, hasta el ultimo anio cargado; nivel establecimiento
+ 20_insumos/simce/4b/*.xlsx      # resultados SIMCE de 4o basico por RBD publicados por la Agencia, desde 2014, sin 2019 a 2021, hasta el ultimo anio cargado; nivel establecimiento
+ 40_salidas/*.xlsx               # historico ponderado de % Adecuado de Costa Central; agregados por anio, sin desagregacion siquiera a comuna
+@@ -31,9 +32,9 @@ renv/settings.json              # configuracion del gestor de dependencias; sin
+ 40_salidas/publico/contexto_simce.parquet   # contrato de contexto v1 (paso 35), solo en la rama feat/contrato-contexto (31befa2); 61.853 filas de senales por RBD, anio y eje; nivel establecimiento, sin persona natural
+ ```
+ 
+-Al 2026-12-16 (sesión 37) estas nueve entradas cubren 28 rutas versionadas con
+-extensión de datos tabulares (25 `.xlsx` y 3 `.csv`) y, aparte,
+-`renv/settings.json` (1 `.json`): 29 rutas con el comando de abajo.
++Al 2026-12-30 (sesión 39) estas diez entradas cubren 29 rutas versionadas con
++extensión de datos tabulares (25 `.xlsx` y 4 `.csv`) y, aparte,
++`renv/settings.json` (1 `.json`): 30 rutas con el comando de abajo.
+ 
+ Verificación de la cobertura, reproducible:
+ 
+@@ -45,7 +46,7 @@ git ls-files | grep -Ei '\.(xlsx|xls|xlsm|xlsb|csv|tsv|parquet|rds|rdata|sav|dta
+ 
+ ## Qué se revisó antes de autorizar
+ 
+-Cada una de las 28 rutas, más `renv/settings.json`, se inspeccionó, no se autorizó por su carpeta:
++Cada una de las 29 rutas, más `renv/settings.json`, se inspeccionó, no se autorizó por su carpeta:
+ 
+ | Grupo | Qué se miró | Resultado |
+ |---|---|---|
+@@ -59,6 +60,7 @@ Cada una de las 28 rutas, más `renv/settings.json`, se inspeccionó, no se auto
+ | `40_salidas/publico/contexto_simce.parquet` (2026-09-23, sesión 32) | Las 15 columnas, leídas del blob de `31befa2` | `rbd`, `anio`, `eje`, `eje_etiqueta`, `segmento`, `escala`, `valor`, `desvio_gse`, `mejora_sobre_gse`, `mejora_ano_ano`, `cod_grupo`, `proyecto_origen`, `periodo`, `fecha_calculo`, `version_contrato`. Ni RUT, ni MRUN, ni nombre de persona. Solo existe en la rama `feat/contrato-contexto`; la entrada va en `main` porque el verificador lee la lista del árbol de trabajo desde el que se publica |
+ | `auxiliares/dim_slep_comunas.csv` (2026-09-25, sesión 35; copia de `slep_central_datos`, commit de origen `d7a8ec6`; cae bajo `20_insumos/auxiliares/*.csv`) | Las 15 columnas y los textos libres de `decreto` y `precisiones` | `cod_comuna`, `comuna`, `cod_slep`, `slep`, `slep_formato`, `region`, `num_region`, `deprov`, `cod_deprov`, `anio_inicio_funciones`, `anio_traspaso`, `decreto`, `comuna_cabecera`, `referencial`, `precisiones`. Catálogo público de territorio e institución, sin persona natural; `precisiones` anota decretos, postergaciones y fechas de inicio, sin nombres de persona. Ni RUT, ni MRUN |
+ | `auxiliares/20261126_directorio_slep_total_comuna.xlsx` (2026-12-16, sesión 37; copia de `slep_categoria_desempeno`, commit de origen `5c03e19`; cae bajo `20_insumos/auxiliares/*.xlsx`) | Las 26 columnas de su única hoja (`Sheet 1`) y el patrón de RUT de R3 en todas sus celdas | Directorio público de SLEP por comuna: códigos y nombres de SLEP, región, comuna, años y meses de traspaso, decretos, URL y observaciones normativas. Ninguna columna de persona; 0 calces del patrón de RUT en 8720 celdas, con control positivo. Ni RUT, ni MRUN |
++| `auxiliares/20261229_postergaciones_traspaso_slep.csv` (2026-12-30, sesión 39; copia de `slep_categoria_desempeno`, commit de origen `d0ea765`) | Las 9 columnas y las 5 filas completas | `cod_com_rbd`, `nom_comuna`, `cod_slep`, `agno_mes_planilla`, `agno_mes_corregido`, `norma`, `fuente`, `fecha_consulta` y `observacion`. Territorio y normativa, sin persona natural. Ni RUT, ni MRUN |
+ 
+ ---
+ 
