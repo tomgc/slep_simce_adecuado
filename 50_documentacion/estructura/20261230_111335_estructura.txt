@@ -1,22 +1,20 @@
-# Estructura actual — slep_simce_adecuado
+ESCANEO DE ESTRUCTURA — slep_simce_adecuado
+Raiz   : C:/GitHub/slep_simce_adecuado
+Fecha  : 2026-12-30 11:13:35
+Totales: 79 carpetas, 443 archivos
+Nota   : todos los datos son publicos (Agencia de Calidad) y se versionan en el repo.
 
-- **Raiz:** `C:/GitHub/slep_simce_adecuado`
-- **Fecha:** 2026-12-18 15:06:08
-- **Totales:** 71 carpetas, 341 archivos
-- **Nota:** todos los datos son publicos (Agencia de Calidad) y se versionan en el repo.
-
-## Arbol
-
-```
 slep_simce_adecuado/
 ├── 10_utils/
 │   ├── fuentes/
 │   │   ├── gobCL_Bold.otf  (43.7K)
 │   │   └── gobCL_Regular.otf  (35.7K)
 │   ├── 10_alertas.R  (21.7K)
-│   ├── 10_configuracion.R  (4.09K)
+│   ├── 10_configuracion.R  (5.05K)
 │   ├── 10_html.R  (11.9K)
+│   ├── 10_leer_canonico.R  (8.92K)
 │   ├── 10_locale.R  (11.5K)
+│   ├── 10_postergaciones.R  (6.73K)
 │   ├── 10_utils.R  (12.7K)
 │   ├── 10_validar_portabilidad.R  (16.4K)
 │   ├── babel.min.js  (2.99M)
@@ -38,11 +36,11 @@ slep_simce_adecuado/
 │   │   │   └── tweaks-panel.jsx  (23.3K)
 │   │   ├── .gitkeep  (0)
 │   │   ├── 20261126_directorio_slep_total_comuna.xlsx  (60.4K)
+│   │   ├── 20261229_postergaciones_traspaso_slep.csv  (2.69K)
 │   │   ├── anexo_indicadores_simce.xlsx  (81.1K)
 │   │   ├── caracterizacion_establecimientos.xlsx  (16.5K)
 │   │   ├── diccionario_territorios.xlsx  (16.8K)
 │   │   ├── dim_slep_comunas.csv  (51.3K)
-│   │   ├── directorio_oficial_ee.csv  (3.6M)
 │   │   ├── glosas_directorio_oficial_ee.pdf  (457K)
 │   │   ├── glosas_simce_consolidado_simce.xlsx  (59.4K)
 │   │   ├── glosas_simce_resumen_cambios_simce_rbd_2014_2025.csv  (844)
@@ -72,17 +70,17 @@ slep_simce_adecuado/
 │           └── simce4b2025_rbd_final.xlsx  (1.05M)
 ├── 30_procesamiento/
 │   ├── 30_construir_auxiliares.R  (17.2K)
-│   ├── 31_leer_normalizar.R  (21.4K)
+│   ├── 31_leer_normalizar.R  (21.1K)
 │   ├── 32_agregar_comunal.R  (8.59K)
 │   ├── 33_fragmento_sitio.html  (6.53K)
 │   ├── 33_generar_html.R  (24.6K)
 │   ├── 33_motor_template.html  (295K)
-│   ├── 33_verificar_motor.R  (77.8K)
+│   ├── 33_verificar_motor.R  (81.5K)
 │   ├── 34_historico_pct_adecuado_costa_central.R  (6.19K)
-│   ├── 36_funciones_trayectorias.R  (39.1K)
-│   ├── 36_generar_trayectorias.R  (8.43K)
+│   ├── 36_funciones_trayectorias.R  (39.5K)
+│   ├── 36_generar_trayectorias.R  (8.54K)
 │   ├── 36_trayectorias_template.html  (80K)
-│   └── 36_verificar_trayectorias.R  (74.1K)
+│   └── 36_verificar_trayectorias.R  (75.1K)
 ├── 40_salidas/
 │   ├── intermedios/
 │   │   ├── .gitkeep  (0)
@@ -91,7 +89,7 @@ slep_simce_adecuado/
 │   │   ├── simce_comunal.parquet  (1.02M)
 │   │   ├── simce_rbd.parquet  (2.05M)
 │   │   ├── slep_cc_establecimientos.parquet  (5.68K)
-│   │   └── sleps_chile.parquet  (76K)
+│   │   └── sleps_chile.parquet  (74.5K)
 │   ├── historico_pct_adecuado_costa_central.xlsx  (12K)
 │   ├── motor_comparacion.html  (3.14M)
 │   └── trayectorias_traspasos.html  (2.12M)
@@ -110,26 +108,32 @@ slep_simce_adecuado/
 │   │   │   ├── 20260924_decision_regla_filas_y_publicacion_trayectorias.md  (5.73K)
 │   │   │   ├── 20260925_decision_cierre_pendientes_v34.md  (12.5K)
 │   │   │   ├── 20261109_decision_inclusion_resultados_simbologia.md  (5.5K)
-│   │   │   ├── 20261216_decision_directorio_slep_y_olas.md  (6.21K)
+│   │   │   ├── 20261216_decision_directorio_slep_y_olas.md  (6.5K)
 │   │   │   ├── 20261217_decision_simbologia_2014.md  (4.03K)
-│   │   │   └── 20261218_decision_avances_y_alertas.md  (5.98K)
+│   │   │   ├── 20261218_decision_avances_y_alertas.md  (6.16K)
+│   │   │   ├── 20261229_decision_directorio_canonico.md  (3.55K)
+│   │   │   ├── 20261229_decision_postergaciones_traspaso.md  (5.06K)
+│   │   │   └── 20261230_decision_anio_en_curso_2027.md  (2.57K)
 │   │   ├── .gitkeep  (0)
-│   │   ├── 50_datos_versionados_autorizados.md  (9.26K)
+│   │   ├── 50_datos_versionados_autorizados.md  (10.2K)
 │   │   ├── 50_diseno_ramas_deteccion.md  (15.4K)
-│   │   ├── 50_excepciones_estructura.md  (980)
+│   │   ├── 50_excepciones_estructura.md  (1.4K)
 │   │   ├── 50_locale_utf8.md  (5.77K)
 │   │   ├── 50_ordenacion_repositorio.md  (4.51K)
 │   │   ├── 50_revision_safari_trayectorias.md  (4.03K)
-│   │   ├── backlog_acumulativo.md  (77.2K)
-│   │   ├── ESTADO.md  (1.07K)
-│   │   ├── gobernanza_datos.md  (6.98K)
+│   │   ├── 50_triaje_auditorias.md  (17K)
+│   │   ├── backlog_acumulativo.md  (82.2K)
+│   │   ├── documentacion_tecnica_v1.md  (139K)
+│   │   ├── ESTADO.md  (1.11K)
+│   │   ├── gobernanza_datos.md  (7.6K)
+│   │   ├── guia_uso_v1.md  (36.1K)
 │   │   ├── informe_auditoria_prelanzamiento.md  (10.6K)
-│   │   ├── manifiesto_insumos.md  (5.82K)
-│   │   ├── POLITICA_PROYECTO.md  (75.4K)
+│   │   ├── manifiesto_insumos.md  (8.19K)
+│   │   ├── POLITICA_PROYECTO.md  (77.7K)
 │   │   ├── publicacion_github_pages.md  (5.11K)
 │   │   ├── referencia_glosas_simce.md  (9.7K)
 │   │   ├── resena_slep_simce_adecuado.md  (1.4K)
-│   │   └── SETTINGS_Y_PROMPTS_OPERACIONALES.md  (145K)
+│   │   └── SETTINGS_Y_PROMPTS_OPERACIONALES.md  (159K)
 │   ├── andamios/
 │   │   ├── logs/
 │   │   │   ├── 20260829_rescate_rotulos_y_precedente_c3_log_reanudacion.md  (15.7K)
@@ -139,18 +143,20 @@ slep_simce_adecuado/
 │   │   │   ├── 20260924_sesion33_errores_asistente.md  (3.37K)
 │   │   │   ├── 20260924_sesion34_errores_asistente.md  (2.68K)
 │   │   │   ├── 20260924_sesion35_errores_asistente.md  (27.8K)
-│   │   │   └── cierres_log.md  (67.1K)
+│   │   │   └── cierres_log.md  (83.1K)
 │   │   ├── 20260909_plan_spinoff_trayectoria_traspasos.md  (6.22K)
 │   │   ├── 20260911_brief_diseno_spinoff.md  (14.4K)
 │   │   ├── 20260911_filas_anomalas_simce_rbd.xlsx  (198K)
 │   │   ├── 20260917_instruccion_spinoff_trayectorias.md  (9.1K)
 │   │   ├── 20260924_contexto_referente_trayectorias.html  (18.1K)
+│   │   ├── 20261230_errores_asistente_sesion39.md  (5.35K)
+│   │   ├── 20261230_pendientes_sesion39.md  (5.46K)
 │   │   ├── mockup_trayectoria_traspasos.html  (1.6M)
-│   │   ├── paquete_cierre_v37.md  (41K)
+│   │   ├── paquete_cierre_v39.md  (35.5K)
 │   │   └── verificar_trayectorias.R  (6.25K)
 │   ├── auditorias_externas/
 │   │   ├── 202611/
-│   │   │   └── 20261119_154943_auditoria.md  (34.2K)
+│   │   │   └── 20261119_154943_auditoria.md  (34.3K)
 │   │   └── 202612/
 │   │       └── 20261201_122326_auditoria.md  (35.7K)
 │   ├── encargos/
@@ -241,19 +247,117 @@ slep_simce_adecuado/
 │   │   │   │   ├── 50_encargo.md  (73.8K)
 │   │   │   │   ├── 50_evaluacion.md  (4.59K)
 │   │   │   │   └── 50_log.md  (46K)
-│   │   │   └── 20261218_simbologia_2014/
+│   │   │   ├── 20261218_simbologia_2014/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_entorno.txt  (416)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (176)
+│   │   │   │   │   ├── 50_R_inventario.txt  (2.76K)
+│   │   │   │   │   ├── 50_sonda_marcas.R  (2.98K)
+│   │   │   │   │   ├── 50_sonda_motor_simb.R  (2.56K)
+│   │   │   │   │   ├── 50_sonda_rbd_simb.R  (2.13K)
+│   │   │   │   │   ├── 50_T1_parche.txt  (23.9K)
+│   │   │   │   │   └── 50_T2_parche.txt  (1.92K)
+│   │   │   │   ├── 50_encargo.md  (71.4K)
+│   │   │   │   ├── 50_evaluacion.md  (3.46K)
+│   │   │   │   └── 50_log.md  (54.7K)
+│   │   │   ├── 20261222_documentacion_g1_v1/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_base.txt  (41)
+│   │   │   │   │   ├── 50_0_entorno.txt  (401)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (338)
+│   │   │   │   │   ├── 50_crear_log.sh  (814)
+│   │   │   │   │   ├── 50_ficha_arranque.md  (619)
+│   │   │   │   │   ├── 50_g1.sh  (989)
+│   │   │   │   │   ├── 50_log_plantilla.md  (2.36K)
+│   │   │   │   │   ├── 50_medir.sh  (3.06K)
+│   │   │   │   │   ├── 50_medir_001.txt  (7.35K)
+│   │   │   │   │   ├── 50_r_inventario.txt  (2.98K)
+│   │   │   │   │   ├── 50_rederivar.sh  (1.88K)
+│   │   │   │   │   ├── 50_sonda_fuentes.sh  (1.08K)
+│   │   │   │   │   ├── 50_sonda_g1.R  (27.5K)
+│   │   │   │   │   ├── 50_sonda_insumos.sh  (2.45K)
+│   │   │   │   │   ├── 50_sonda_invariantes.sh  (2.37K)
+│   │   │   │   │   ├── 50_sonda_partida.sh  (1.66K)
+│   │   │   │   │   ├── 50_sonda_privacidad.sh  (2.68K)
+│   │   │   │   │   ├── 50_t1_inventario_fuentes.md  (18.2K)
+│   │   │   │   │   ├── 50_t2_citados.md  (5.83K)
+│   │   │   │   │   ├── 50_t2_libro_decisiones.md  (18.9K)
+│   │   │   │   │   ├── 50_t3_etapas_hitos.md  (10.6K)
+│   │   │   │   │   ├── 50_t3_fechas.md  (2.78K)
+│   │   │   │   │   ├── 50_t3_tabla_sesiones.md  (4.89K)
+│   │   │   │   │   ├── 50_t4_esquema_guia.md  (11K)
+│   │   │   │   │   ├── 50_t4_esquema_tecnico.md  (13.3K)
+│   │   │   │   │   ├── 50_utilidad.sh  (1.12K)
+│   │   │   │   │   └── 50_verificar_log.sh  (1.12K)
+│   │   │   │   ├── 50_encargo.md  (76.2K)
+│   │   │   │   ├── 50_evaluacion.md  (3.22K)
+│   │   │   │   └── 50_log.md  (57.5K)
+│   │   │   ├── 20261222_documentacion_g2_v1/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_base.txt  (41)
+│   │   │   │   │   ├── 50_0_entorno.txt  (401)
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (344)
+│   │   │   │   │   ├── 50_contrato_verificador.md  (3.93K)
+│   │   │   │   │   ├── 50_crear_log.sh  (814)
+│   │   │   │   │   ├── 50_fuentes.txt  (5.02K)
+│   │   │   │   │   ├── 50_g2.sh  (1.13K)
+│   │   │   │   │   ├── 50_log_plantilla.md  (2.64K)
+│   │   │   │   │   ├── 50_medir.sh  (3.06K)
+│   │   │   │   │   ├── 50_r_inventario.txt  (4.51K)
+│   │   │   │   │   ├── 50_rederivar.sh  (1.76K)
+│   │   │   │   │   ├── 50_sonda_g2.R  (51.4K)
+│   │   │   │   │   ├── 50_sonda_insumos.sh  (3.43K)
+│   │   │   │   │   ├── 50_sonda_invariantes.sh  (3.55K)
+│   │   │   │   │   ├── 50_sonda_partida.sh  (2.21K)
+│   │   │   │   │   ├── 50_sonda_privacidad.sh  (3.22K)
+│   │   │   │   │   ├── 50_t1_fichas_codigo.md  (48.3K)
+│   │   │   │   │   ├── 50_t1_fichas_decisiones.md  (30.8K)
+│   │   │   │   │   ├── 50_t1_fichas_registros.md  (25.7K)
+│   │   │   │   │   ├── 50_t4_respaldo_guia.md  (23.1K)
+│   │   │   │   │   ├── 50_t4_respaldo_tecnico.md  (213K)
+│   │   │   │   │   ├── 50_t4_vacios.md  (5.9K)
+│   │   │   │   │   ├── 50_t5_verificacion.md  (11.8K)
+│   │   │   │   │   ├── 50_t6_gobernanza.md  (3.85K)
+│   │   │   │   │   ├── 50_t7_manifiesto_guia.md  (1.16K)
+│   │   │   │   │   ├── 50_t7_manifiesto_tecnico.md  (6.22K)
+│   │   │   │   │   ├── 50_utilidad.sh  (1.76K)
+│   │   │   │   │   └── 50_verificar_log.sh  (1.12K)
+│   │   │   │   ├── 50_aprobacion_guia.md  (3.84K)
+│   │   │   │   ├── 50_encargo.md  (96.4K)
+│   │   │   │   ├── 50_evaluacion.md  (4.43K)
+│   │   │   │   ├── 50_guia_corregida.md  (36.6K)
+│   │   │   │   ├── 50_log.md  (75.4K)
+│   │   │   │   └── 50_revision_equipo.md  (6.73K)
+│   │   │   ├── 20261229_directorio_canonico/
+│   │   │   │   ├── anexos/
+│   │   │   │   │   ├── 50_0_entorno_esperado.txt  (176)
+│   │   │   │   │   ├── 50_md5_anexos.txt  (409)
+│   │   │   │   │   ├── 50_pasos.sh  (7.28K)
+│   │   │   │   │   ├── 50_sonda_directorio.R  (2.81K)
+│   │   │   │   │   ├── 50_sonda_salidas.R  (2.27K)
+│   │   │   │   │   ├── 50_T1_blobs.txt  (301)
+│   │   │   │   │   ├── 50_T1_parche.txt  (20.1K)
+│   │   │   │   │   ├── 50_T2_blobs.txt  (774)
+│   │   │   │   │   └── 50_T2_parche.txt  (45K)
+│   │   │   │   ├── 50_encargo.md  (15.1K)
+│   │   │   │   ├── 50_evaluacion.md  (1.45K)
+│   │   │   │   └── 50_log.md  (18.3K)
+│   │   │   └── 20261230_postergaciones_traspaso/
 │   │   │       ├── anexos/
-│   │   │       │   ├── 50_0_entorno.txt  (416)
 │   │   │       │   ├── 50_0_entorno_esperado.txt  (176)
-│   │   │       │   ├── 50_R_inventario.txt  (2.76K)
-│   │   │       │   ├── 50_sonda_marcas.R  (2.98K)
-│   │   │       │   ├── 50_sonda_motor_simb.R  (2.56K)
-│   │   │       │   ├── 50_sonda_rbd_simb.R  (2.13K)
-│   │   │       │   ├── 50_T1_parche.txt  (23.9K)
-│   │   │       │   └── 50_T2_parche.txt  (1.92K)
-│   │   │       ├── 50_encargo.md  (71.4K)
-│   │   │       ├── 50_evaluacion.md  (3.46K)
-│   │   │       └── 50_log.md  (54.7K)
+│   │   │       │   ├── 50_huella.R  (795)
+│   │   │       │   ├── 50_md5_anexos.txt  (498)
+│   │   │       │   ├── 50_pasos.sh  (8.57K)
+│   │   │       │   ├── 50_sonda_cambios.R  (3.5K)
+│   │   │       │   ├── 50_T1_blobs.txt  (747)
+│   │   │       │   ├── 50_T1_parche.txt  (39.4K)
+│   │   │       │   ├── 50_T2_blobs.txt  (673)
+│   │   │       │   ├── 50_T2_parche.txt  (45.6K)
+│   │   │       │   ├── 50_T3_blobs.txt  (234)
+│   │   │       │   └── 50_T3_parche.txt  (3.14K)
+│   │   │       ├── 50_encargo.md  (17.6K)
+│   │   │       ├── 50_evaluacion.md  (2.58K)
+│   │   │       └── 50_log.md  (21.6K)
 │   │   ├── historico/
 │   │   │   ├── 202606/
 │   │   │   │   ├── activa/
@@ -352,14 +456,14 @@ slep_simce_adecuado/
 │   │   │   │           ├── 20260926_verificaciones_s35l_log.md  (19K)
 │   │   │   │           └── 20260926_verificaciones_s35l2_log.md  (94.5K)
 │   │   │   └── 50_migracion_rutas.md  (15K)
-│   │   └── 50_indice_encargos.md  (6.26K)
+│   │   └── 50_indice_encargos.md  (8.19K)
 │   ├── estructura/
-│   │   ├── 20260926_235716_estructura.md  (18K)
-│   │   ├── 20260926_235716_estructura.txt  (18.1K)
-│   │   ├── 20261111_173415_estructura.md  (21.5K)
-│   │   ├── 20261111_173415_estructura.txt  (21.6K)
-│   │   ├── estructura_actual.md  (21.5K)
-│   │   └── estructura_actual.txt  (21.6K)
+│   │   ├── 20261218_150608_estructura.md  (25.3K)
+│   │   ├── 20261218_150608_estructura.txt  (25.4K)
+│   │   ├── 20261229_170028_estructura.md  (29.8K)
+│   │   ├── 20261229_170028_estructura.txt  (29.9K)
+│   │   ├── estructura_actual.md  (29.8K)
+│   │   └── estructura_actual.txt  (29.9K)
 │   ├── suite/
 │   │   ├── arquitectura_general_slep_simce_adecuado_standalone.html  (444K)
 │   │   ├── arquitectura_slep_simce_adecuado_standalone.html  (450K)
@@ -403,44 +507,43 @@ slep_simce_adecuado/
 │       │   ├── traspaso_cierre_v32.md  (27.5K)
 │       │   ├── traspaso_cierre_v33.md  (28K)
 │       │   ├── traspaso_cierre_v34.md  (26.9K)
-│       │   └── traspaso_cierre_v35.md  (42.2K)
-│       └── traspaso_cierre_v36.md  (32.2K)
+│       │   ├── traspaso_cierre_v35.md  (42.2K)
+│       │   ├── traspaso_cierre_v36.md  (32.2K)
+│       │   └── traspaso_cierre_v37.md  (35.7K)
+│       └── traspaso_cierre_v38.md  (24.4K)
 ├── Claude outputs/
 │   └── Informe Simce 2025 y Categoria de Desempeno 2026 SLEP Costa Central.docx  (13.3K)
 ├── docs/
 │   ├── index.html  (3.14M)
 │   └── trayectorias.html  (2.12M)
-├── .gitignore  (3.9K)
-├── .Renviron.example  (1.1K)
+├── .gitignore  (4.13K)
+├── .Renviron.example  (1.62K)
 ├── .Rprofile  (26)
 ├── 00_build.R  (2K)
 ├── 00_escanear_proyecto.R  (9.31K)
 ├── CLAUDE.md  (15.8K)
 ├── LICENSE  (11.1K)
 ├── NOTICE  (2.97K)
-├── README.md  (20.3K)
+├── README.md  (21.4K)
 ├── renv.lock  (110K)
 └── slep_simce_adecuado.Rproj  (220)
-```
 
-## Conteo por extension
-
-| Extension | Archivos |
-|---|---|
-| md | 191 |
-| r | 36 |
-| txt | 35 |
-| xlsx | 25 |
-| html | 14 |
-| (sin extension) | 9 |
-| js | 6 |
-| parquet | 6 |
-| jsx | 5 |
-| csv | 4 |
-| css | 3 |
-| otf | 2 |
-| docx | 1 |
-| example | 1 |
-| lock | 1 |
-| pdf | 1 |
-| rproj | 1 |
+Conteo por extension:
+  md                 238
+  txt                59
+  r                  44
+  xlsx               25
+  sh                 23
+  html               14
+  (sin extension)    9
+  js                 6
+  parquet            6
+  jsx                5
+  csv                4
+  css                3
+  otf                2
+  docx               1
+  example            1
+  lock               1
+  pdf                1
+  rproj              1

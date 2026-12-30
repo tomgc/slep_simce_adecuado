@@ -1,6 +1,6 @@
 # Backlog histórico acumulativo — slep_simce_adecuado
 
-- **Cobertura:** sesiones 1–38 (traspasos v01–v38). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s38 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
+- **Cobertura:** sesiones 1–39 (traspasos v01–v39). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s39 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
 - **Propósito:** registro acumulativo único de los cambios del proyecto, numerados correlativamente. Resuelve de forma definitiva la nota de continuidad heredada de v09 ("consolidar backlog v01–v08").
 - **Regla de mantenimiento:** este es un documento **vivo**. Cada traspaso de cierre futuro documenta solo su delta y **agrega aquí** sus ítems continuando la numeración. Los traspasos (inmutables) referencian este archivo en su sección 5 en lugar de duplicar el histórico.
 
@@ -48,14 +48,14 @@ detalle.
 
 | Código | Categoría | N° | % | Descripción y ejemplos |
 |--------|-----------|----|---|------------------------|
-| P | Pipeline R | 27 | 9,3% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
-| UI | Motor HTML / React / D3 | 104 | 35,9% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
-| D | Datos / Insumos | 14 | 4,8% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
-| DOC | Documentación | 69 | 23,8% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
-| REPO | Gobernanza del repo / Despliegue | 45 | 15,5% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
-| Infra | Infraestructura (escáner, orquestador, CI) | 15 | 5,2% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
-| DT | Deuda técnica | 16 | 5,5% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
-| **Total** | | **290** | **100,0%** | |
+| P | Pipeline R | 30 | 10,0% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
+| UI | Motor HTML / React / D3 | 104 | 34,6% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
+| D | Datos / Insumos | 14 | 4,7% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
+| DOC | Documentación | 74 | 24,6% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
+| REPO | Gobernanza del repo / Despliegue | 47 | 15,6% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
+| Infra | Infraestructura (escáner, orquestador, CI) | 16 | 5,3% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
+| DT | Deuda técnica | 16 | 5,3% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
+| **Total** | | **301** | **100,0%** | |
 
 ## Resumen estadístico por sesión
 
@@ -100,7 +100,8 @@ detalle.
 | 36 | v36 | 13 | no registrado | Inclusión de los resultados con simbología adicional de la Agencia, modal de simbología igual a las cifras, ordenación y mapa de hashes |
 | 37 | v37 | 19 | no registrado | SLEP 2027 en el motor y olas de la vista desde el directorio de SLEP, simbología de 2014 corregida y pestaña «Avances y alertas» con reglas en R |
 | 38 | v38 | 5 | no registrado | Triaje de auditorías externas, diseño de la ordenación y revisión de los traspasos 2027 |
-| **Total** | | **290** | | |
+| 39 | v39 | 11 | no registrado | Directorio desde el espacio común de bases, cinco comunas postergadas fuera de sus SLEP y publicación conjunta de los tres productos |
+| **Total** | | **301** | | |
 
 ## Detalle cronológico
 
@@ -578,3 +579,19 @@ detalle.
 290. [DOC] Publicación, con este cierre, del trabajo de la sesión de documentación (encargos G1 y G2 del 2026-12-22): 7 commits y cuatro archivos de revisión del expediente de G2.
 
 **Delta del backlog:** 5 entradas nuevas (286–290). Sin cambios de taxonomía. Total acumulado: 290. Sesión sin código: documentación y gobernanza del repositorio, con una entrada de datos por un cambio normativo externo.
+
+### Sesión 39 — 2026-12-30
+
+291. [P] El directorio oficial de establecimientos 2025 se lee del espacio común de bases (`leer_directorio()`, `ANIO_DIRECTORIO` y `10_utils/10_leer_canonico.R`), sin el identificador de personas naturales que traía el csv; las ocho salidas del pipeline quedan iguales (D39-1). Commit `2445f27`. Resuelve el pendiente 2 de v38.
+292. [DOC] Decisión D39-1, documentación técnica, manifiesto, gobernanza de datos y README al día con la lectura del directorio. Commit `ac36d32`.
+293. [REPO] `directorio_oficial_ee.csv` sale de la máquina con Windows (lo borró el titular el 2026-12-30), y el hallazgo A20261119_154943-03 del buzón pasa a `corregido`. Commit `1d40f84`.
+294. [P] Mejillones, Sierra Gorda, Rengo, Ñuñoa y Peñaflor, que postergaron su traspaso, salen de sus SLEP y de la ola 2027 con un archivo común a los tres productos hermanos, sin tocar la planilla; el paso se detiene si la planilla deja de traer el valor anotado (D39-2). Commit `247abee`. Resuelve el pendiente 3 de v38.
+295. [P] `ANIO_EN_CURSO` pasa a 2027 y el catálogo de SLEP llega hasta el año en curso, no hasta el siguiente (D39-3). Commit `247abee`.
+296. [Infra] Batería del motor con M17, que cuida el catálogo común de los tres productos (2.992 establecimientos) y el límite en el año en curso; pasa de 16 a 17 pruebas. Se agrega `.tests_postergaciones()`, con 9 casos, y la batería de la vista corrige las postergaciones por su cuenta. Commit `247abee`.
+297. [DOC] Decisiones D39-2 y D39-3, enmienda de D37-2 y documentos al día con las cinco comunas y el límite del catálogo. Commit `fb1ebdb`.
+298. [REPO] Publicación conjunta de los tres productos SIMCE hermanos con el mismo catálogo de SLEP; en este repositorio, D39-2 y D39-3 en GitHub Pages, verificada por md5 en la URL pública. Commit `ce9f3d9`.
+299. [DOC] Los encargos `20261229_directorio_canonico` y `20261230_postergaciones_traspaso`, con sus logs y evaluaciones versionados. Commits `3263107`, `1d40f84`, `981d4e7` y `092de4f`.
+300. [DOC] Coordinación de los tres productos hermanos en un tablero común, con la respuesta de este proyecto a las doce preguntas de alineamiento; el titular deja de llevar mensajes entre sesiones.
+301. [DOC] Repaso de la sesión: guía de uso y documentación técnica al día (655, 1.263 y 53 establecimientos, y el límite en 2027), decisiones con su publicación, y notas y errores de la sesión en `50_documentacion/andamios/`.
+
+**Delta del backlog:** 11 entradas nuevas (291–301). Sin cambios de taxonomía. Total acumulado: 301. Crece Pipeline R, con tres cambios de datos de referencia (directorio, postergaciones y límite del catálogo), y Documentación, por las decisiones y el repaso. Sin cambios de interfaz.
