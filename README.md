@@ -37,7 +37,8 @@ GitHub Pages sirve `docs/` en https://tomgc.github.io/slep_simce_adecuado/.
 00_build.R                       # Orquestador del pipeline
 00_escanear_proyecto.R           # Escáner canónico de estructura
 10_utils/
-  10_configuracion.R             # Guarda de locale, ruta_insumos() y años de la serie
+  10_configuracion.R             # Guarda de locale, insumos, directorio oficial y años de la serie
+  10_leer_canonico.R             # Ruta del espacio común de datos (copia de herramientas_dev)
   10_locale.R                    # Guarda de locale UTF-8
   10_utils.R                     # Funciones reutilizables
   10_html.R                      # Utilidades de los generadores de HTML (pasos 33 y 36)
@@ -52,7 +53,7 @@ GitHub Pages sirve `docs/` en https://tomgc.github.io/slep_simce_adecuado/.
 20_insumos/
   simce/4b/                      # xlsx por año (4° Básico)
   simce/2m/                      # xlsx por año (2° Medio)
-  auxiliares/                    # directorio oficial, listado SLEP, etc.
+  auxiliares/                    # directorio de SLEP, caracterización, glosas, etc.
 30_procesamiento/
   30_construir_auxiliares.R      # Insumos auxiliares -> parquets de catálogo
   31_leer_normalizar.R           # xlsx Simce -> simce_rbd.parquet
@@ -82,13 +83,17 @@ docs/                            # Lo publicado en GitHub Pages
 Los xlsx de Simce provienen del portal
 [informacionestadistica.agenciaeducacion.cl](https://informacionestadistica.agenciaeducacion.cl)
 y se versionan en el repo junto al código (son datos públicos, < 25 MB en total).
-No se requiere configuración adicional de rutas.
 
-El **directorio oficial MINEDUC** (`20_insumos/auxiliares/directorio_oficial_ee.csv`)
-**no se versiona**: contiene la columna MRUN (RUN enmascarado de sostenedores
-persona natural), un dato personal según la Ley 21.719 que el pipeline no utiliza.
-Se descarga del portal de datos abiertos de MINEDUC (directorio oficial de
-establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle en
+El **directorio oficial MINEDUC** no está en el repositorio: el archivo que se
+publica trae la columna MRUN (RUN enmascarado de sostenedores persona natural), un
+dato personal según la Ley 21.719 que el pipeline no utiliza. Los pasos 30 y 31 lo
+leen de `_canonico`, el espacio común de bases públicas del Área de Monitoreo, en un
+parquet que no trae esa columna ni el RUT del sostenedor (decisión D39-1,
+[`20261229_decision_directorio_canonico.md`](50_documentacion/activa/decisiones/20261229_decision_directorio_canonico.md)).
+`_canonico` está en el almacenamiento institucional del Servicio Local: fuera del
+equipo se puede leer el código y usar las páginas publicadas, y para volver a
+generarlas hay que descargar el directorio del portal de datos abiertos de MINEDUC y
+adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
 [`50_documentacion/activa/gobernanza_datos.md`](50_documentacion/activa/gobernanza_datos.md).
 
 ## Cómo correr en una máquina nueva
@@ -104,9 +109,10 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
    al `.Renviron` que lee R (su ruta la da `path.expand("~/.Renviron")` en la
    consola de R; en Windows suele estar en la carpeta Documentos) y reiniciar R,
    para que arranque con locale UTF-8 (ver "Portabilidad cross-OS").
-3. Descargar el **directorio oficial MINEDUC** (no versionado, ver "Datos de
-   entrada") y colocarlo en `20_insumos/auxiliares/directorio_oficial_ee.csv`.
-   Sin este archivo, los pasos 30 y 31 del pipeline fallan.
+3. Declarar en ese mismo `.Renviron` la variable `WORKSPACE_DATA_ROOT`, con la
+   carpeta que contiene `_canonico` (o `CANONICO_DATA_ROOT`, con la propia
+   `_canonico`), y reiniciar R. Sin ella, el paso 30 se detiene (ver "Datos de
+   entrada").
 4. Restaurar los paquetes de `renv.lock` (una sola vez; ver "Portabilidad
    cross-OS"):
    ```r
@@ -205,8 +211,11 @@ establecimientos educacionales) y se coloca en `20_insumos/auxiliares/`. Detalle
 - **`00_escanear_proyecto.R`**: genera el snapshot de estructura en
   `50_documentacion/estructura/` y auto-poda los snapshots antiguos (retiene 2).
 - **`10_utils/10_configuracion.R`**: guarda de locale UTF-8, `ruta_insumos()`
-  (los insumos viven en el propio repositorio) y las constantes `ANIO_INICIO` y
-  `ANIOS_SIN_SIMCE`. Lo cargan `00_build.R` y cada paso.
+  (los insumos propios viven en el repositorio), `leer_directorio()` con
+  `ANIO_DIRECTORIO` (el directorio oficial, D39-1) y las constantes `ANIO_INICIO`
+  y `ANIOS_SIN_SIMCE`. Lo cargan `00_build.R` y cada paso.
+- **`10_utils/10_leer_canonico.R`**: resuelve la ruta de una base de `_canonico`
+  desde su catálogo. Es copia idéntica de la de `herramientas_dev` y no se edita.
 - **`10_utils/10_alertas.R`**: `armar_alertas()` arma el bloque `alertas` del
   JSON del motor con `clasificar_alertas()` y `resumir_alertas()`;
   `.tests_alertas()` prueba las reglas con casos escritos a mano (D37-9).
@@ -321,8 +330,8 @@ Este proyecto se clona, configura y ejecuta igual en macOS y en Windows. El cont
 
 1. Instalar Git, R y Positron.
 2. Clonar el repositorio **fuera de OneDrive** (por ejemplo `~/Projects/slep_simce_adecuado`).
-3. La raíz de datos es el propio repositorio (`ruta_insumos()` de `10_utils/10_configuracion.R`): no hay variable que declarar. Copiar a `~/.Renviron` la línea `LANG` de `.Renviron.example`, para que R arranque con locale UTF-8, y reiniciar R. Si la locale no es UTF-8, la guarda de `10_utils/10_locale.R` intenta corregirla y, si no puede, detiene el proceso.
-4. Colocar el directorio oficial en `20_insumos/auxiliares/directorio_oficial_ee.csv` (no se versiona; ver "Datos de entrada").
+3. Los insumos propios viven en el repositorio (`ruta_insumos()` de `10_utils/10_configuracion.R`). Copiar a `~/.Renviron` la línea `LANG` de `.Renviron.example`, para que R arranque con locale UTF-8, y reiniciar R. Si la locale no es UTF-8, la guarda de `10_utils/10_locale.R` intenta corregirla y, si no puede, detiene el proceso.
+4. Declarar en `~/.Renviron` la carpeta del espacio común de datos, `WORKSPACE_DATA_ROOT` o `CANONICO_DATA_ROOT` (ver "Datos de entrada" y `.Renviron.example`).
 5. Restaurar el entorno de paquetes:
 
    ```r

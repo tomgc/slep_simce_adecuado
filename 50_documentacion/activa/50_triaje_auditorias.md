@@ -8,13 +8,13 @@ Sesión 38, 2026-12-18. Contrasta con `main` en `0aaabd0` los 87 hallazgos abier
 
 | Estado propuesto | Hallazgos |
 |---|---|
-| Abierto, confirmado hoy | 22 |
-| Abierto, en parte corregido | 2 |
+| Abierto, confirmado hoy | 21 |
+| Abierto, en parte corregido | 3 |
 | Requiere decisión del titular | 8 |
-| Abierto, sin casos hoy | 41 |
+| Abierto, sin casos hoy | 39 |
 | Sin verificar | 3 |
 | Descartable | 6 |
-| Corregido | 5 |
+| Corregido | 7 |
 | **Total** | **87** |
 
 ## Resumen por grupo
@@ -25,13 +25,13 @@ Sesión 38, 2026-12-18. Contrasta con `main` en `0aaabd0` los 87 hallazgos abier
 | B | Riesgo aceptado y documentado | 1 | 0 | 0 |
 | C | Histórico de Costa Central (paso 34, fuera de 00_build.R) | 9 | 4 | 9 |
 | D | Integridad de lo incrustado y carga por red | 8 | 8 | 0 |
-| E | Datos anómalos en lectura y agregación (decisión D1 del auditor) | 17 | 0 | 6 |
+| E | Datos anómalos en lectura y agregación (decisión D1 del auditor) | 17 | 1 | 6 |
 | F | Dependencia administrativa por año (decisión D2 del auditor) | 4 | 0 | 3 |
 | G | Fecha del HTML y reproducibilidad (decisión D4 del auditor) | 3 | 0 | 3 |
 | H | Robustez de utilidades, sin casos hoy | 19 | 0 | 0 |
 | I | Baterías de verificación | 5 | 2 | 0 |
 | J | Interfaz del motor y de la vista | 4 | 1 | 2 |
-| K | Gobernanza, documentación y herramientas | 12 | 9 | 0 |
+| K | Gobernanza, documentación y herramientas | 12 | 8 | 0 |
 
 ## Detalle
 
@@ -82,8 +82,8 @@ Sesión 38, 2026-12-18. Contrasta con `main` en `0aaabd0` los 87 hallazgos abier
 
 | Hallazgo | Fuente | Estado propuesto | Evidencia en main | Requiere al titular |
 |---|---|---|---|---|
-| A20261119_154943-03 | Buzón | Abierto, sin casos hoy | ANIO_DATOS_VIGENTE fijo (30 L47) y AGNO solo se imprime (L186 a L188), no se compara. | No |
-| AUD-024 | Rama | Abierto, sin casos hoy | Igual que A20261119_154943-03, más el dominio de COD_DEPE sin validar. | No |
+| A20261119_154943-03 | Buzón | Corregido | El paso 30 se detiene si el directorio no es del año ANIO_DATOS_VIGENTE (D39-1, encargo 20261229_directorio_canonico). | No |
+| AUD-024 | Rama | Abierto, en parte corregido | El año ya se compara, como en A20261119_154943-03; sigue el dominio de cod_depe sin validar. | No |
 | A20261201_122326-03 | Buzón | Abierto, sin casos hoy | distinct() sobre cuatro columnas (30 L230); comunas_chile.parquet: 345 filas, 0 códigos repetidos. | No |
 | A20261201_122326-05 | Buzón | Abierto, sin casos hoy | left_join sin control de multiplicidad (30 L369); sleps_chile.parquet: 0 RBD en más de un SLEP. | No |
 | A20261119_154943-05 | Buzón | Abierto, sin casos hoy | read_excel() sin col_types (31 L294); en los 18 xlsx, 0 columnas marca con texto después de una ventana de 1.000 filas solo numérica (lectura de los xlsx, sesión 38). | No |
@@ -167,8 +167,8 @@ Sesión 38, 2026-12-18. Contrasta con `main` en `0aaabd0` los 87 hallazgos abier
 | A20261119_154943-20 | Buzón | Abierto, confirmado hoy | 10_utils/10_validar_portabilidad.R distinto de plantillas/10_validar_portabilidad.R del kit. | No |
 | A20261201_122326-20 | Buzón | Abierto, confirmado hoy | Igual que A20261119_154943-20. | No |
 | AUD-020 | Rama | Abierto, confirmado hoy | El validador no escanea HTML ni JS y su detalle confunde; misma copia del kit. | No |
-| AUD-002 | Rama | Abierto, confirmado hoy | El manifiesto no registra fuente, corte ni md5 de directorio_oficial_ee.csv (0 menciones en manifiesto_insumos.md). | No |
-| AUD-012 | Rama | Abierto, en parte corregido | ANIO_DATOS_MAX del motor ya sale de los datos (plantilla L1966); siguen ANIO_DATOS_VIGENTE y ANIO_EN_CURSO como constantes a editar cada año. | No |
+| AUD-002 | Rama | Corregido | El manifiesto registra la fuente, el corte y los md5 del directorio oficial, que desde D39-1 se lee de `_canonico` (encargo 20261229_directorio_canonico). | No |
+| AUD-012 | Rama | Abierto, en parte corregido | ANIO_DATOS_MAX del motor ya sale de los datos (plantilla L1966); siguen ANIO_DATOS_VIGENTE, ANIO_DIRECTORIO y ANIO_EN_CURSO como constantes a editar cada año. | No |
 | AUD-018 | Rama | Sin verificar | Diferencias de regla entre motor y vista no declaradas en README; no se revisaron en este triaje. | No |
 | AUD-021 | Rama | Descartable | Informacional: renv necesita red en el primer arranque; no es un defecto del producto. | No |
 | AUD-022 | Rama | Abierto, confirmado hoy | Publicación manual sin control automático de baterías ni hashes (deuda declarada D35-21). | No |

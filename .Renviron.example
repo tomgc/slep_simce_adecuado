@@ -1,10 +1,10 @@
 # =============================================================================
 # .Renviron.example: plantilla de ~/.Renviron para este proyecto
 # -----------------------------------------------------------------------------
-# Sirve para que R arranque con locale UTF-8 (seccion de abajo). Copiar la
-# linea LANG a ~/.Renviron (archivo en tu carpeta de usuario, NO en el
-# proyecto) y reiniciar R. Este archivo de ejemplo SI se versiona; ~/.Renviron
-# jamas. No hay raiz de datos que declarar: los insumos viven en el propio
+# Sirve para que R arranque con locale UTF-8 y encuentre el espacio comun de
+# datos (secciones de abajo). Copiar las dos lineas a ~/.Renviron (archivo en
+# tu carpeta de usuario, NO en el proyecto) y reiniciar R. Este archivo de
+# ejemplo SI se versiona; ~/.Renviron jamas. Los insumos propios viven en el
 # repositorio (ruta_insumos() de 10_utils/10_configuracion.R).
 # =============================================================================
 
@@ -15,3 +15,11 @@
 # interactivos) escribe el texto acentuado escapado byte a byte, sin error
 # visible. R lee ~/.Renviron antes de parsear cualquier script.
 LANG=es_ES.UTF-8
+
+# =============================================================================
+# Espacio comun de datos (directorio oficial del Mineduc, decision D39-1)
+# =============================================================================
+# Carpeta que contiene _canonico, con barras / tambien en Windows. Si esta
+# estacion ya la declara para otro proyecto, no se repite. En su lugar se puede
+# declarar CANONICO_DATA_ROOT, con la ruta de la propia carpeta _canonico.
+WORKSPACE_DATA_ROOT=<carpeta que contiene _canonico>

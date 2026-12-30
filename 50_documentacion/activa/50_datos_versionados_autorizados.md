@@ -75,8 +75,11 @@ decisión propia documentada bajo la Ley 21.719
 La entrada `20_insumos/auxiliares/*.csv` **sí** lo alcanza en el verificador I8
 (`glob2rx()` la convierte en `^20_insumos/auxiliares/.*\.csv$`): si se versionara,
 I8 no lo marcaría. El archivo se mantiene fuera del repositorio **solo** porque lo
-ignora `.gitignore` (línea 44). Esa línea no debe quitarse ni relajarse, y
-ninguna revisión de la tabla anterior lo cubre.
+ignora `.gitignore` (regla general de `20_insumos/` y su propia línea en el
+bloque local). Esas reglas no se quitan ni se relajan mientras el archivo exista en
+el disco, y ninguna revisión de la tabla anterior lo cubre. Desde D39-1 el proyecto no lo
+usa: el directorio se lee de `_canonico`, sin esas columnas
+(`50_documentacion/activa/decisiones/20261229_decision_directorio_canonico.md`).
 
 **No cubre los `.parquet` de `40_salidas/intermedios/`.** No están versionados
 (`.gitignore`, línea 10) y por eso no le conciernen a I8. Si alguna vez se

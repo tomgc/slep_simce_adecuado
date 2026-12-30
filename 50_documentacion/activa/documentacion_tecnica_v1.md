@@ -140,7 +140,7 @@ slep_simce_adecuado/
 
 El árbol completo lo mide el escáner; la foto vigente es del 2026-12-18 [50_documentacion/estructura/estructura_actual.md].
 
-Código y datos comparten una sola raíz, el propio repositorio: no hay una carpeta de datos externa ni una variable de entorno que la declare, porque los insumos son publicaciones oficiales a nivel de establecimiento educacional [10_utils/10_configuracion.R, ruta_insumos(); 50_datos_versionados_autorizados.md].
+El código y los insumos propios comparten una sola raíz, el repositorio, porque son publicaciones oficiales a nivel de establecimiento educacional [10_utils/10_configuracion.R, ruta_insumos(); 50_datos_versionados_autorizados.md]. La excepción es el directorio oficial, que se lee del espacio común de datos, fuera del repositorio [D39-1].
 
 El proyecto declara cinco desvíos de la estructura común de la cartera, tres en la raíz y dos por el nombre de un archivo [50_excepciones_estructura.md]:
 
@@ -169,9 +169,9 @@ Los paquetes que el código llama directamente cumplen estos papeles:
 |---|---|
 | `renv` | Fijar y restaurar las versiones de los paquetes [README.md, Stack] |
 | `here` | Resolver las rutas desde la raíz del repositorio [README.md, Stack] |
-| `readxl` y `readr` | Leer las planillas y el directorio oficial [README.md, Stack; 30_procesamiento/30_construir_auxiliares.R] |
+| `readxl` | Leer las planillas [README.md, Stack; 30_procesamiento/30_construir_auxiliares.R] |
 | `dplyr` y `tidyr` | Transformar y agregar [README.md, Stack] |
-| `arrow` | Leer y escribir los archivos intermedios en parquet [README.md, Stack] |
+| `arrow` | Leer y escribir los archivos intermedios en parquet, y leer el directorio oficial [README.md, Stack; 10_utils/10_configuracion.R, leer_directorio()] |
 | `jsonlite` | Escribir los datos que se incrustan en las páginas [README.md, Stack] |
 | `V8` y `openssl` | Transpilar la interfaz del motor y comprobar la huella de React, ReactDOM y Babel [30_procesamiento/33_generar_html.R, transpilar_jsx(); 30_procesamiento/33_generar_html.R, verificar_vendor()] |
 | `openxlsx` | Escribir el histórico de Costa Central [30_procesamiento/34_historico_pct_adecuado_costa_central.R] |
@@ -197,16 +197,16 @@ Herramientas fuera de R:
 
 El paquete `suitedoc`, que genera la suite, queda fuera de `renv.lock` porque su origen es privado y este repositorio es público [D35-18]. Ningún paso del pipeline lo necesita [00_build.R].
 
-La única variable de entorno que se configura es `LANG`, para que R arranque con codificación UTF-8 [.Renviron.example]. Si la codificación no es UTF-8, una guarda intenta corregirla y, si no puede, detiene el proceso [10_utils/10_locale.R, asegurar_locale_utf8()].
+Se configuran dos variables de entorno: `LANG`, para que R arranque con codificación UTF-8, y `WORKSPACE_DATA_ROOT` (o `CANONICO_DATA_ROOT`), con la que se encuentra el espacio común de datos [.Renviron.example; D39-1]. Si la codificación no es UTF-8, una guarda intenta corregirla y, si no puede, detiene el proceso [10_utils/10_locale.R, asegurar_locale_utf8()].
 
 ## 6. Fuentes de datos e insumos
 
-Todos los insumos viven en `20_insumos/`, dentro del repositorio [10_utils/10_configuracion.R, ruta_insumos()]. Ninguno trae datos por estudiante [gobernanza_datos.md, §1].
+Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio oficial [10_utils/10_configuracion.R, ruta_insumos(); D39-1]. Ninguno trae datos por estudiante [gobernanza_datos.md, §1].
 
 | Insumo y ubicación | Qué es y quién lo produce | Cuándo llega | Quién lo lee | Régimen de datos |
 |---|---|---|---|---|
 | Bases Simce, en `20_insumos/simce/2m/` y `20_insumos/simce/4b/` | Resultados por establecimiento educacional, prueba y grupo socioeconómico, de la Agencia de Calidad de la Educación: 18 archivos, nueve años por nivel [manifiesto_insumos.md, Archivos esperados] | Con cada publicación de la Agencia; un año puede entrar primero como preliminar [manifiesto_insumos.md, Convención canónica] | Paso 31 [30_procesamiento/31_leer_normalizar.R] | Público y versionado [gobernanza_datos.md, §1.1] |
-| `20_insumos/auxiliares/directorio_oficial_ee.csv` | Directorio nacional de establecimientos educacionales, del Ministerio de Educación; se usa el corte 2025 [D36-2; gobernanza_datos.md, §1.1] | Una vez al año [gobernanza_datos.md, §5] | Pasos 30 y 31 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/31_leer_normalizar.R] | Público en su origen, pero trae un dato personal que el proyecto no usa: no se versiona y cada quien lo descarga [D21-1; README.md, Datos de entrada] |
+| Directorio oficial, en el espacio común de datos (`_canonico`), conjunto `directorio_ee` | Directorio nacional de establecimientos educacionales, del Ministerio de Educación; se usa el corte 2025 [D36-2; manifiesto_insumos.md, Directorio oficial de establecimientos] | Una vez al año [manifiesto_insumos.md, Directorio oficial de establecimientos] | Pasos 30 y 31 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/31_leer_normalizar.R] | Público en su origen, con un dato personal que el proyecto no usa: se lee una copia que no lo trae, y no se versiona [D21-1; D39-1] |
 | `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx` | Directorio de SLEP por comuna, del Ministerio de Educación: 346 filas, con el año y el mes de traspaso [manifiesto_insumos.md, Directorio de SLEP por comuna; gobernanza_datos.md, §1.1] | Con cada versión nueva, que se copia con su nombre fechado [20261216_decision_directorio_slep_y_olas.md, Riesgos y cómo se actualiza] | Pasos 30 y 36 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/36_funciones_trayectorias.R, ARCHIVO_OLAS] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/caracterizacion_establecimientos.xlsx` | Comuna, macrozona, emplazamiento e índice de vulnerabilidad de los establecimientos educacionales de Costa Central; es de elaboración interna [gobernanza_datos.md, §1.1] | No registrado [gobernanza_datos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional, sin datos personales, y versionado [gobernanza_datos.md, §1.1] |
 | `20_insumos/auxiliares/anexo_indicadores_simce.xlsx` | De su hoja `00_RBDs_no_SIMCE` sale la lista de establecimientos educacionales que no rinden el Simce [30_procesamiento/30_construir_auxiliares.R] | No registrado [manifiesto_insumos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional y versionado [50_datos_versionados_autorizados.md] |
@@ -282,16 +282,33 @@ Cada apartado describe un archivo, en orden de ejecución: primero el orquestado
 
 | Campo | Contenido |
 |---|---|
-| Propósito | Punto de arranque de todo proceso de R del pipeline: instala la guarda de codificación y declara las constantes de la serie y de la regla de inclusión |
-| Insumos | `10_utils/10_locale.R` |
+| Propósito | Punto de arranque de todo proceso de R del pipeline: instala la guarda de codificación, da acceso a los insumos y declara las constantes de la serie y de la regla de inclusión |
+| Insumos | `10_utils/10_locale.R` y `10_utils/10_leer_canonico.R`; `leer_directorio()` lee además el directorio oficial |
 | Salidas | Ninguna |
-| Funciones que define | `ruta_insumos()` |
-| Constantes que usa | `ANIO_INICIO` (2014), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Funciones que define | `ruta_insumos()` y `leer_directorio()` |
+| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2014), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
 | Paso que lo corre | Lo cargan el orquestador y cada paso [README.md, Responsabilidades por archivo] |
 
 #### `ruta_insumos()`
 
 Recibe los tramos de una ruta y la devuelve completa dentro de `20_insumos/`, en el propio repositorio. Implementa la raíz unificada de código y datos, y la usa el validador de portabilidad para comprobar que la raíz existe [10_utils/10_configuracion.R, ruta_insumos(); 10_utils/10_validar_portabilidad.R].
+
+#### `leer_directorio()`
+
+Recibe los nombres de las columnas, en minúsculas. Devuelve esas columnas del directorio oficial del año `ANIO_DIRECTORIO`, todas como texto y tal como las publica la fuente. Implementa D39-1. La usan los pasos 30 y 31 [10_utils/10_configuracion.R, leer_directorio(); 30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/31_leer_normalizar.R].
+
+### `10_utils/10_leer_canonico.R`
+
+| Campo | Contenido |
+|---|---|
+| Propósito | Encontrar y leer las bases públicas del espacio común de datos, sin rutas fijas |
+| Insumos | El catálogo de `_canonico` y los parquet que nombra |
+| Salidas | Ninguna |
+| Funciones que define | `ruta_canonico()`, `leer_archivo_catalogo()`, `catalogo_canonico()`, `ruta_parquet_canonico()`, `reparar_codificacion()`, `leer_canonico()` y cuatro internas |
+| Constantes que usa | Ninguna; lee las variables de entorno `CANONICO_DATA_ROOT` y `WORKSPACE_DATA_ROOT` |
+| Paso que lo corre | Lo carga `10_utils/10_configuracion.R` [10_utils/10_configuracion.R] |
+
+El archivo es copia idéntica de una función común a la cartera de proyectos, y no se edita aquí [10_utils/10_leer_canonico.R]. Este proyecto usa solo `ruta_parquet_canonico()`, que devuelve la ruta de la base y se detiene con un mensaje si la carpeta, el año o el archivo no están [10_utils/10_configuracion.R, leer_directorio(); 10_utils/10_leer_canonico.R, ruta_parquet_canonico()].
 
 ### `10_utils/10_locale.R`
 
@@ -367,7 +384,7 @@ No recibe nada. Escribe un archivo temporal con una violación, comprueba que el
 | Campo | Contenido |
 |---|---|
 | Propósito | Construir los catálogos de comunas, de SLEP y de establecimientos educacionales que usan los demás pasos |
-| Insumos | De `20_insumos/auxiliares/`: `anexo_indicadores_simce.xlsx`, `caracterizacion_establecimientos.xlsx`, `directorio_oficial_ee.csv` y `20261126_directorio_slep_total_comuna.xlsx` |
+| Insumos | De `20_insumos/auxiliares/`: `anexo_indicadores_simce.xlsx`, `caracterizacion_establecimientos.xlsx` y `20261126_directorio_slep_total_comuna.xlsx`; y el directorio oficial, con `leer_directorio()` |
 | Salidas | En `40_salidas/intermedios/`: `slep_cc_establecimientos.parquet`, `comunas_chile.parquet`, `sleps_chile.parquet` y `establecimientos_chile.parquet` |
 | Funciones que define | Ninguna |
 | Constantes que usa | `ANIO_DATOS_VIGENTE` (2025), el último año con datos, y `ANIO_EN_CURSO` (2026), que se actualiza a mano cada año |
@@ -375,14 +392,14 @@ No recibe nada. Escribe un archivo temporal con una violación, comprueba que el
 
 En tres de sus cuatro catálogos toma solo establecimientos educacionales en funcionamiento y con matrícula; el de Costa Central sale de la caracterización, sin ese filtro. El año de traspaso sale de la columna que registra las postergaciones; los SLEP ya traspasados entran con los establecimientos de su dependencia, y los que se traspasan hasta el año siguiente al año en curso, con los municipales de sus comunas [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D37-1; D37-2].
 
-El paso se detiene si falta una columna, si un año de traspaso no es numérico o si la lista de los que no rinden el Simce no es la esperada [30_procesamiento/30_construir_auxiliares.R].
+El paso se detiene si falta una columna, si el directorio oficial no es del año `ANIO_DATOS_VIGENTE`, si un año de traspaso no es numérico o si la lista de los que no rinden el Simce no es la esperada [30_procesamiento/30_construir_auxiliares.R].
 
 ### `30_procesamiento/31_leer_normalizar.R`
 
 | Campo | Contenido |
 |---|---|
 | Propósito | Leer las bases Simce, corregir sus anomalías y dejarlas en una sola tabla |
-| Insumos | Las bases de `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, y `20_insumos/auxiliares/directorio_oficial_ee.csv` |
+| Insumos | Las bases de `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, y el directorio oficial, con `leer_directorio()` |
 | Salidas | `40_salidas/intermedios/simce_rbd.parquet`, con una fila por establecimiento educacional, prueba, año y nivel |
 | Funciones que define | `extraer_prueba()`, `codigo_simbologia()` y `leer_un_xlsx()` |
 | Constantes que usa | `ANIO_INICIO`, `ANIOS_SIN_SIMCE`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
@@ -999,8 +1016,8 @@ La pantalla «Avances y alertas» admite el país, una región, un SLEP o una co
 
 1. Instala Git, R 4.5 y, si vas a correr las baterías, Google Chrome. Positron es el entorno recomendado [README.md, Matriz de dependencias de sistema].
 2. Clona el repositorio fuera de una carpeta sincronizada con la nube y abre `slep_simce_adecuado.Rproj`, que fija la raíz de las rutas [README.md, Cómo correr en una máquina nueva; README.md, Configuración de una máquina nueva].
-3. Copia la línea `LANG` de `.Renviron.example` a tu archivo `.Renviron` de usuario y reinicia R. No hay ninguna raíz de datos que declarar [.Renviron.example; README.md, Configuración de una máquina nueva].
-4. Descarga el directorio oficial de establecimientos educacionales desde el portal de datos abiertos del Ministerio de Educación y guárdalo como `20_insumos/auxiliares/directorio_oficial_ee.csv`. Sin él fallan los pasos 30 y 31 [README.md, Datos de entrada; README.md, Cómo correr en una máquina nueva].
+3. Copia la línea `LANG` de `.Renviron.example` a tu archivo `.Renviron` de usuario [.Renviron.example; README.md, Configuración de una máquina nueva].
+4. Declara en el mismo archivo la variable `WORKSPACE_DATA_ROOT`, con la carpeta que contiene `_canonico`, y reinicia R. Sin ella se detiene el paso 30, que lee de ahí el directorio oficial [D39-1; README.md, Datos de entrada; README.md, Cómo correr en una máquina nueva].
 5. Restaura los paquetes con `renv::restore()`. No instales paquetes a mano: las versiones salen de `renv.lock` [README.md, Configuración de una máquina nueva].
 
 ### 11.2 Correr el pipeline
@@ -1021,7 +1038,7 @@ La pantalla «Avances y alertas» admite el país, una región, un SLEP o una co
 
 1. Guarda las dos bases en `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, con el nombre que fija la convención: nivel, año y estado. El paso 31 toma el año de ahí, sin editar el código [manifiesto_insumos.md, Convención canónica; manifiesto_insumos.md, Política de versionado].
 2. Antes de versionarlas, revisa su contenido y registra la autorización, como pide la lista de datos versionados [50_datos_versionados_autorizados.md, Cómo se amplía].
-3. Revisa `ANIO_DATOS_VIGENTE` y `ANIO_EN_CURSO`, que se escriben a mano [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D37-2, Riesgos y cómo se actualiza].
+3. Revisa `ANIO_DATOS_VIGENTE`, `ANIO_DIRECTORIO` y `ANIO_EN_CURSO`, que se escriben a mano; los dos primeros cambian juntos [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D39-1, Riesgos y cómo se actualiza; D37-2, Riesgos y cómo se actualiza].
 
 El Simce 2026 se incorporará junto con el directorio oficial 2026, porque el cambio de directorio mueve las olas y el referente de la vista [D36-2; traspaso v37 §11].
 
@@ -1092,8 +1109,8 @@ Mantenimiento periódico:
 
 | Tarea | Cuándo | Qué se toca |
 |---|---|---|
-| Agregar un año de Simce | Cuando la Agencia publique la base [traspaso v37 §11; D35-19] | Las bases de `20_insumos/simce/` y `ANIO_DATOS_VIGENTE` [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE] |
-| Reemplazar el directorio oficial | Una vez al año [gobernanza_datos.md, §6] | `20_insumos/auxiliares/directorio_oficial_ee.csv`, fuera del control de versiones [gobernanza_datos.md, §4] |
+| Agregar un año de Simce | Cuando la Agencia publique la base [traspaso v37 §11; D35-19] | Las bases de `20_insumos/simce/`, `ANIO_DATOS_VIGENTE` y `ANIO_DIRECTORIO` [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D39-1, Riesgos y cómo se actualiza] |
+| Pasar al directorio oficial de otro año | Junto con la base Simce de ese año [D36-2] | `ANIO_DIRECTORIO` y `ANIO_DATOS_VIGENTE`; el archivo lo mantiene el espacio común de datos [D39-1, Riesgos y cómo se actualiza] |
 | Actualizar el año en curso | Cada año, a mano [D37-2, Riesgos y cómo se actualiza] | `ANIO_EN_CURSO` [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
 | Reemplazar el directorio de SLEP por comuna | Cuando haya una versión nueva [D37-1, Riesgos y cómo se actualiza] | El archivo, su nombre en tres lugares y los valores esperados de la batería de la vista [D37-1, Riesgos y cómo se actualiza] |
 | Pasar una ola futura a vigente | Cuando la serie llegue a ese año; el build se detiene si el orden declarado no coincide con el catálogo [30_procesamiento/36_funciones_trayectorias.R, construir_datos_trayectorias()] | `OLAS_FUTURAS` y `ORDEN_SLEP` [30_procesamiento/36_funciones_trayectorias.R, ORDEN_SLEP] |
@@ -1127,7 +1144,7 @@ Mantenimiento periódico:
 
 ### 14.2 Índice de decisiones
 
-49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 127 filas, 53 con registro y 74 sin él [libro de decisiones].
+49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 128 filas, 54 con registro y 74 sin él [libro de decisiones].
 
 | Identificador | Fecha | Tipo | Estado | Archivo |
 |---|---|---|---|---|
@@ -1184,6 +1201,7 @@ Mantenimiento periódico:
 | D37-7 | 2026-12-17 | metodológica | vigente | 20261217_decision_simbologia_2014.md |
 | D37-8 | 2026-12-17 | interfaz | vigente | 20261217_decision_simbologia_2014.md |
 | D37-9 | 2026-12-18 | metodológica | vigente | 20261218_decision_avances_y_alertas.md |
+| D39-1 | 2026-12-29 | arquitectura | vigente | 20261229_decision_directorio_canonico.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
@@ -1433,7 +1451,8 @@ Los escribe el paso 30, y `README.md` no trae su esquema [30_procesamiento/30_co
 | Pauta y habilidad | Pauta de documentación técnica, versión 0.1; habilidad de documentación de proyectos, versión 0.3 [manifiesto] |
 | Vía | Generación completa desde los registros y el código, con verificación independiente [manifiesto] |
 | Secciones | 16 de 16 [manifiesto] |
-| Scripts con ficha | 18 de 18, más las tres plantillas HTML [manifiesto; §8] |
+| Scripts con ficha | 18 de 18, más las tres plantillas HTML [manifiesto; §8]; 19 con la actualización parcial |
 | Decisiones metodológicas con ficha | 13 de 13 seleccionadas [libro de decisiones; §9] |
 | Identificadores con registro | 49 de 123 citados [libro de decisiones] |
 | Con qué se generó | Consta en el manifiesto de la generación [manifiesto] |
+| Actualización parcial | 2026-12-29: la lectura del directorio oficial, en las secciones 4, 5, 6, 8, 11, 13 y 14.2, con la ficha de `10_utils/10_leer_canonico.R`; el resto sigue documentando el commit de arriba [D39-1] |

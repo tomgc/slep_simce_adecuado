@@ -12,17 +12,17 @@ El proyecto compara resultados SIMCE por estándares de aprendizaje a nivel de
 **establecimiento educacional**, comuna, SLEP, región y país, segmentados por grupo
 socioeconómico (GSE). No trata datos por estudiante.
 
-### 1.1 Insumos (en `20_insumos/`)
+### 1.1 Insumos (en `20_insumos/`, salvo el directorio oficial)
 
 | Insumo | Origen | Datos | Clasificación |
 |--------|--------|-------|---------------|
 | `simce/{4b,2m}/*.xlsx` | Agencia de Calidad (público) | Resultados por establecimiento educacional × año × nivel × prueba × GSE (agregados, % por estándar, nº evaluados) | No personal (institucional) |
 | `auxiliares/caracterizacion_establecimientos.xlsx` | Interno | RBD, nombre del establecimiento, comuna, macrozona, emplazamiento, IVE | No personal (institucional) |
 | `auxiliares/20261126_directorio_slep_total_comuna.xlsx` | MINEDUC (público) | SLEP, comunas, región, fechas de traspaso | No personal (institucional) |
-| `auxiliares/directorio_oficial_ee.csv` | MINEDUC (público) | Directorio nacional, 58 columnas. **Contiene MRUN** (RUN enmascarado de sostenedores persona natural, 946 filas) y RUT_SOSTENEDOR (14.819, todos persona jurídica) | **Mixto**: la mayoría institucional; **MRUN = dato personal** |
+| Directorio oficial 2025, en `_canonico` (D39-1) | MINEDUC (público) | Directorio nacional, en un parquet **sin** `MRUN` ni `RUT_SOSTENEDOR`. El original que publica MINEDUC sí los trae (946 filas con el RUN enmascarado de sostenedores persona natural y 14.819 RUT, todos de persona jurídica) | Lo que lee el proyecto: no personal (institucional). El original: **mixto**, porque **MRUN = dato personal** |
 
-El directorio crudo **se de-versiona** (ver §4): su MRUN es dato personal que el
-proyecto no utiliza.
+El directorio crudo no se versiona (D21-1) y, desde D39-1, tampoco hace falta en el
+disco: el pipeline lee solo las columnas que usa, de una copia que no trae el MRUN.
 
 ### 1.2 Producto publicado (`docs/index.html`)
 
@@ -40,7 +40,7 @@ natural cruza al producto.**
   RUT de sostenedor **persona jurídica**. Son datos de la institución, no de una
   persona natural.
 - **Personal:** **MRUN** (RUN enmascarado de sostenedor persona natural) presente
-  en el directorio crudo. No se utiliza ni se publica; se de-versiona.
+  en el directorio crudo. No se utiliza, no se lee ni se publica.
 - **Sensible:** ninguno. El proyecto no trata datos sensibles (salud, origen,
   etc.) ni datos por estudiante.
 
@@ -62,8 +62,8 @@ natural en el producto.
 - **Se publica** (GitHub Pages, `docs/index.html`): el motor con datos agregados por
   establecimiento educacional / territorio, sin dato personal.
 - **No se versiona** el directorio crudo MINEDUC (`directorio_oficial_ee.csv`) por
-  contener MRUN (minimización; principio repo_publico). Permanece **solo en disco
-  local**, regenerable desde MINEDUC.
+  contener MRUN (minimización; principio repo_publico). Desde D39-1 el proyecto no
+  lo usa.
 - **No se versionan** los intermedios `.parquet` (regenerables) ni el HTML de
   `40_salidas/` (regenerable).
 
@@ -71,9 +71,11 @@ natural en el producto.
 
 - Insumos públicos versionados: `20_insumos/` (xlsx de la Agencia y auxiliares
   institucionales).
-- Directorio crudo MINEDUC: **solo en disco local** del titular (no versionado);
-  re-descargable desde el portal MINEDUC 1×/año. Para correr el pipeline en una
-  máquina nueva hay que colocarlo en `20_insumos/auxiliares/directorio_oficial_ee.csv`.
+- Directorio oficial MINEDUC: en `_canonico`, el espacio común de bases públicas del
+  Área de Monitoreo, en el almacenamiento institucional. Ahí se guardan el original y
+  el parquet sin MRUN ni RUT, que es lo único que lee este proyecto (D39-1). Para
+  correr el pipeline en una máquina nueva se declara `WORKSPACE_DATA_ROOT` o
+  `CANONICO_DATA_ROOT` en `~/.Renviron`.
 - Intermedios y producto: `40_salidas/` (no versionados, regenerables con
   `00_build.R`).
 - Copia publicada: `docs/index.html`.
@@ -81,8 +83,8 @@ natural en el producto.
 ## 6. Período de retención
 
 Los datos son públicos y se conservan mientras el proyecto esté activo. El
-directorio crudo local se reemplaza en cada actualización anual MINEDUC (no se
-acumulan versiones históricas del crudo). Los intermedios se regeneran y
+directorio oficial lo conserva `_canonico`, con una carpeta por año; este proyecto no
+necesita copia, y la que quedaba en el disco la borra el titular (D39-1). Los intermedios se regeneran y
 sobrescriben en cada corrida.
 
 ## 7. Procedimiento ante incidente de seguridad
@@ -102,7 +104,7 @@ sobrescriben en cada corrida.
 
 - Producto publicado: **sin dato personal** (verificado por doble vía).
 - Insumo `directorio_oficial_ee.csv`: **de-versionado** going-forward (MRUN fuera
-  del control de versiones).
+  del control de versiones). Desde el 2026-12-29 el pipeline no lo usa (D39-1).
 
 ### 8.1 Riesgo residual del historial (aceptado)
 

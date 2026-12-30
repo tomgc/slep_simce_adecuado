@@ -108,6 +108,31 @@ posterior a 2029 queda como postergada sin fecha (D37-5).
 - **Versionado:** se versiona, con su fila en
   `50_datos_versionados_autorizados.md` (D37-4).
 
+## Directorio oficial de establecimientos
+
+No está en `20_insumos/`: los pasos 30 y 31 lo leen de `_canonico`, el espacio
+común de bases públicas del Área de Monitoreo, con `leer_directorio()` (D39-1,
+`decisiones/20261229_decision_directorio_canonico.md`).
+
+- **Fuente:** Ministerio de Educación, portal de datos abiertos, «Directorio
+  Oficial EE 2025». Conjunto `directorio_ee`, año 2025, edición 1 del catálogo
+  de `_canonico`.
+- **Fecha de corte:** 2025-04-30. **Descarga registrada:** 2026-10-30.
+- **Periodicidad:** una vez al año, con corte al 30 de abril.
+- **Original:** `20250926_Directorio_Oficial_EE_2025_20250430_WEB.csv`,
+  3.778.137 bytes, md5 `80be2b37bf1879dd47875422641bd297`. Es el mismo archivo que
+  el proyecto usó como `directorio_oficial_ee.csv` hasta el 2026-12-29.
+- **Lo que se lee:** `directorio_ee_2025.parquet`, md5
+  `085b4915f3aa4de461ff8c430d81a6f2`: 16.768 establecimientos, sin `mrun` ni
+  `rut_sostenedor`.
+- **Columnas que usa el proyecto:** `agno`, `rbd`, `nom_rbd`, `cod_com_rbd`,
+  `nom_com_rbd`, `cod_reg_rbd`, `nom_reg_rbd_a`, `cod_depe`, `cod_depe2`,
+  `matricula` y `estado_estab`.
+- **Regla de actualización:** cambia con `ANIO_DIRECTORIO`
+  (`10_utils/10_configuracion.R`), y se actualizan aquí el corte y los md5, que
+  están en el catálogo de `_canonico`.
+- **Versionado:** no se versiona ningún archivo del directorio.
+
 ## Política de versionado
 
 - Los 18 xlsx SIMCE crudos (`20_insumos/simce/{2m,4b}/`) **sí** se versionan:

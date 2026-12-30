@@ -188,7 +188,7 @@ archivos — el problema es específico al campo de código.
 **Detección y remediación en `31_leer_normalizar.R`:** se detecta cuando
 más del 50% de los valores tiene menos de 4 dígitos. En esos casos se
 recupera `cod_com_rbd` haciendo lookup contra el directorio oficial
-(`20_insumos/auxiliares/directorio_oficial_ee.csv`, snapshot 2025) usando
+(corte 2025, leído de `_canonico` con `leer_directorio()`, D39-1) usando
 `rbd` como llave. Los tres archivos recuperan al 100% de sus RBDs.
 
 **Asunción operativa:** un mismo RBD no cambia de comuna entre años. Es
