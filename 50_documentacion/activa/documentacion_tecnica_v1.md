@@ -208,6 +208,7 @@ Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio 
 | Bases Simce, en `20_insumos/simce/2m/` y `20_insumos/simce/4b/` | Resultados por establecimiento educacional, prueba y grupo socioeconómico, de la Agencia de Calidad de la Educación: 18 archivos, nueve años por nivel [manifiesto_insumos.md, Archivos esperados] | Con cada publicación de la Agencia; un año puede entrar primero como preliminar [manifiesto_insumos.md, Convención canónica] | Paso 31 [30_procesamiento/31_leer_normalizar.R] | Público y versionado [gobernanza_datos.md, §1.1] |
 | Directorio oficial, en el espacio común de datos (`_canonico`), conjunto `directorio_ee` | Directorio nacional de establecimientos educacionales, del Ministerio de Educación; se usa el corte 2025 [D36-2; manifiesto_insumos.md, Directorio oficial de establecimientos] | Una vez al año [manifiesto_insumos.md, Directorio oficial de establecimientos] | Pasos 30 y 31 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/31_leer_normalizar.R] | Público en su origen, con un dato personal que el proyecto no usa: se lee una copia que no lo trae, y no se versiona [D21-1; D39-1] |
 | `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx` | Directorio de SLEP por comuna, del Ministerio de Educación: 346 filas, con el año y el mes de traspaso [manifiesto_insumos.md, Directorio de SLEP por comuna; gobernanza_datos.md, §1.1] | Con cada versión nueva, que se copia con su nombre fechado [20261216_decision_directorio_slep_y_olas.md, Riesgos y cómo se actualiza] | Pasos 30 y 36 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/36_funciones_trayectorias.R, ARCHIVO_OLAS] | Público y versionado [50_datos_versionados_autorizados.md] |
+| `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` | Comunas que postergaron su traspaso después de la fecha del directorio de SLEP, con el año corregido, la norma y la fuente [manifiesto_insumos.md, Comunas que postergaron su traspaso] | Cuando cambia una postergación, en los tres productos hermanos a la vez [D39-2] | Pasos 30 y 36 [10_utils/10_postergaciones.R] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/caracterizacion_establecimientos.xlsx` | Comuna, macrozona, emplazamiento e índice de vulnerabilidad de los establecimientos educacionales de Costa Central; es de elaboración interna [gobernanza_datos.md, §1.1] | No registrado [gobernanza_datos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional, sin datos personales, y versionado [gobernanza_datos.md, §1.1] |
 | `20_insumos/auxiliares/anexo_indicadores_simce.xlsx` | De su hoja `00_RBDs_no_SIMCE` sale la lista de establecimientos educacionales que no rinden el Simce [30_procesamiento/30_construir_auxiliares.R] | No registrado [manifiesto_insumos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/glosas_simce_consolidado_simce.xlsx` | Glosas de las bases Simce, de la Agencia [manifiesto_insumos.md, Glosas oficiales] | No registrado [manifiesto_insumos.md] | Ningún script: es material de consulta [medido: git grep -nE glosas_simce_consolidado -- 10_utils 30_procesamiento] | Público y versionado [50_datos_versionados_autorizados.md] |
@@ -310,6 +311,19 @@ Recibe los nombres de las columnas, en minúsculas. Devuelve esas columnas del d
 
 El archivo es copia idéntica de una función común a la cartera de proyectos, y no se edita aquí [10_utils/10_leer_canonico.R]. Este proyecto usa solo `ruta_parquet_canonico()`, que devuelve la ruta de la base y se detiene con un mensaje si la carpeta, el año o el archivo no están [10_utils/10_configuracion.R, leer_directorio(); 10_utils/10_leer_canonico.R, ruta_parquet_canonico()].
 
+### `10_utils/10_postergaciones.R`
+
+| Campo | Contenido |
+|---|---|
+| Propósito | Corregir el año de traspaso de las comunas que lo postergaron después de la fecha del directorio de SLEP, sin modificar ese directorio |
+| Insumos | `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` |
+| Salidas | Ninguna |
+| Funciones que define | `leer_postergaciones()`, `aplicar_postergaciones()` y `.tests_postergaciones()` |
+| Constantes que usa | `ARCHIVO_POSTERGACIONES` |
+| Paso que lo corre | Lo cargan el paso 30 y `30_procesamiento/36_funciones_trayectorias.R` |
+
+`aplicar_postergaciones()` recibe el directorio y lo devuelve con el año corregido en esas comunas. Se detiene y nombra la comuna si el directorio ya no trae el valor anotado, si no la trae una sola vez o si la trae en otro SLEP [10_utils/10_postergaciones.R, aplicar_postergaciones(); D39-2].
+
 ### `10_utils/10_locale.R`
 
 | Campo | Contenido |
@@ -384,13 +398,13 @@ No recibe nada. Escribe un archivo temporal con una violación, comprueba que el
 | Campo | Contenido |
 |---|---|
 | Propósito | Construir los catálogos de comunas, de SLEP y de establecimientos educacionales que usan los demás pasos |
-| Insumos | De `20_insumos/auxiliares/`: `anexo_indicadores_simce.xlsx`, `caracterizacion_establecimientos.xlsx` y `20261126_directorio_slep_total_comuna.xlsx`; y el directorio oficial, con `leer_directorio()` |
+| Insumos | De `20_insumos/auxiliares/`: `anexo_indicadores_simce.xlsx`, `caracterizacion_establecimientos.xlsx`, `20261126_directorio_slep_total_comuna.xlsx` y `20261229_postergaciones_traspaso_slep.csv`; y el directorio oficial, con `leer_directorio()` |
 | Salidas | En `40_salidas/intermedios/`: `slep_cc_establecimientos.parquet`, `comunas_chile.parquet`, `sleps_chile.parquet` y `establecimientos_chile.parquet` |
 | Funciones que define | Ninguna |
-| Constantes que usa | `ANIO_DATOS_VIGENTE` (2025), el último año con datos, y `ANIO_EN_CURSO` (2026), que se actualiza a mano cada año |
+| Constantes que usa | `ANIO_DATOS_VIGENTE` (2025), el último año con datos, y `ANIO_EN_CURSO` (2027), que se actualiza a mano cada año |
 | Paso que lo corre | Paso 30 |
 
-En tres de sus cuatro catálogos toma solo establecimientos educacionales en funcionamiento y con matrícula; el de Costa Central sale de la caracterización, sin ese filtro. El año de traspaso sale de la columna que registra las postergaciones; los SLEP ya traspasados entran con los establecimientos de su dependencia, y los que se traspasan hasta el año siguiente al año en curso, con los municipales de sus comunas [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D37-1; D37-2].
+En tres de sus cuatro catálogos toma solo establecimientos educacionales en funcionamiento y con matrícula; el de Costa Central sale de la caracterización, sin ese filtro. El año de traspaso sale de la columna que registra las postergaciones; los SLEP ya traspasados entran con los establecimientos de su dependencia, y los que se traspasan hasta el año en curso, con los municipales de sus comunas [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D37-1; D37-2; D39-3].
 
 El paso se detiene si falta una columna, si el directorio oficial no es del año `ANIO_DATOS_VIGENTE`, si un año de traspaso no es numérico o si la lista de los que no rinden el Simce no es la esperada [30_procesamiento/30_construir_auxiliares.R].
 
@@ -537,7 +551,7 @@ El paso se detiene si queda un marcador sin reemplazar o si la página cargaría
 | Campo | Contenido |
 |---|---|
 | Propósito | Calcular los datos de la vista: universos, agregados, unidades por traspasar, referente municipal y cifras de las notas |
-| Insumos | Los parquet `simce_rbd`, `sleps_chile`, `comunas_chile` y `establecimientos_chile`, y `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx` |
+| Insumos | Los parquet `simce_rbd`, `sleps_chile`, `comunas_chile` y `establecimientos_chile`, y, de `20_insumos/auxiliares/`, `20261126_directorio_slep_total_comuna.xlsx` y `20261229_postergaciones_traspaso_slep.csv` |
 | Salidas | Ninguna en disco: devuelve los datos de la página |
 | Funciones que define | `leer_intermedio()`, `leer_olas_directorio()`, `leer_insumos_trayectorias()`, `base_valida()`, `redondear_exacto()`, `agregar_trayectorias()`, `con_todo()`, `total_y_grupos()`, `panel_fijo()`, `filas_datos()`, `orden_gse()`, `unidades_futuras()`, `filas_referente()`, `referente_en_directorio()`, `olas_referente()`, `marcas_ola()`, `construir_datos_trayectorias()`, `datos_a_json()`, `fmt_entero()`, `fmt_decimal()`, `cambios_anuales()` y `cifras_notas()` |
 | Constantes que usa | `DEPE_MUNICIPAL`, `DECIMALES_PCT`, `ESCALA_PCT`, `NP_TODO`, `GSE_TOTAL`, `ID_REFERENTE`, `NOM_REFERENTE`, `ORDEN_SLEP`, `OLAS_FUTURAS`, `ORDEN_REGIONES`, `SEP_ID_FUTURO`, `SUFIJO_FUTURA`, `ARCHIVO_OLAS`, `HOJA_OLAS`, `COLUMNAS_OLAS`, `NP_NOTAS`, `UMBRAL_COMPOSICION` y las tres de la regla de filas |
@@ -545,7 +559,7 @@ El paso se detiene si queda un marcador sin reemplazar o si la página cargaría
 
 #### `leer_olas_directorio()`
 
-No recibe nada: lee el directorio de SLEP por comuna. Devuelve una fila por comuna con su SLEP y su año de traspaso, sin las comunas cuyo traspaso es posterior a la última ola. Se detiene si falta una columna, si una comuna está vacía o repetida o si el año no es numérico. Implementa D37-1 y D37-5 y la usa `leer_insumos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, leer_olas_directorio()].
+No recibe nada: lee el directorio de SLEP por comuna y le aplica `aplicar_postergaciones()`. Devuelve una fila por comuna con su SLEP y su año de traspaso, sin las comunas cuyo traspaso es posterior a la última ola. Se detiene si falta una columna, si una comuna está vacía o repetida o si el año no es numérico, y cuando se detiene `aplicar_postergaciones()`. Implementa D37-1, D37-5 y D39-2 y la usa `leer_insumos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, leer_olas_directorio()].
 
 #### `leer_insumos_trayectorias()`
 
@@ -595,8 +609,8 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 
 | Campo | Contenido |
 |---|---|
-| Propósito | Batería de verificación del motor: 16 pruebas, cada una con su control positivo |
-| Insumos | `40_salidas/motor_comparacion.html`, o la página cuya ruta se le entregue; las bases de `20_insumos/simce/`, la plantilla del motor, el fragmento del sitio y `10_utils/10_html.R` |
+| Propósito | Batería de verificación del motor: 17 pruebas, cada una con su control positivo |
+| Insumos | `40_salidas/motor_comparacion.html`, o la página cuya ruta se le entregue; las bases de `20_insumos/simce/`, la plantilla del motor, el fragmento del sitio, `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` y `10_utils/10_html.R` |
 | Salidas | Un informe en la consola; termina con código 1 si una prueba falla y no escribe en el repositorio |
 | Funciones que define | Solo funciones internas de la batería |
 | Constantes que usa | `ESPERADO_M9_INCL`, `ESPERADO_M9_EXCL`, `ESPERADO_M10_FILAS` y las de anchos, esperas y tolerancias de cada prueba |
@@ -607,7 +621,7 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 | Campo | Contenido |
 |---|---|
 | Propósito | Batería de verificación de la vista de trayectorias, en cuatro familias: datos, dibujo, coherencia entre tabla y gráfico, y presentación |
-| Insumos | Los parquet `simce_rbd`, `sleps_chile` y `establecimientos_chile`; el directorio de SLEP por comuna; `40_salidas/trayectorias_traspasos.html`; y la maqueta `50_documentacion/andamios/mockup_trayectoria_traspasos.html` |
+| Insumos | Los parquet `simce_rbd`, `sleps_chile` y `establecimientos_chile`; el directorio de SLEP por comuna y `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv`; `40_salidas/trayectorias_traspasos.html`; y la maqueta `50_documentacion/andamios/mockup_trayectoria_traspasos.html` |
 | Salidas | Un informe en la consola; termina con código 1 si una prueba falla y no escribe en el repositorio |
 | Funciones que define | Solo funciones internas de la batería |
 | Constantes que usa | `TOL`, `ESPERADO_FILAS_VALIDAS`, `ESPERADO_FILAS_SIMB`, `ESPERADO_POR_OLA`, `ESPERADO_EST_FUTURAS`, `ESPERADO_REF_CAT`, `ESPERADO_REF_VIG`, `ESPERADO_REF_OLAS`, `ESPERADO_REF_SIN_OLA` y las del navegador |
@@ -753,25 +767,26 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué no autoriza | **No registrado.** |
 | Antecedentes de la regla | Los SLEP salían del archivo `20_insumos/auxiliares/listado_slep_2026.xlsx`, retirado [D37-4] |
 | Presentación asociada | El motor nombra los años de traspaso posteriores al último dato, y la vista agrupa las unidades por año de traspaso [D37-8; 30_procesamiento/36_generar_trayectorias.R, botones_cohortes()] |
+| Correcciones posteriores | Las comunas que postergaron su traspaso después de la fecha del directorio llevan su año corregido en un archivo aparte [D39-2] |
 | Pendiente derivado | Confirmar la fila de Santo Domingo con quien mantiene el directorio [D37-1, Riesgos y cómo se actualiza; traspaso v37 §11] |
 
-### D37-2. Entran al motor los SLEP que se traspasan hasta el año siguiente al año en curso
+### D37-2. Entran al motor los SLEP que se traspasan hasta el año en curso
 
 | Campo | Contenido |
 |---|---|
-| Identificador, fecha, sesión y estado | D37-2, 2026-12-16, sesión 37. Vigente [libro de decisiones] |
-| Qué se decidió | Entran los SLEP traspasados hasta el último año con datos, con sus establecimientos educacionales, y los que se traspasan después y hasta el año siguiente al año en curso, con los municipales de sus comunas. El año en curso se escribe a mano; la fecha del sistema solo avisa si no coincide |
+| Identificador, fecha, sesión y estado | D37-2, 2026-12-16, sesión 37. Enmendada: D39-3 cambia el límite al año en curso [libro de decisiones] |
+| Qué se decidió | Entran los SLEP traspasados hasta el último año con datos, con sus establecimientos educacionales, y los que se traspasan después y hasta el año en curso, con los municipales de sus comunas [D39-3]. En su fecha llegaba al año siguiente al año en curso [D37-2]. El año en curso se escribe a mano; la fecha del sistema solo avisa si no coincide |
 | Alternativas descartadas | **No registrado.** |
-| Justificación | El filtro no mostraba los SLEP que asumen en 2027 [D37-2, Contexto]. Hasta el año siguiente al año en curso, un SLEP ya administra sus establecimientos educacionales o está por recibirlos, y puede usar esos resultados como diagnóstico; un traspaso posterior es demasiado futuro para considerarlos propios [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO]. Ninguna de las dos fuentes dice por qué el año se escribe a mano [D37-2; 30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
-| Evidencia | Entran 9 SLEP con traspaso en 2027, en 48 comunas y con 720 establecimientos educacionales municipales; las cifras ya publicadas no cambian [D37-2, Efectos medidos] |
+| Justificación | El filtro no mostraba los SLEP que asumen en 2027 [D37-2, Contexto]. Hasta el año en curso, un SLEP ya administra sus establecimientos educacionales o está por recibirlos, y puede usar esos resultados como diagnóstico; un traspaso posterior todavía puede postergarse por decreto [D39-3, Contexto]. Ninguna de las dos fuentes dice por qué el año se escribe a mano [D37-2; 30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
+| Evidencia | Entran 9 SLEP con traspaso en 2027, en 48 comunas y con 720 establecimientos educacionales municipales; las cifras ya publicadas no cambian [D37-2, Efectos medidos]. Desde D39-2 son 43 comunas y 655 establecimientos educacionales [D39-2, Condición para publicar] |
 | Qué se acepta a cambio | El año en curso hay que actualizarlo a mano cada año [D37-2, Riesgos y cómo se actualiza] |
 | Dónde vive | `ANIO_EN_CURSO` y `ANIO_DATOS_VIGENTE` [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
-| Cómo se ajusta | Se cambia `ANIO_EN_CURSO`: al subirlo un año entran los SLEP del año siguiente [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D37-2, Riesgos y cómo se actualiza] |
-| Cómo se verifica | El paso 30 informa cuántos SLEP por traspasar entraron y avisa si el año escrito no es el del sistema [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO]. La batería del motor comprueba que la nota nombre sus años de traspaso [30_procesamiento/33_verificar_motor.R, TEXTO_NOTA_TRASPASO] |
+| Cómo se ajusta | Se cambia `ANIO_EN_CURSO`: al subirlo un año entran los SLEP que se traspasan ese año [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D39-3, Riesgos y cómo se actualiza] |
+| Cómo se verifica | El paso 30 informa cuántos SLEP por traspasar entraron y avisa si el año escrito no es el del sistema [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO]. La batería del motor comprueba que la nota nombre sus años de traspaso y, con M17, que el catálogo llegue hasta `ANIO_EN_CURSO` y no más allá [30_procesamiento/33_verificar_motor.R, TEXTO_NOTA_TRASPASO y M17] |
 | Qué no autoriza | **No registrado.** Consta en el producto que los resultados de un SLEP por traspasar corresponden a la administración municipal previa, y que las cifras anteriores al traspaso no son atribuibles al SLEP [30_procesamiento/33_motor_template.html] |
 | Antecedentes de la regla | La regla anterior tomaba solo el año siguiente al del directorio oficial, que era 2026 [D37-2, Contexto] |
 | Presentación asociada | La nota de la tabla nombra los traspasos de 2026 y 2027 y dice que esos SLEP van con los establecimientos educacionales que administran o administrarán desde su traspaso [D37-8] |
-| Pendiente derivado | Actualizar `ANIO_EN_CURSO` cada año [D37-2, Riesgos y cómo se actualiza] |
+| Pendiente derivado | Actualizar `ANIO_EN_CURSO` cada enero [D39-3, Riesgos y cómo se actualiza] |
 
 ### D32-2. El referente municipal se ancla en 2014
 
@@ -817,7 +832,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué se decidió | Cada establecimiento educacional del referente que está presente en el directorio se cuenta en la ola de la comuna que el directorio le registra; los que cerraron se descuentan aparte desde el inicio |
 | Alternativas descartadas | Contar a los que el directorio registra como municipales, porque su actualización anual los sacaría por la razón equivocada; y conservar la regla anterior, que usaba la comuna de la última fila Simce, porque dejaba cerrados dentro de las olas |
 | Justificación | Se cuenta la presencia y no la dependencia, para que la actualización anual del directorio no saque a un establecimiento educacional por la razón equivocada |
-| Evidencia | La regla anterior dejaba 12 cerrados dentro de las olas y 5 fuera. En su fecha, el registro contó 475, 406 y 401 por ola; hoy son 420, 481 y 408, que suman 1.309, más 7 en comunas postergadas [D35-4; D37-6, Efectos medidos] |
+| Evidencia | La regla anterior dejaba 12 cerrados dentro de las olas y 5 fuera. En su fecha, el registro contó 475, 406 y 401 por ola; hoy son 374, 481 y 408, que suman 1.263, más 53 en comunas postergadas [D35-4; D39-2, Efectos medidos] |
 | Qué se acepta a cambio | **No registrado.** |
 | Dónde vive | `referente_en_directorio()` y `olas_referente()` [30_procesamiento/36_funciones_trayectorias.R, referente_en_directorio(); 30_procesamiento/36_funciones_trayectorias.R, olas_referente()] |
 | Cómo se ajusta | **No registrado.** |
@@ -835,7 +850,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué se decidió | Los SLEP que se traspasan en 2027, 2028 y 2029 entran a la vista como cohortes, y todo su itinerario se muestra como previo al traspaso mientras no se traspasen. Hay una unidad por SLEP y año de traspaso, con los establecimientos educacionales que el directorio registra como municipales en sus comunas |
 | Alternativas descartadas | Agregar esas unidades al catálogo que alimenta el motor, porque el motor habría ganado 37 territorios que nadie pidió |
 | Justificación | Aunque esos servicios todavía no funcionan, sus establecimientos educacionales existen y tienen resultados |
-| Evidencia | En su fecha eran 37 unidades con 2.564 establecimientos educacionales, de los que 1.593 tenían algún resultado válido. Desde D37-5 son 34 unidades, con 9, 12 y 13 por ola, y 2.534 establecimientos educacionales [D35-2; D37-5, Efectos medidos] |
+| Evidencia | En su fecha eran 37 unidades con 2.564 establecimientos educacionales, de los que 1.593 tenían algún resultado válido. Desde D37-5 son 34 unidades, con 9, 12 y 13 por ola, y 2.534 establecimientos educacionales [D35-2; D37-5, Efectos medidos]. Desde D39-2, 2.469 [D39-2, Efectos medidos] |
 | Qué se acepta a cambio | La lista de cada unidad depende de la vigencia del directorio, que se actualiza una vez al año [D35-2, Vigencia del directorio] |
 | Dónde vive | `unidades_futuras()` y `OLAS_FUTURAS` [30_procesamiento/36_funciones_trayectorias.R, unidades_futuras(); 30_procesamiento/36_funciones_trayectorias.R, OLAS_FUTURAS] |
 | Cómo se ajusta | Se cambia `OLAS_FUTURAS`: el código se detiene si el catálogo trae un año que no está ahí ni es una cohorte vigente [30_procesamiento/36_funciones_trayectorias.R, unidades_futuras()] |
@@ -853,7 +868,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué se decidió | La vista toma sus olas del mismo directorio que el motor, con el año de D37-1. Una comuna con traspaso posterior a la última ola queda como «postergada sin fecha»: no forma una ola, y sus establecimientos educacionales siguen en el referente |
 | Alternativas descartadas | Seguir con la copia del catálogo de otro proyecto, porque no se había actualizado y tomaba el año de una columna que no refleja las postergaciones [D37-5, Por qué no la copia] |
 | Justificación | Leer el directorio en este repositorio deja al motor y a la vista con una sola fuente [D37-5, Por qué no la copia] |
-| Evidencia | Las unidades por ola 2027, 2028 y 2029 pasan de 13, 11 y 13 a 9, 12 y 13, y sus establecimientos educacionales, de 2.564 a 2.534. El referente sigue en 1.333, con 1.316 presentes en el directorio y 17 cerrados [D37-5, Efectos medidos] |
+| Evidencia | Las unidades por ola 2027, 2028 y 2029 pasan de 13, 11 y 13 a 9, 12 y 13, y sus establecimientos educacionales, de 2.564 a 2.534. El referente sigue en 1.333, con 1.316 presentes en el directorio y 17 cerrados [D37-5, Efectos medidos]. Desde D39-2 son 2.469 [D39-2, Efectos medidos] |
 | Qué se acepta a cambio | Todo año posterior a 2029 cuenta como postergación sin fecha, también una ola real de 2030 si el directorio la trajera; el build lo informa [D37-5, Riesgos y cómo se actualiza] |
 | Dónde vive | `ARCHIVO_OLAS` y `leer_olas_directorio()` [30_procesamiento/36_funciones_trayectorias.R, ARCHIVO_OLAS; 30_procesamiento/36_funciones_trayectorias.R, leer_olas_directorio()] |
 | Cómo se ajusta | Con un directorio nuevo se cambia el nombre del archivo en los tres lugares que lo fijan, y se recalculan los valores esperados de las pruebas que cuentan las olas [D37-5, Riesgos y cómo se actualiza] |
@@ -871,14 +886,14 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué se decidió | El conteo de presentes en el directorio sigue incluyendo a los postergados, y la vista los nombra aparte en el rótulo, en el recuadro y en la nota. La cifra de los que se traspasan es la suma de las olas |
 | Alternativas descartadas | Cambiar el conteo con un campo nuevo para los cerrados, porque da el mismo texto con más código; y dejar que el rótulo diga que se traspasan 1.316, porque sobran 7 |
 | Justificación | Decir que se traspasan los 1.316 presentes sobra en 7, que están en comunas sin fecha de traspaso [D37-6; D37-6, Efectos medidos] |
-| Evidencia | De los 1.316 presentes, 1.309 se traspasan entre 2027 y 2029, y 7 están en las tres comunas postergadas sin fecha [D37-6, Efectos medidos] |
+| Evidencia | De los 1.316 presentes, 1.309 se traspasan entre 2027 y 2029, y 7 están en las tres comunas postergadas sin fecha [D37-6, Efectos medidos]. Desde D39-2 son 1.263 y 53, en ocho comunas [D39-2, Efectos medidos] |
 | Qué se acepta a cambio | **No registrado.** |
 | Dónde vive | `rotuloReferente()` y `descripcionReferente()`, en la plantilla, y `cifras_notas()`, en R [30_procesamiento/36_trayectorias_template.html, rotuloReferente(); 30_procesamiento/36_trayectorias_template.html, descripcionReferente(); 30_procesamiento/36_funciones_trayectorias.R, cifras_notas()] |
 | Cómo se ajusta | Con un directorio nuevo, copiado con su nombre fechado y escrito en los tres lugares que lo fijan, la vista toma las fechas sin otro cambio de código; ante un año posterior a 2029 que no sea el marcador, hay que decidir si se suma la ola [D37-6, Riesgos y cómo se actualiza]. Sin postergados, los textos quedan como antes [D37-6] |
 | Cómo se verifica | Las pruebas R6 a R8 de la batería de la vista [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_REF_SIN_OLA] |
 | Qué no autoriza | **No registrado.** |
 | Antecedentes de la regla | Precisa cómo se nombra a los presentes de D35-4 [D37-6; D35-4] |
-| Presentación asociada | El rótulo dice «7 en comunas con traspaso postergado», y el recuadro lo repite antes de los que cerraron [D37-6] |
+| Presentación asociada | El rótulo dice cuántos hay «en comunas con traspaso postergado» (7 en su fecha, 53 desde D39-2), y el recuadro lo repite antes de los que cerraron [D37-6] |
 | Pendiente derivado | **No registrado.** |
 
 ### D35-6. La cifra de un solo establecimiento educacional se marca con «†»
@@ -1048,10 +1063,11 @@ El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y tr
 
 | Prueba | Qué comprueba | Cómo se corre | Última corrida con éxito registrada |
 |---|---|---|---|
-| Batería del motor, M1 a M16 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, y que «Avances y alertas» muestre lo que calcula R [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
+| Batería del motor, M1 a M17 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
 | Batería de la vista, 36 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 36 de 36, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_agregar_ponderado()` | La agregación ponderada y la regla de filas, con nueve casos [10_utils/10_utils.R, .tests_agregar_ponderado()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_utils.R` | 9 de 9, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_alertas()` | El percentil, la clasificación y el resumen, con 16 casos [10_utils/10_alertas.R, .tests_alertas()] | Desde la consola, después de cargar además `10_utils/10_alertas.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
+| `.tests_postergaciones()` | La corrección de las comunas que postergaron su traspaso, con nueve casos [10_utils/10_postergaciones.R, .tests_postergaciones()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_postergaciones.R` | 9 de 9, el 2026-12-30 [D39-2, Comprobación] |
 | `validar_portabilidad_autotest()` | Que el validador de portabilidad detecte una violación plantada [10_utils/10_validar_portabilidad.R, validar_portabilidad_autotest()] | Desde la consola | No registrado en el traspaso vigente [traspaso v37 §3] |
 
 Además, el pipeline se detiene solo ante varios problemas:
@@ -1144,7 +1160,7 @@ Mantenimiento periódico:
 
 ### 14.2 Índice de decisiones
 
-49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 128 filas, 54 con registro y 74 sin él [libro de decisiones].
+49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 130 filas, 56 con registro y 74 sin él [libro de decisiones].
 
 | Identificador | Fecha | Tipo | Estado | Archivo |
 |---|---|---|---|---|
@@ -1193,7 +1209,7 @@ Mantenimiento periódico:
 | D36-1 | 2026-11-09 | metodológica | enmendada | 20261109_decision_inclusion_resultados_simbologia.md |
 | D36-2 | 2026-11-09 | operación | vigente | 20261109_decision_inclusion_resultados_simbologia.md |
 | D37-1 | 2026-12-16 | metodológica | vigente | 20261216_decision_directorio_slep_y_olas.md |
-| D37-2 | 2026-12-16 | metodológica | vigente | 20261216_decision_directorio_slep_y_olas.md |
+| D37-2 | 2026-12-16 | metodológica | enmendada | 20261216_decision_directorio_slep_y_olas.md |
 | D37-3 | 2026-12-16 | arquitectura | vigente | 20261216_decision_directorio_slep_y_olas.md |
 | D37-4 | 2026-12-16 | operación | vigente | 20261216_decision_directorio_slep_y_olas.md |
 | D37-5 | 2026-12-16 | metodológica | vigente | 20261216_decision_directorio_slep_y_olas.md |
@@ -1202,6 +1218,8 @@ Mantenimiento periódico:
 | D37-8 | 2026-12-17 | interfaz | vigente | 20261217_decision_simbologia_2014.md |
 | D37-9 | 2026-12-18 | metodológica | vigente | 20261218_decision_avances_y_alertas.md |
 | D39-1 | 2026-12-29 | arquitectura | vigente | 20261229_decision_directorio_canonico.md |
+| D39-2 | 2026-12-29 | metodológica | vigente | 20261229_decision_postergaciones_traspaso.md |
+| D39-3 | 2026-12-30 | metodológica | vigente | 20261230_decision_anio_en_curso_2027.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
@@ -1451,8 +1469,8 @@ Los escribe el paso 30, y `README.md` no trae su esquema [30_procesamiento/30_co
 | Pauta y habilidad | Pauta de documentación técnica, versión 0.1; habilidad de documentación de proyectos, versión 0.3 [manifiesto] |
 | Vía | Generación completa desde los registros y el código, con verificación independiente [manifiesto] |
 | Secciones | 16 de 16 [manifiesto] |
-| Scripts con ficha | 18 de 18, más las tres plantillas HTML [manifiesto; §8]; 19 con la actualización parcial |
+| Scripts con ficha | 18 de 18, más las tres plantillas HTML [manifiesto; §8]; 20 con la actualización parcial |
 | Decisiones metodológicas con ficha | 13 de 13 seleccionadas [libro de decisiones; §9] |
 | Identificadores con registro | 49 de 123 citados [libro de decisiones] |
 | Con qué se generó | Consta en el manifiesto de la generación [manifiesto] |
-| Actualización parcial | 2026-12-29: la lectura del directorio oficial, en las secciones 4, 5, 6, 8, 11, 13 y 14.2, con la ficha de `10_utils/10_leer_canonico.R`; el resto sigue documentando el commit de arriba [D39-1] |
+| Actualización parcial | 2026-12-29: la lectura del directorio oficial, en las secciones 4, 5, 6, 8, 11, 13 y 14.2, con la ficha de `10_utils/10_leer_canonico.R`; y las comunas que postergaron su traspaso, con la ficha de `10_utils/10_postergaciones.R`, y el límite del catálogo en el año en curso; el resto sigue documentando el commit de arriba [D39-1; D39-2; D39-3] |

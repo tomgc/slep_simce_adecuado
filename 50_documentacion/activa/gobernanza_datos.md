@@ -19,6 +19,7 @@ socioeconómico (GSE). No trata datos por estudiante.
 | `simce/{4b,2m}/*.xlsx` | Agencia de Calidad (público) | Resultados por establecimiento educacional × año × nivel × prueba × GSE (agregados, % por estándar, nº evaluados) | No personal (institucional) |
 | `auxiliares/caracterizacion_establecimientos.xlsx` | Interno | RBD, nombre del establecimiento, comuna, macrozona, emplazamiento, IVE | No personal (institucional) |
 | `auxiliares/20261126_directorio_slep_total_comuna.xlsx` | MINEDUC (público) | SLEP, comunas, región, fechas de traspaso | No personal (institucional) |
+| `auxiliares/20261229_postergaciones_traspaso_slep.csv` | Elaboración del Área, desde la ley y la prensa (público) | Comunas que postergaron su traspaso, con el año corregido, la norma y la fuente (D39-2) | No personal (institucional) |
 | Directorio oficial 2025, en `_canonico` (D39-1) | MINEDUC (público) | Directorio nacional, en un parquet **sin** `MRUN` ni `RUT_SOSTENEDOR`. El original que publica MINEDUC sí los trae (946 filas con el RUN enmascarado de sostenedores persona natural y 14.819 RUT, todos de persona jurídica) | Lo que lee el proyecto: no personal (institucional). El original: **mixto**, porque **MRUN = dato personal** |
 
 El directorio crudo no se versiona (D21-1) y, desde D39-1, tampoco hace falta en el

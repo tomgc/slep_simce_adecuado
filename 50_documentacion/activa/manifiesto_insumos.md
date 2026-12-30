@@ -108,6 +108,25 @@ posterior a 2029 queda como postergada sin fecha (D37-5).
 - **Versionado:** se versiona, con su fila en
   `50_datos_versionados_autorizados.md` (D37-4).
 
+## Comunas que postergaron su traspaso
+
+`20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` corrige el año
+de traspaso de las comunas que lo postergaron después de la fecha del directorio
+de SLEP (D39-2, `decisiones/20261229_decision_postergaciones_traspaso.md`): cinco
+filas más el encabezado, separado por `;`, en UTF-8 y con fin de línea LF. Lo
+aplican el paso 30 y el paso 36.
+
+- **Origen:** repositorio `slep_categoria_desempeno`, archivo del mismo nombre y
+  ruta, en el commit `d0ea765`.
+- **md5:** `51d5af3c958762831a74cd84c10af6bc` (igual en el origen y en la copia).
+- **Fecha de copia:** 2026-12-30 (sesión 39).
+- **Regla de actualización:** es el mismo archivo en los tres productos hermanos
+  y no se edita en uno solo. Si el directorio de SLEP deja de traer el valor
+  anotado, el build se detiene y nombra la comuna: esa fila se retira en los tres.
+  Cuando exista en el espacio común de datos, se lee de ahí.
+- **Versionado:** se versiona, con su fila en
+  `50_datos_versionados_autorizados.md`.
+
 ## Directorio oficial de establecimientos
 
 No está en `20_insumos/`: los pasos 30 y 31 lo leen de `_canonico`, el espacio

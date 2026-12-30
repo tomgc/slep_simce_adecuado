@@ -42,6 +42,7 @@ GitHub Pages sirve `docs/` en https://tomgc.github.io/slep_simce_adecuado/.
   10_locale.R                    # Guarda de locale UTF-8
   10_utils.R                     # Funciones reutilizables
   10_html.R                      # Utilidades de los generadores de HTML (pasos 33 y 36)
+  10_postergaciones.R            # Comunas que postergaron su traspaso a un SLEP (D39-2)
   10_alertas.R                   # Reglas y cifras de «Avances y alertas» (D37-9)
   10_validar_portabilidad.R      # Validador de portabilidad (lo corre 00_build.R)
   d3.min.js                      # D3 v7 minificado (incrustado en el motor)
@@ -216,6 +217,10 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
   y `ANIOS_SIN_SIMCE`. Lo cargan `00_build.R` y cada paso.
 - **`10_utils/10_leer_canonico.R`**: resuelve la ruta de una base de `_canonico`
   desde su catálogo. Es copia idéntica de la de `herramientas_dev` y no se edita.
+- **`10_utils/10_postergaciones.R`**: `aplicar_postergaciones()` corrige el año de
+  traspaso de las comunas que lo postergaron después de la fecha del directorio de
+  SLEP (D39-2) y se detiene si una fila sobra; `.tests_postergaciones()` lo prueba
+  con casos escritos a mano. Lo usan los pasos 30 y 36.
 - **`10_utils/10_alertas.R`**: `armar_alertas()` arma el bloque `alertas` del
   JSON del motor con `clasificar_alertas()` y `resumir_alertas()`;
   `.tests_alertas()` prueba las reglas con casos escritos a mano (D37-9).

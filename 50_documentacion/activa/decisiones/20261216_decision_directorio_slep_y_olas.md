@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-16 (sesión 37).
 - **Decide:** el titular, sobre propuestas de la sesión redactora.
-- **Estado:** vigente. D37-1 a D37-4 están aplicadas por el encargo `20261216_slep_2027_filtro` (commits `5ed5957` y `237785a`); D37-5 y D37-6, por el encargo `20261216_olas_directorio`.
+- **Estado:** vigente. D37-1 a D37-4 están aplicadas por el encargo `20261216_slep_2027_filtro` (commits `5ed5957` y `237785a`); D37-5 y D37-6, por el encargo `20261216_olas_directorio`. Desde D39-2 (`20261229_decision_postergaciones_traspaso.md`), cinco comunas más quedan como postergadas y cambian las cifras de la ola 2027. D39-3 (`20261230_decision_anio_en_curso_2027.md`) reemplaza el límite de D37-2: el catálogo llega hasta el año en curso, y ya no hasta el siguiente.
 - **Relación con decisiones anteriores:** reemplaza la fuente del catálogo de olas de D35-2 (`20260924_decision_referente_traspasos.md`) y precisa cómo nombra la vista a los presentes de su enmienda D35-4. La regla del referente (D35-1) y la de filas (D36-1) no cambian.
 
 ## Contexto
