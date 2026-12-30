@@ -14,20 +14,23 @@
 #        derivado de anexo_indicadores_simce.xlsx (hoja 00_RBDs_no_SIMCE).
 #
 #   2. comunas_chile.parquet
-#        Desde directorio_oficial_ee.csv (filtrado por establecimientos
+#        Desde el directorio oficial (filtrado por establecimientos
 #        operativos con matrícula).
 #
 #   3. sleps_chile.parquet
 #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
 #
 #   4. establecimientos_chile.parquet
-#        Desde directorio_oficial_ee.csv (establecimientos operativos con
+#        Desde el directorio oficial (establecimientos operativos con
 #        matrícula, de cualquier dependencia).
+#
+# El directorio oficial no está en 20_insumos/: se lee del espacio común de
+# datos con leer_directorio() (D39-1).
 #
 # Uso:
 #   source(here::here("30_procesamiento", "30_construir_auxiliares.R"))
 #
-# Convención: paquetes prefijados (readxl::, readr::, dplyr::, arrow::, fs::).
+# Convención: paquetes prefijados (readxl::, dplyr::, arrow::, fs::).
 # Solo library(here) por uso intensivo de rutas.
 # ----------------------------------------------------------------------------
 
@@ -148,44 +151,29 @@ message(sprintf(
 
 
 # ============================================================================
-# Bloque 2 — Carga del directorio oficial (CSV grande)
+# Bloque 2 — Carga del directorio oficial
 # ============================================================================
 
-message("[2] Leyendo directorio_oficial_ee.csv...")
+message("[2] Leyendo el directorio oficial del espacio común de datos...")
 
-ruta_directorio <- here::here(
-  "20_insumos", "auxiliares", "directorio_oficial_ee.csv"
-)
-
-# Separador `;`, decimal `,`, encoding UTF-8 (readr maneja BOM auto).
-df_dir_raw <- readr::read_delim(
-  ruta_directorio,
-  delim = ";",
-  locale = readr::locale(encoding = "UTF-8", decimal_mark = ","),
-  show_col_types = FALSE,
-  progress = FALSE
-)
-
-# Los nombres del CSV son ASCII puros (sin tildes ni ñ) — no requieren
-# normalización de encoding.
-
-# Validación de columnas requeridas para los parquets aguas abajo.
-cols_csv_esperadas <- c(
-  "AGNO", "RBD", "NOM_RBD",
-  "COD_COM_RBD", "NOM_COM_RBD",
-  "COD_REG_RBD", "NOM_REG_RBD_A",
-  "COD_DEPE", "COD_DEPE2",
-  "MATRICULA", "ESTADO_ESTAB"
-)
-faltan_csv <- setdiff(cols_csv_esperadas, names(df_dir_raw))
+# Todas las columnas llegan como texto (leer_directorio(), 10_configuracion.R).
+# Una columna que falte detiene la lectura.
+df_dir_raw <- leer_directorio(c(
+  "agno", "rbd", "nom_rbd",
+  "cod_com_rbd", "nom_com_rbd",
+  "cod_reg_rbd", "nom_reg_rbd_a",
+  "cod_depe", "cod_depe2",
+  "matricula", "estado_estab"
+))
 stopifnot(
-  "Faltan columnas en directorio_oficial_ee.csv" = length(faltan_csv) == 0
+  "El directorio oficial no es del año ANIO_DATOS_VIGENTE (D39-1)" =
+    nrow(df_dir_raw) > 0 && all(df_dir_raw$agno == as.character(ANIO_DATOS_VIGENTE))
 )
 
 message(sprintf(
-  "    OK: %d filas leídas. Año(s) en AGNO: %s.",
+  "    OK: %d filas leídas. Año(s) en agno: %s.",
   nrow(df_dir_raw),
-  paste(sort(unique(df_dir_raw$AGNO)), collapse = ", ")
+  paste(sort(unique(df_dir_raw$agno)), collapse = ", ")
 ))
 
 
@@ -195,7 +183,7 @@ message(sprintf(
 
 message("[3] Construyendo comunas_chile.parquet...")
 
-# Tabla de nombres oficiales de región (fuente: abreviaturas del CSV MINEDUC)
+# Tabla de nombres oficiales de región (fuente: abreviaturas del directorio oficial)
 nombres_region <- c(
   "1"  = "Tarapacá",
   "2"  = "Antofagasta",
@@ -216,15 +204,15 @@ nombres_region <- c(
 )
 
 df_comunas <- df_dir_raw |>
-  dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
+  dplyr::filter(.data$estado_estab == "1", .data$matricula == "1") |>
   dplyr::transmute(
-    cod_com_rbd = as.character(COD_COM_RBD),
-    nom_com_rbd = NOM_COM_RBD,
-    cod_reg_rbd = as.character(COD_REG_RBD),
+    cod_com_rbd = .data$cod_com_rbd,
+    nom_com_rbd = .data$nom_com_rbd,
+    cod_reg_rbd = .data$cod_reg_rbd,
     nom_reg_rbd = dplyr::recode(
-      as.character(COD_REG_RBD),
+      .data$cod_reg_rbd,
       !!!nombres_region,
-      .default = NOM_REG_RBD_A
+      .default = .data$nom_reg_rbd_a
     )
   ) |>
   dplyr::distinct()
@@ -343,19 +331,14 @@ comunas_prospectivas <- df_slep_comunas |>
 # comunas con traspaso prospectivo. Un mismo RBD se asigna por su comuna.
 df_dir_slep <- df_dir_raw |>
   dplyr::filter(
-    .data$ESTADO_ESTAB == 1,
-    .data$MATRICULA == 1
+    .data$estado_estab == "1",
+    .data$matricula == "1"
   ) |>
-  dplyr::mutate(cod_com_rbd = as.character(COD_COM_RBD)) |>
   dplyr::filter(
-    (.data$COD_DEPE == 6 & .data$cod_com_rbd %in% comunas_traspasadas) |
-      (.data$COD_DEPE %in% c(1, 2) & .data$cod_com_rbd %in% comunas_prospectivas)
+    (.data$cod_depe == "6" & .data$cod_com_rbd %in% comunas_traspasadas) |
+      (.data$cod_depe %in% c("1", "2") & .data$cod_com_rbd %in% comunas_prospectivas)
   ) |>
-  dplyr::transmute(
-    cod_com_rbd = cod_com_rbd,
-    rbd         = as.character(RBD),
-    nom_rbd     = NOM_RBD
-  )
+  dplyr::select("cod_com_rbd", "rbd", "nom_rbd")
 
 # Expandir SLEP x comuna a SLEP x RBD mediante inner_join.
 # Solo se conservan las combinaciones SLEP x comuna de las dos ramas; el
@@ -424,7 +407,7 @@ message(sprintf(
 # Bloque 5 — establecimientos_chile.parquet
 # ============================================================================
 # Catálogo completo de establecimientos con nombre, comuna y dependencia.
-# Fuente: directorio_oficial_ee.csv (df_dir_raw, ya cargado en Bloque 2).
+# Fuente: directorio oficial (df_dir_raw, ya cargado en Bloque 2).
 # Incluye todos los establecimientos operativos con matrícula,
 # independientemente de su dependencia. Se usa en el popup "ver
 # establecimientos" del motor de comparación HTML para cualquier entidad y en
@@ -440,14 +423,8 @@ message(sprintf(
 message("[5] Construyendo establecimientos_chile.parquet...")
 
 df_establecimientos <- df_dir_raw |>
-  dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
-  dplyr::transmute(
-    rbd         = as.character(RBD),
-    nom_rbd     = NOM_RBD,
-    cod_com_rbd = as.character(COD_COM_RBD),
-    nom_com_rbd = NOM_COM_RBD,
-    cod_depe2   = as.character(COD_DEPE2)
-  ) |>
+  dplyr::filter(.data$estado_estab == "1", .data$matricula == "1") |>
+  dplyr::select("rbd", "nom_rbd", "cod_com_rbd", "nom_com_rbd", "cod_depe2") |>
   dplyr::distinct() |>
   dplyr::arrange(cod_com_rbd, nom_rbd)
 

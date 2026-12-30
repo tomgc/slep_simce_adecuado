@@ -4,10 +4,11 @@
 # Todo proceso de R del pipeline lo carga antes de su primera lectura o
 # escritura: 00_build.R y cada script de 30_procesamiento/ que se corre suelto
 # con Rscript. Instala la guarda de locale UTF-8 (POLITICA 5.2bis), declara
-# el accesor ruta_insumos() (los insumos viven en el propio repositorio,
-# ./20_insumos, así que no hay raíz de datos externa que resolver), las dos
-# constantes de la serie Simce, ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla
-# de inclusión y la simbología adicional de D36-1.
+# el accesor ruta_insumos() (los insumos propios viven en el repositorio,
+# ./20_insumos), leer_directorio() para el directorio oficial, que se lee del
+# espacio común de datos (D39-1), las dos constantes de la serie Simce,
+# ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
+# adicional de D36-1.
 # =============================================================================
 
 # Guarda de locale UTF-8: va ANTES que todo. Un proceso en locale C (cron, CI,
@@ -22,6 +23,27 @@ asegurar_locale_utf8("10_configuracion")
 # validador de portabilidad (10_validar_portabilidad.R) sondea este accesor y
 # toma dirname() de su valor, es decir, la raíz del repositorio.
 ruta_insumos <- function(...) here::here("20_insumos", ...)
+
+# Directorio oficial de establecimientos del Mineduc (D39-1). No vive en el
+# repositorio: se lee del parquet de `_canonico`, el espacio común de datos, que
+# no trae el RUT ni el identificador del sostenedor. La ruta sale de
+# CANONICO_DATA_ROOT o de WORKSPACE_DATA_ROOT, declarada en ~/.Renviron.
+# 10_leer_canonico.R es copia idéntica de la de herramientas_dev: no se edita.
+source(here::here("10_utils", "10_leer_canonico.R"))
+
+# Año del corte del directorio (30 de abril). Cambia junto con
+# ANIO_DATOS_VIGENTE (paso 30), que lo comprueba.
+ANIO_DIRECTORIO <- 2025L
+
+# Lee del directorio las columnas pedidas, en minúsculas y todas como texto, tal
+# como las publica la fuente. Se usa arrow, que el proyecto ya tiene, y no
+# leer_canonico(), que pide duckdb.
+leer_directorio <- function(columnas) {
+  arrow::read_parquet(
+    ruta_parquet_canonico("directorio_ee", ANIO_DIRECTORIO),
+    col_select = dplyr::all_of(columnas)
+  )
+}
 
 # Serie Simce (D35-19). Los años de los datos no son un literal: salen de los
 # nombres de archivo de 20_insumos/simce/{2m,4b}/. La serie empieza en

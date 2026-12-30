@@ -59,31 +59,19 @@ library(fs)
 # ============================================================================
 # Algunos xlsx (2015/2m, 2015/4b y 2017/4b) traen cod_com_rbd con basura:
 # códigos de 1-2 dígitos en vez del formato canónico 4-5 dígitos. Se recupera
-# el código correcto vía join contra directorio_oficial_ee.csv (snapshot 2025).
+# el código correcto vía join contra el directorio oficial (corte 2025, D39-1).
 # Asunción: un RBD no cambia de comuna entre años (general, no validado).
 
 message("[0] Cargando mapa RBD → cod_com_rbd desde directorio oficial...")
 
-dir_oficial <- readr::read_delim(
-  here::here("20_insumos", "auxiliares", "directorio_oficial_ee.csv"),
-  delim = ";",
-  locale = readr::locale(encoding = "UTF-8", decimal_mark = ","),
-  show_col_types = FALSE, progress = FALSE
-)
-names(dir_oficial) <- enc2utf8(names(dir_oficial))
+dir_oficial <- leer_directorio(c("rbd", "cod_com_rbd", "cod_depe2"))
 
-mapa_rbd_comuna <- setNames(
-  as.character(dir_oficial$COD_COM_RBD),
-  as.character(dir_oficial$RBD)
-)
+mapa_rbd_comuna <- setNames(dir_oficial$cod_com_rbd, dir_oficial$rbd)
 
 # Mapa RBD → COD_DEPE2 (dependencia agrupada):
 #   1: Municipal  2: Part. Subvencionado  3: Part. Pagado
 #   4: Corp. Admin. Delegada             5: Servicio Local de Educación
-mapa_rbd_depe2 <- setNames(
-  as.character(dir_oficial$COD_DEPE2),
-  as.character(dir_oficial$RBD)
-)
+mapa_rbd_depe2 <- setNames(dir_oficial$cod_depe2, dir_oficial$rbd)
 
 message(sprintf("    OK: %d RBDs en el mapa (comuna + depe2).", length(mapa_rbd_comuna)))
 
