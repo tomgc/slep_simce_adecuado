@@ -1,0 +1,8 @@
+95e3f5f3ec7a204f0ebe9706e2efff99 50_T1_parche.txt
+9c366206fc39d99e34ed8f8fbe6d8a7e 50_T2_parche.txt
+c01f1cec9fbcedb4365ca58f13f82a4c 50_T1_blobs.txt
+f97f89250ae545cdccb0373e302f0a4d 50_T2_blobs.txt
+74c9f016689fe1df7cdc52264b0852f2 50_pasos.sh
+ecf1e33a69616d8c03c78ea727dc5089 50_sonda_directorio.R
+8128862a9d508c09922908cd3e72cff9 50_sonda_salidas.R
+81b4deb1d12c0718cc29d6bdf328d3e0 50_0_entorno_esperado.txt

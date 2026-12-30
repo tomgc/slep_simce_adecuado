@@ -1,0 +1,458 @@
+diff --git a/10_utils/10_configuracion.R b/10_utils/10_configuracion.R
+index e987bba..e85568b 100644
+--- a/10_utils/10_configuracion.R
++++ b/10_utils/10_configuracion.R
+@@ -4,10 +4,11 @@
+ # Todo proceso de R del pipeline lo carga antes de su primera lectura o
+ # escritura: 00_build.R y cada script de 30_procesamiento/ que se corre suelto
+ # con Rscript. Instala la guarda de locale UTF-8 (POLITICA 5.2bis), declara
+-# el accesor ruta_insumos() (los insumos viven en el propio repositorio,
+-# ./20_insumos, así que no hay raíz de datos externa que resolver), las dos
+-# constantes de la serie Simce, ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla
+-# de inclusión y la simbología adicional de D36-1.
++# el accesor ruta_insumos() (los insumos propios viven en el repositorio,
++# ./20_insumos), leer_directorio() para el directorio oficial, que se lee del
++# espacio común de datos (D39-1), las dos constantes de la serie Simce,
++# ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
++# adicional de D36-1.
+ # =============================================================================
+ 
+ # Guarda de locale UTF-8: va ANTES que todo. Un proceso en locale C (cron, CI,
+@@ -23,6 +24,27 @@ asegurar_locale_utf8("10_configuracion")
+ # toma dirname() de su valor, es decir, la raíz del repositorio.
+ ruta_insumos <- function(...) here::here("20_insumos", ...)
+ 
++# Directorio oficial de establecimientos del Mineduc (D39-1). No vive en el
++# repositorio: se lee del parquet de `_canonico`, el espacio común de datos, que
++# no trae el RUT ni el identificador del sostenedor. La ruta sale de
++# CANONICO_DATA_ROOT o de WORKSPACE_DATA_ROOT, declarada en ~/.Renviron.
++# 10_leer_canonico.R es copia idéntica de la de herramientas_dev: no se edita.
++source(here::here("10_utils", "10_leer_canonico.R"))
++
++# Año del corte del directorio (30 de abril). Cambia junto con
++# ANIO_DATOS_VIGENTE (paso 30), que lo comprueba.
++ANIO_DIRECTORIO <- 2025L
++
++# Lee del directorio las columnas pedidas, en minúsculas y todas como texto, tal
++# como las publica la fuente. Se usa arrow, que el proyecto ya tiene, y no
++# leer_canonico(), que pide duckdb.
++leer_directorio <- function(columnas) {
++  arrow::read_parquet(
++    ruta_parquet_canonico("directorio_ee", ANIO_DIRECTORIO),
++    col_select = dplyr::all_of(columnas)
++  )
++}
++
+ # Serie Simce (D35-19). Los años de los datos no son un literal: salen de los
+ # nombres de archivo de 20_insumos/simce/{2m,4b}/. La serie empieza en
+ # ANIO_INICIO y no tiene aplicación en ANIOS_SIN_SIMCE (2019, estallido social;
+diff --git a/10_utils/10_leer_canonico.R b/10_utils/10_leer_canonico.R
+new file mode 100644
+index 0000000..1ae45a4
+--- /dev/null
++++ b/10_utils/10_leer_canonico.R
+@@ -0,0 +1,191 @@
++# =============================================================================
++# 10_leer_canonico.R
++# -----------------------------------------------------------------------------
++# Propósito: Leer las bases públicas de `_canonico` desde cualquier proyecto,
++#            sin rutas fijas y nombrando siempre las columnas.
++# Contrato : la fuente vive en herramientas_dev/compartido/datos/ y se copia
++#            IDÉNTICA a 10_utils/ de cada proyecto. Nunca se edita por proyecto.
++# Diseño   : DB-3, DB-4 y DB-5 de 50_diseno_productos_hermanos_datos_canonicos.md
++#
++# Funciones:
++#   ruta_canonico()                             carpeta `_canonico`
++#   catalogo_canonico()                         tabla de lo que hay
++#   ruta_parquet_canonico(conjunto, anio)       ruta validada, para consultas SQL
++#   leer_canonico(conjunto, anio, columnas)     data.frame con esas columnas
++#   reparar_codificacion(x)                     «PeÃ±a» vuelve a ser «Peña»
++#
++# Una base con un archivo por mes, como asistencia_mensual, pide además el mes:
++# leer_canonico("asistencia_mensual", 2025, columnas, periodo = "03").
++#
++# Todo llega como texto, tal como lo publica la fuente: la coma decimal, el
++# espacio de «sin situación final» y el punto de «sin edad» se conservan. Un
++# campo vacío del original llega como NA. Cada proyecto convierte lo que usa.
++# La única excepción son los nombres que la fuente publica con la ñ y las tildes
++# rotas: leer_canonico() los devuelve bien escritos, y el archivo no cambia. Con
++# reparar = FALSE llegan como se publicaron.
++#
++# Este archivo no escribe nada. Solo define funciones: no tiene efectos al
++# cargarse.
++# =============================================================================
++
++# Una variable de entorno, solo si trae contenido.
++.valor_env_canonico <- function(nombre) {
++  valor <- trimws(Sys.getenv(nombre, unset = ""))
++  if (nzchar(valor)) valor else NULL
++}
++
++#' Carpeta `_canonico` de esta estación
++#'
++#' Precedencia: CANONICO_DATA_ROOT y luego WORKSPACE_DATA_ROOT/_canonico. El
++#' mensaje de error no incluye la ruta, porque un error puede terminar en un log.
++ruta_canonico <- function() {
++  propia <- .valor_env_canonico("CANONICO_DATA_ROOT")
++  global <- .valor_env_canonico("WORKSPACE_DATA_ROOT")
++  ruta <- if (!is.null(propia)) propia else if (!is.null(global)) file.path(global, "_canonico")
++  if (is.null(ruta) || !dir.exists(ruta)) {
++    stop(
++      "No se encontró la carpeta _canonico en esta estación.\n",
++      "Se buscó, en orden:\n",
++      "  1. CANONICO_DATA_ROOT\n",
++      "  2. WORKSPACE_DATA_ROOT/_canonico\n",
++      "Acción: declara una de las dos variables en .Renviron y reinicia R.",
++      call. = FALSE
++    )
++  }
++  normalizePath(ruta, winslash = "/")
++}
++
++#' Lee un catálogo (separado por punto y coma) con todo como texto
++leer_archivo_catalogo <- function(ruta) {
++  if (!file.exists(ruta)) stop("No existe el catálogo: ", basename(ruta), call. = FALSE)
++  utils::read.table(ruta, sep = ";", header = TRUE, quote = "", comment.char = "",
++                    colClasses = "character", na.strings = character(0),
++                    encoding = "UTF-8", check.names = FALSE)
++}
++
++#' Bases disponibles en `_canonico`
++catalogo_canonico <- function() {
++  x <- leer_archivo_catalogo(file.path(ruta_canonico(), "catalogo.csv"))
++  x[x$estado == "admitido", , drop = FALSE]
++}
++
++# Fila única de un conjunto, un año y, si lo hay, un mes; o un error que dice qué hay.
++.fila_canonico <- function(conjunto, anio, periodo = NULL) {
++  if (length(conjunto) != 1L || length(anio) != 1L) {
++    stop("Pide un conjunto y un año por llamada.", call. = FALSE)
++  }
++  catalogo <- catalogo_canonico()
++  fila <- catalogo[catalogo$conjunto == conjunto & catalogo$anio == as.character(anio), , drop = FALSE]
++  if (!is.null(periodo)) {
++    if (length(periodo) != 1L) stop("Pide un solo mes por llamada.", call. = FALSE)
++    if (grepl("^[0-9]{1,2}$", periodo)) periodo <- sprintf("%02d", as.integer(periodo))
++    meses <- fila$periodo
++    fila <- fila[fila$periodo == periodo, , drop = FALSE]
++    if (nrow(fila) == 0L && length(meses) > 0L) {
++      stop("No está en _canonico: ", conjunto, " ", anio, ", periodo ", periodo, ".\n",
++           "Disponibles: ", paste(sort(meses), collapse = ", "), call. = FALSE)
++    }
++  }
++  if (is.null(periodo) && any(fila$periodo != "anual")) {
++    stop(conjunto, " tiene un archivo por mes: indica periodo = \"", sort(fila$periodo)[1], "\", por ejemplo.\n",
++         "Meses de ", anio, ": ", paste(sort(fila$periodo), collapse = ", "), call. = FALSE)
++  }
++  if (nrow(fila) != 1L) {
++    anios <- catalogo$anio[catalogo$conjunto == conjunto]
++    stop(
++      "No está en _canonico: ", conjunto, " ", anio, ".\n",
++      if (length(anios) > 0L) paste0("Años disponibles: ", paste(sort(unique(anios)), collapse = ", "))
++      else paste0("Conjuntos disponibles: ", paste(unique(catalogo$conjunto), collapse = ", ")),
++      call. = FALSE
++    )
++  }
++  fila
++}
++
++#' Ruta de un parquet que el catálogo nombra, para usarla en una consulta SQL
++ruta_parquet_canonico <- function(conjunto, anio, periodo = NULL) {
++  fila <- .fila_canonico(conjunto, anio, periodo)
++  ruta <- file.path(ruta_canonico(), fila$carpeta, "parquet", fila$parquet)
++  if (!file.exists(ruta)) {
++    stop("El catálogo nombra ", conjunto, " ", anio, ", pero su parquet no está en esta estación. ",
++         "Revisa la sincronización de OneDrive.", call. = FALSE)
++  }
++  ruta
++}
++
++#' Arregla un texto guardado dos veces con codificaciones distintas
++#'
++#' Va letra por letra, y solo cambia la que, leída de nuevo como utf-8, es válida: lo
++#' demás queda igual. Es la regla R2 de los nombres de slep_seguimiento_trayectorias, que
++#' además reconoce las mayúsculas con tilde y los signos que pasaron por la codificación
++#' de Windows, y los nombres que mezclan letras rotas con otras sanas.
++reparar_codificacion <- function(x) {
++  roto <- "([\u00c2\u00c3]|\u00e2\u20ac)[^ -~]"
++  textos <- unique(grep(roto, x, value = TRUE, perl = TRUE))
++  arreglados <- textos
++  letras <- gregexpr(roto, textos, perl = TRUE)
++  regmatches(arreglados, letras) <- lapply(regmatches(textos, letras), .leer_de_nuevo)
++  cual <- match(x, textos)
++  x[!is.na(cual)] <- arreglados[cual[!is.na(cual)]]
++  x
++}
++
++# Un texto en otra codificación, o NA si no cabe en ella. En Windows, iconv() no rechaza
++# lo que no cabe: pone algo parecido («–» queda en «-», y «▒» en «¦»). Por eso solo vale
++# lo que, de vuelta, da el mismo texto.
++.convertir_exacto <- function(x, destino) {
++  convertido <- iconv(enc2utf8(x), from = "UTF-8", to = destino)
++  de_vuelta <- iconv(convertido, from = destino, to = "UTF-8")
++  convertido[is.na(de_vuelta) | de_vuelta != enc2utf8(x)] <- NA_character_
++  convertido
++}
++
++# Cada texto, leído de nuevo como utf-8 si así es válido; si no, queda igual.
++.leer_de_nuevo <- function(x) {
++  for (origen in c("CP1252", "latin1")) {
++    leido <- .convertir_exacto(x, origen)
++    Encoding(leido) <- "UTF-8"
++    valido <- !is.na(leido) & validUTF8(leido)
++    x[valido] <- leido[valido]
++  }
++  x
++}
++
++#' Lee columnas de una base canónica
++#'
++#' @param conjunto Nombre del conjunto, por ejemplo "rendimiento_estudiante".
++#' @param anio Un año.
++#' @param columnas Nombres de las columnas, sin distinguir mayúsculas. Es
++#'   obligatorio: estas bases traen datos de personas y cada proyecto declara
++#'   en su código cuáles usa.
++#' @param periodo El mes, de "01" a "12", en las bases con un archivo por mes.
++#' @param reparar Si es TRUE, los nombres que la fuente publica con la ñ y las
++#'   tildes rotas llegan bien escritos.
++#' @return data.frame con esas columnas, en ese orden, todas de texto.
++leer_canonico <- function(conjunto, anio, columnas, periodo = NULL, reparar = TRUE) {
++  if (missing(columnas) || length(columnas) == 0L || anyNA(columnas) || any(!nzchar(columnas))) {
++    stop("Indica las columnas que necesitas: leer_canonico(conjunto, anio, columnas = c(...)).",
++         call. = FALSE)
++  }
++  ruta <- ruta_parquet_canonico(conjunto, anio, periodo)
++  con <- DBI::dbConnect(suppressMessages(duckdb::duckdb()))
++  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
++  origen <- sprintf("read_parquet(%s)", DBI::dbQuoteString(con, ruta))
++  existentes <- DBI::dbGetQuery(con, paste("DESCRIBE SELECT * FROM", origen))$column_name
++  columnas <- tolower(columnas)
++  faltan <- setdiff(columnas, existentes)
++  fuera <- strsplit(.fila_canonico(conjunto, anio, periodo)$fuera_del_parquet, " ", fixed = TRUE)[[1]]
++  reservadas <- intersect(faltan, fuera)
++  if (length(reservadas) > 0L) {
++    stop("Queda solo en el original, por ser un dato reservado: ",
++         paste(reservadas, collapse = ", "), ".", call. = FALSE)
++  }
++  if (length(faltan) > 0L) {
++    stop(conjunto, " ", anio, " no trae: ", paste(faltan, collapse = ", "),
++         ". Las columnas cambian según el año.", call. = FALSE)
++  }
++  elegidas <- vapply(unique(columnas), function(x) as.character(DBI::dbQuoteIdentifier(con, x)), character(1))
++  datos <- DBI::dbGetQuery(con, sprintf("SELECT %s FROM %s", paste(elegidas, collapse = ", "), origen))
++  if (reparar) datos[] <- lapply(datos, reparar_codificacion)
++  datos
++}
+diff --git a/30_procesamiento/30_construir_auxiliares.R b/30_procesamiento/30_construir_auxiliares.R
+index 8a21381..55209cc 100644
+--- a/30_procesamiento/30_construir_auxiliares.R
++++ b/30_procesamiento/30_construir_auxiliares.R
+@@ -14,20 +14,23 @@
+ #        derivado de anexo_indicadores_simce.xlsx (hoja 00_RBDs_no_SIMCE).
+ #
+ #   2. comunas_chile.parquet
+-#        Desde directorio_oficial_ee.csv (filtrado por establecimientos
++#        Desde el directorio oficial (filtrado por establecimientos
+ #        operativos con matrícula).
+ #
+ #   3. sleps_chile.parquet
+ #        Desde 20261126_directorio_slep_total_comuna.xlsx + directorio oficial.
+ #
+ #   4. establecimientos_chile.parquet
+-#        Desde directorio_oficial_ee.csv (establecimientos operativos con
++#        Desde el directorio oficial (establecimientos operativos con
+ #        matrícula, de cualquier dependencia).
+ #
++# El directorio oficial no está en 20_insumos/: se lee del espacio común de
++# datos con leer_directorio() (D39-1).
++#
+ # Uso:
+ #   source(here::here("30_procesamiento", "30_construir_auxiliares.R"))
+ #
+-# Convención: paquetes prefijados (readxl::, readr::, dplyr::, arrow::, fs::).
++# Convención: paquetes prefijados (readxl::, dplyr::, arrow::, fs::).
+ # Solo library(here) por uso intensivo de rutas.
+ # ----------------------------------------------------------------------------
+ 
+@@ -148,44 +151,29 @@ message(sprintf(
+ 
+ 
+ # ============================================================================
+-# Bloque 2 — Carga del directorio oficial (CSV grande)
++# Bloque 2 — Carga del directorio oficial
+ # ============================================================================
+ 
+-message("[2] Leyendo directorio_oficial_ee.csv...")
+-
+-ruta_directorio <- here::here(
+-  "20_insumos", "auxiliares", "directorio_oficial_ee.csv"
+-)
+-
+-# Separador `;`, decimal `,`, encoding UTF-8 (readr maneja BOM auto).
+-df_dir_raw <- readr::read_delim(
+-  ruta_directorio,
+-  delim = ";",
+-  locale = readr::locale(encoding = "UTF-8", decimal_mark = ","),
+-  show_col_types = FALSE,
+-  progress = FALSE
+-)
+-
+-# Los nombres del CSV son ASCII puros (sin tildes ni ñ) — no requieren
+-# normalización de encoding.
++message("[2] Leyendo el directorio oficial del espacio común de datos...")
+ 
+-# Validación de columnas requeridas para los parquets aguas abajo.
+-cols_csv_esperadas <- c(
+-  "AGNO", "RBD", "NOM_RBD",
+-  "COD_COM_RBD", "NOM_COM_RBD",
+-  "COD_REG_RBD", "NOM_REG_RBD_A",
+-  "COD_DEPE", "COD_DEPE2",
+-  "MATRICULA", "ESTADO_ESTAB"
+-)
+-faltan_csv <- setdiff(cols_csv_esperadas, names(df_dir_raw))
++# Todas las columnas llegan como texto (leer_directorio(), 10_configuracion.R).
++# Una columna que falte detiene la lectura.
++df_dir_raw <- leer_directorio(c(
++  "agno", "rbd", "nom_rbd",
++  "cod_com_rbd", "nom_com_rbd",
++  "cod_reg_rbd", "nom_reg_rbd_a",
++  "cod_depe", "cod_depe2",
++  "matricula", "estado_estab"
++))
+ stopifnot(
+-  "Faltan columnas en directorio_oficial_ee.csv" = length(faltan_csv) == 0
++  "El directorio oficial no es del año ANIO_DATOS_VIGENTE (D39-1)" =
++    nrow(df_dir_raw) > 0 && all(df_dir_raw$agno == as.character(ANIO_DATOS_VIGENTE))
+ )
+ 
+ message(sprintf(
+-  "    OK: %d filas leídas. Año(s) en AGNO: %s.",
++  "    OK: %d filas leídas. Año(s) en agno: %s.",
+   nrow(df_dir_raw),
+-  paste(sort(unique(df_dir_raw$AGNO)), collapse = ", ")
++  paste(sort(unique(df_dir_raw$agno)), collapse = ", ")
+ ))
+ 
+ 
+@@ -195,7 +183,7 @@ message(sprintf(
+ 
+ message("[3] Construyendo comunas_chile.parquet...")
+ 
+-# Tabla de nombres oficiales de región (fuente: abreviaturas del CSV MINEDUC)
++# Tabla de nombres oficiales de región (fuente: abreviaturas del directorio oficial)
+ nombres_region <- c(
+   "1"  = "Tarapacá",
+   "2"  = "Antofagasta",
+@@ -216,15 +204,15 @@ nombres_region <- c(
+ )
+ 
+ df_comunas <- df_dir_raw |>
+-  dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
++  dplyr::filter(.data$estado_estab == "1", .data$matricula == "1") |>
+   dplyr::transmute(
+-    cod_com_rbd = as.character(COD_COM_RBD),
+-    nom_com_rbd = NOM_COM_RBD,
+-    cod_reg_rbd = as.character(COD_REG_RBD),
++    cod_com_rbd = .data$cod_com_rbd,
++    nom_com_rbd = .data$nom_com_rbd,
++    cod_reg_rbd = .data$cod_reg_rbd,
+     nom_reg_rbd = dplyr::recode(
+-      as.character(COD_REG_RBD),
++      .data$cod_reg_rbd,
+       !!!nombres_region,
+-      .default = NOM_REG_RBD_A
++      .default = .data$nom_reg_rbd_a
+     )
+   ) |>
+   dplyr::distinct()
+@@ -343,19 +331,14 @@ comunas_prospectivas <- df_slep_comunas |>
+ # comunas con traspaso prospectivo. Un mismo RBD se asigna por su comuna.
+ df_dir_slep <- df_dir_raw |>
+   dplyr::filter(
+-    .data$ESTADO_ESTAB == 1,
+-    .data$MATRICULA == 1
++    .data$estado_estab == "1",
++    .data$matricula == "1"
+   ) |>
+-  dplyr::mutate(cod_com_rbd = as.character(COD_COM_RBD)) |>
+   dplyr::filter(
+-    (.data$COD_DEPE == 6 & .data$cod_com_rbd %in% comunas_traspasadas) |
+-      (.data$COD_DEPE %in% c(1, 2) & .data$cod_com_rbd %in% comunas_prospectivas)
++    (.data$cod_depe == "6" & .data$cod_com_rbd %in% comunas_traspasadas) |
++      (.data$cod_depe %in% c("1", "2") & .data$cod_com_rbd %in% comunas_prospectivas)
+   ) |>
+-  dplyr::transmute(
+-    cod_com_rbd = cod_com_rbd,
+-    rbd         = as.character(RBD),
+-    nom_rbd     = NOM_RBD
+-  )
++  dplyr::select("cod_com_rbd", "rbd", "nom_rbd")
+ 
+ # Expandir SLEP x comuna a SLEP x RBD mediante inner_join.
+ # Solo se conservan las combinaciones SLEP x comuna de las dos ramas; el
+@@ -424,7 +407,7 @@ message(sprintf(
+ # Bloque 5 — establecimientos_chile.parquet
+ # ============================================================================
+ # Catálogo completo de establecimientos con nombre, comuna y dependencia.
+-# Fuente: directorio_oficial_ee.csv (df_dir_raw, ya cargado en Bloque 2).
++# Fuente: directorio oficial (df_dir_raw, ya cargado en Bloque 2).
+ # Incluye todos los establecimientos operativos con matrícula,
+ # independientemente de su dependencia. Se usa en el popup "ver
+ # establecimientos" del motor de comparación HTML para cualquier entidad y en
+@@ -440,14 +423,8 @@ message(sprintf(
+ message("[5] Construyendo establecimientos_chile.parquet...")
+ 
+ df_establecimientos <- df_dir_raw |>
+-  dplyr::filter(.data$ESTADO_ESTAB == 1, .data$MATRICULA == 1) |>
+-  dplyr::transmute(
+-    rbd         = as.character(RBD),
+-    nom_rbd     = NOM_RBD,
+-    cod_com_rbd = as.character(COD_COM_RBD),
+-    nom_com_rbd = NOM_COM_RBD,
+-    cod_depe2   = as.character(COD_DEPE2)
+-  ) |>
++  dplyr::filter(.data$estado_estab == "1", .data$matricula == "1") |>
++  dplyr::select("rbd", "nom_rbd", "cod_com_rbd", "nom_com_rbd", "cod_depe2") |>
+   dplyr::distinct() |>
+   dplyr::arrange(cod_com_rbd, nom_rbd)
+ 
+diff --git a/30_procesamiento/31_leer_normalizar.R b/30_procesamiento/31_leer_normalizar.R
+index c0448dc..0a77617 100644
+--- a/30_procesamiento/31_leer_normalizar.R
++++ b/30_procesamiento/31_leer_normalizar.R
+@@ -59,31 +59,19 @@ library(fs)
+ # ============================================================================
+ # Algunos xlsx (2015/2m, 2015/4b y 2017/4b) traen cod_com_rbd con basura:
+ # códigos de 1-2 dígitos en vez del formato canónico 4-5 dígitos. Se recupera
+-# el código correcto vía join contra directorio_oficial_ee.csv (snapshot 2025).
++# el código correcto vía join contra el directorio oficial (corte 2025, D39-1).
+ # Asunción: un RBD no cambia de comuna entre años (general, no validado).
+ 
+ message("[0] Cargando mapa RBD → cod_com_rbd desde directorio oficial...")
+ 
+-dir_oficial <- readr::read_delim(
+-  here::here("20_insumos", "auxiliares", "directorio_oficial_ee.csv"),
+-  delim = ";",
+-  locale = readr::locale(encoding = "UTF-8", decimal_mark = ","),
+-  show_col_types = FALSE, progress = FALSE
+-)
+-names(dir_oficial) <- enc2utf8(names(dir_oficial))
++dir_oficial <- leer_directorio(c("rbd", "cod_com_rbd", "cod_depe2"))
+ 
+-mapa_rbd_comuna <- setNames(
+-  as.character(dir_oficial$COD_COM_RBD),
+-  as.character(dir_oficial$RBD)
+-)
++mapa_rbd_comuna <- setNames(dir_oficial$cod_com_rbd, dir_oficial$rbd)
+ 
+ # Mapa RBD → COD_DEPE2 (dependencia agrupada):
+ #   1: Municipal  2: Part. Subvencionado  3: Part. Pagado
+ #   4: Corp. Admin. Delegada             5: Servicio Local de Educación
+-mapa_rbd_depe2 <- setNames(
+-  as.character(dir_oficial$COD_DEPE2),
+-  as.character(dir_oficial$RBD)
+-)
++mapa_rbd_depe2 <- setNames(dir_oficial$cod_depe2, dir_oficial$rbd)
+ 
+ message(sprintf("    OK: %d RBDs en el mapa (comuna + depe2).", length(mapa_rbd_comuna)))
+ 
