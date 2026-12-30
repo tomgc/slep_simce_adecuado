@@ -23,6 +23,7 @@ Este archivo declara esa práctica. No la introduce.
 20_insumos/auxiliares/*.xlsx    # catalogos y glosas publicas: anexo de indicadores, caracterizacion de establecimientos, diccionario de territorios, consolidado de glosas SIMCE y directorio de SLEP por comuna (20261126); granularidad de establecimiento, sin persona natural
 20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx   # directorio publico de SLEP por comuna (reemplaza a listado_slep_2026.xlsx, sesion 37); 0 coincidencias del patron de RUT de R3 en 8720 celdas y 0 columnas con nombre MRUN, RUN o RUT, medido en R (readxl, todas las hojas) en el encargo 20261216_slep_2027_filtro, con control positivo
 20_insumos/auxiliares/*.csv     # metadatos del propio SIMCE: resumen de cambios y tabla comparativa de variables 2014-2025; describen columnas, no personas; y el catalogo publico de comunas por Servicio Local y anio de traspaso (dim_slep_comunas.csv, copia de slep_central_datos); territorio e institucion, sin persona natural
+20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv   # comunas que postergaron su traspaso a un SLEP, con el anio de la planilla, el corregido, la norma y la fuente (D39-2); mismo archivo en los tres productos hermanos; 0 lineas con el patron de RUT de R3 en 6 lineas y 0 columnas MRUN, RUN o RUT, con control positivo
 20_insumos/simce/2m/*.xlsx      # resultados SIMCE de II medio por RBD publicados por la Agencia, desde 2014, sin 2019 a 2021, hasta el ultimo anio cargado; nivel establecimiento
 20_insumos/simce/4b/*.xlsx      # resultados SIMCE de 4o basico por RBD publicados por la Agencia, desde 2014, sin 2019 a 2021, hasta el ultimo anio cargado; nivel establecimiento
 40_salidas/*.xlsx               # historico ponderado de % Adecuado de Costa Central; agregados por anio, sin desagregacion siquiera a comuna
@@ -31,9 +32,9 @@ renv/settings.json              # configuracion del gestor de dependencias; sin 
 40_salidas/publico/contexto_simce.parquet   # contrato de contexto v1 (paso 35), solo en la rama feat/contrato-contexto (31befa2); 61.853 filas de senales por RBD, anio y eje; nivel establecimiento, sin persona natural
 ```
 
-Al 2026-12-16 (sesión 37) estas nueve entradas cubren 28 rutas versionadas con
-extensión de datos tabulares (25 `.xlsx` y 3 `.csv`) y, aparte,
-`renv/settings.json` (1 `.json`): 29 rutas con el comando de abajo.
+Al 2026-12-30 (sesión 39) estas diez entradas cubren 29 rutas versionadas con
+extensión de datos tabulares (25 `.xlsx` y 4 `.csv`) y, aparte,
+`renv/settings.json` (1 `.json`): 30 rutas con el comando de abajo.
 
 Verificación de la cobertura, reproducible:
 
@@ -45,7 +46,7 @@ git ls-files | grep -Ei '\.(xlsx|xls|xlsm|xlsb|csv|tsv|parquet|rds|rdata|sav|dta
 
 ## Qué se revisó antes de autorizar
 
-Cada una de las 28 rutas, más `renv/settings.json`, se inspeccionó, no se autorizó por su carpeta:
+Cada una de las 29 rutas, más `renv/settings.json`, se inspeccionó, no se autorizó por su carpeta:
 
 | Grupo | Qué se miró | Resultado |
 |---|---|---|
@@ -59,6 +60,7 @@ Cada una de las 28 rutas, más `renv/settings.json`, se inspeccionó, no se auto
 | `40_salidas/publico/contexto_simce.parquet` (2026-09-23, sesión 32) | Las 15 columnas, leídas del blob de `31befa2` | `rbd`, `anio`, `eje`, `eje_etiqueta`, `segmento`, `escala`, `valor`, `desvio_gse`, `mejora_sobre_gse`, `mejora_ano_ano`, `cod_grupo`, `proyecto_origen`, `periodo`, `fecha_calculo`, `version_contrato`. Ni RUT, ni MRUN, ni nombre de persona. Solo existe en la rama `feat/contrato-contexto`; la entrada va en `main` porque el verificador lee la lista del árbol de trabajo desde el que se publica |
 | `auxiliares/dim_slep_comunas.csv` (2026-09-25, sesión 35; copia de `slep_central_datos`, commit de origen `d7a8ec6`; cae bajo `20_insumos/auxiliares/*.csv`) | Las 15 columnas y los textos libres de `decreto` y `precisiones` | `cod_comuna`, `comuna`, `cod_slep`, `slep`, `slep_formato`, `region`, `num_region`, `deprov`, `cod_deprov`, `anio_inicio_funciones`, `anio_traspaso`, `decreto`, `comuna_cabecera`, `referencial`, `precisiones`. Catálogo público de territorio e institución, sin persona natural; `precisiones` anota decretos, postergaciones y fechas de inicio, sin nombres de persona. Ni RUT, ni MRUN |
 | `auxiliares/20261126_directorio_slep_total_comuna.xlsx` (2026-12-16, sesión 37; copia de `slep_categoria_desempeno`, commit de origen `5c03e19`; cae bajo `20_insumos/auxiliares/*.xlsx`) | Las 26 columnas de su única hoja (`Sheet 1`) y el patrón de RUT de R3 en todas sus celdas | Directorio público de SLEP por comuna: códigos y nombres de SLEP, región, comuna, años y meses de traspaso, decretos, URL y observaciones normativas. Ninguna columna de persona; 0 calces del patrón de RUT en 8720 celdas, con control positivo. Ni RUT, ni MRUN |
+| `auxiliares/20261229_postergaciones_traspaso_slep.csv` (2026-12-30, sesión 39; copia de `slep_categoria_desempeno`, commit de origen `d0ea765`) | Las 9 columnas y las 5 filas completas | `cod_com_rbd`, `nom_comuna`, `cod_slep`, `agno_mes_planilla`, `agno_mes_corregido`, `norma`, `fuente`, `fecha_consulta` y `observacion`. Territorio y normativa, sin persona natural. Ni RUT, ni MRUN |
 
 ---
 

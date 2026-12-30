@@ -24,6 +24,8 @@
 #                            Locales por comuna; de él sale el catálogo de olas
 #                            (comuna × Servicio Local × año de traspaso, con el
 #                            año de agno_mes_traspaso_educ: D37-1, D37-5)
+#   - 20261229_postergaciones_traspaso_slep.csv  comunas que postergaron su
+#                            traspaso después de la planilla (D39-2)
 #
 # Expone:
 #   - leer_insumos_trayectorias(): los cuatro parquet y el catálogo de olas
@@ -80,6 +82,9 @@
 #     fila de `datos`.
 # ----------------------------------------------------------------------------
 
+
+# aplicar_postergaciones(), que usa leer_olas_directorio() (D39-2).
+source(here::here("10_utils", "10_postergaciones.R"))
 
 # ---- Constantes ------------------------------------------------------------
 
@@ -173,7 +178,8 @@ leer_intermedio <- function(archivo, columnas) {
 # Catálogo de olas desde el directorio de Servicios Locales por comuna (D37-5):
 # lee la hoja HOJA_OLAS de ARCHIVO_OLAS como texto y devuelve una fila por
 # comuna con COLUMNAS_OLAS; anio_traspaso es el año de agno_mes_traspaso_educ
-# (D37-1). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
+# (D37-1), con la corrección de las comunas que postergaron su traspaso después
+# de la planilla (D39-2). Deja fuera las comunas postergadas sin fecha (traspaso posterior a
 # la última ola de OLAS_FUTURAS) e informa cuántas comunas leyó y cuántas dejó
 # fuera. Se detiene si falta una columna, si una comuna viene vacía o repetida,
 # o si un año no es numérico.
@@ -187,6 +193,7 @@ leer_olas_directorio <- function() {
   if (length(faltan) > 0) {
     stop(ARCHIVO_OLAS, " no trae las columnas: ", paste(faltan, collapse = ", "))
   }
+  d <- aplicar_postergaciones(d)
   olas <- d |>
     dplyr::transmute(
       cod_comuna    = .data$cod_com_rbd,

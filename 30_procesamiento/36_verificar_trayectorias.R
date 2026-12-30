@@ -47,7 +47,8 @@
 #
 # Insumos:  40_salidas/intermedios/{simce_rbd,sleps_chile,establecimientos_chile}.parquet
 #           20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx
-#           (catálogo de olas, D37-5)
+#           (catálogo de olas, D37-5) y 20261229_postergaciones_traspaso_slep.csv
+#           (D39-2)
 #           40_salidas/trayectorias_traspasos.html (correr antes el paso 36)
 #           50_documentacion/andamios/mockup_trayectoria_traspasos.html
 # Requiere: chromote y Chrome (R2, R4, R6, R7, FC1 y FC2 leen la vista en el
@@ -233,7 +234,9 @@ base_g  <- base_valida(insumos$simce)
 # Servicios Locales, leídas del directorio de Servicios Locales por comuna
 # (D37-5) sin pasar por 36_funciones_trayectorias.R: el año de traspaso es el
 # de agno_mes_traspaso_educ (D37-1), y las comunas con traspaso posterior a la
-# última ola (postergadas sin fecha) quedan fuera. Las usan el recuento de D9 y
+# última ola (postergadas sin fecha) quedan fuera. Las comunas que postergaron
+# después de la planilla se corrigen aquí por cuenta propia, sin
+# 10_postergaciones.R (D39-2). Las usan el recuento de D9 y
 # las pruebas de las cohortes futuras y del referente. Un error de lectura queda
 # guardado: C1 a R8 lo informan como FALLA y D9 se detiene, igual que la lectura
 # de insumos de arriba.
@@ -247,6 +250,13 @@ dir_ind <- intentar({
     here::here("20_insumos", "auxiliares", "20261126_directorio_slep_total_comuna.xlsx"),
     sheet = "Sheet 1", col_types = "text"
   )
+  p <- utils::read.csv2(
+    here::here("20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"),
+    colClasses = "character", quote = "", encoding = "UTF-8"
+  )
+  stopifnot("postergaciones: comunas fuera de la planilla" = nrow(p) > 0 && all(p$cod_com_rbd %in% d$cod_com_rbd))
+  corregido <- p$agno_mes_corregido[match(d$cod_com_rbd, p$cod_com_rbd)]
+  d$agno_mes_traspaso_educ <- ifelse(is.na(corregido), d$agno_mes_traspaso_educ, corregido)
   data.frame(cod_comuna = d$cod_com_rbd, cod_slep = d$cod_slep,
              anio_traspaso = sub("-.*$", "", d$agno_mes_traspaso_educ),
              stringsAsFactors = FALSE)
@@ -567,9 +577,11 @@ comprobar(
 # Cambian solo cuando se recopia alguno de los dos (decisiones D35-2 y D37-5).
 # Desde el encargo 20261216_olas_directorio (D37-5), recontados por su sonda
 # 50_sonda_olas.R; con el catálogo de slep_central_datos (sesión 35) eran 13, 11
-# y 13 unidades y 2.564 establecimientos.
+# y 13 unidades y 2.564 establecimientos. Desde D39-2, los 65 de las cinco
+# comunas que postergaron su traspaso no están en ninguna unidad: 2.534 pasa a
+# 2.469.
 ESPERADO_POR_OLA     <- c("2027" = 9L, "2028" = 12L, "2029" = 13L)
-ESPERADO_EST_FUTURAS <- 2534L
+ESPERADO_EST_FUTURAS <- 2469L
 
 evaluar <- function(expr) {
   tryCatch(expr, error = function(e) list(ok = FALSE, detalle = paste("error:", conditionMessage(e))))
@@ -667,7 +679,7 @@ c4 <- evaluar({
 })
 comprobar("C4", "Toda unidad futura tiene post == 0 con los datos actuales", c4$ok, c4$detalle)
 
-# ---- C5. Las unidades futuras suman 2.534 establecimientos ------------------
+# ---- C5. Las unidades futuras suman 2.469 establecimientos ------------------
 # Recuento independiente: RBD que el directorio registra con cod_depe2 == "1"
 # en las comunas de las olas futuras del catálogo.
 
@@ -680,7 +692,7 @@ c5 <- evaluar({
                          format(ind, big.mark = ".", decimal.mark = ","),
                          format(ESPERADO_EST_FUTURAS, big.mark = ".", decimal.mark = ",")))
 })
-comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.534", c5$ok, c5$detalle)
+comprobar("C5", "La suma de establecimientos de las unidades futuras es 2.469", c5$ok, c5$detalle)
 
 # ---- C6. Cada botón de cohorte trae su año en un span.tx (Q-58) -------------
 # Lee el HTML escrito, no el DOM: el año debe venir del generador
@@ -749,11 +761,14 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
 # desde D37-7 no cuenta como simbología adicional; siguen en el referente): los
 # valores pasan de 1.299, 1.282 y 475/406/401 a 1.333, 1.316 y 491/417/408,
 # según un recuento independiente sobre los xlsx, el directorio, el listado de
-# Servicios Locales y el catálogo de olas (log del encargo, FASE T2).
+# Servicios Locales y el catálogo de olas (log del encargo, FASE T2). Desde
+# D39-2, 46 establecimientos del referente que contaban en la ola 2027 están en
+# las cinco comunas que postergaron su traspaso: la ola 2027 pasa de 420 a 374,
+# las olas suman 1.263 y los presentes sin ola pasan de 7 a 53.
 ESPERADO_REF_CAT  <- 1333L
 ESPERADO_REF_VIG  <- 1316L
-ESPERADO_REF_OLAS <- c("2027" = 420L, "2028" = 481L, "2029" = 408L)
-ESPERADO_REF_SIN_OLA <- 7L
+ESPERADO_REF_OLAS <- c("2027" = 374L, "2028" = 481L, "2029" = 408L)
+ESPERADO_REF_SIN_OLA <- 53L
 # R3 agrega un año sintético que copia el último año publicado del referente;
 # los establecimientos de OLA_SINTETICA pasan a la dependencia de un Servicio
 # Local (cod_depe2 "5"), como si se hubieran traspasado.
@@ -1021,9 +1036,9 @@ comprobar("R4", "Las marcas de ola salen de los datos: ninguna con los datos act
 # independiente por el directorio (presentes_ind y ola_ref_ind) se declaran con
 # los del referente, antes de R1: R3 y R4 usan la misma regla.
 
-# ---- R5. El referente se cuenta por ola con el directorio: 420, 481 y 408 ------
-# meta$REF$olas vale lo esperado por ola y suma 1.309; meta$REF$vig vale 1.316,
-# y la diferencia son los 7 presentes en comunas postergadas sin fecha (D37-5);
+# ---- R5. El referente se cuenta por ola con el directorio: 374, 481 y 408 ------
+# meta$REF$olas vale lo esperado por ola y suma 1.263; meta$REF$vig vale 1.316,
+# y la diferencia son los 53 presentes en comunas postergadas sin fecha (D37-5);
 # el recuento independiente da lo mismo. Control positivo: un reparto con un
 # establecimiento de más en la primera ola se detecta.
 
@@ -1052,17 +1067,17 @@ r5 <- evaluar({
                          a_texto(ESPERADO_REF_OLAS), fmt_entero(ESPERADO_REF_VIG),
                          fmt_entero(ESPERADO_REF_SIN_OLA), control))
 })
-comprobar("R5", "El referente se cuenta por ola con el directorio: 420, 481 y 408, que suman 1.309, más 7 sin ola",
+comprobar("R5", "El referente se cuenta por ola con el directorio: 374, 481 y 408, que suman 1.263, más 53 sin ola",
           r5$ok, r5$detalle)
 
-# ---- R6. Con la copia de R3, la leyenda dice «896 de 1.316 aún municipales» ---
+# ---- R6. Con la copia de R3, la leyenda dice «942 de 1.316 aún municipales» ---
 # La vista escrita con el DATA de la copia de R3, en su último año (el
 # sintético, que ya pasó la ola OLA_SINTETICA), trae el rótulo de D35-4 completo,
 # con los postergados sin fecha de D37-5: «Referente: 1.333 municipales en 2014 ·
-# 1.309 se traspasan entre 2027 y 2029 · 7 en comunas con traspaso postergado ·
-# con resultado en 2027: <e> · 896 de 1.316 aún municipales». Las cifras
-# esperadas salen de las constantes de D35-4 y D37-5 (1.309 = 1.316 - 7 y
-# 896 = 1.316 - 420), no del DATA de la copia; el año ancla es el primero de la
+# 1.263 se traspasan entre 2027 y 2029 · 53 en comunas con traspaso postergado ·
+# con resultado en 2027: <e> · 942 de 1.316 aún municipales». Las cifras
+# esperadas salen de las constantes de D35-4, D37-5 y D39-2 (1.263 = 1.316 - 53 y
+# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es el primero de la
 # serie y `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
 # un establecimiento más de los que siguen municipales.
 
@@ -1088,7 +1103,7 @@ r6 <- evaluar({
        detalle = sprintf("año en pantalla %s; esperado «%s»; leyenda «%s»; control plantado detectado: %s",
                          ctrl$yr, esperado, ctrl$lg, control))
 })
-comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los 7 postergados y «896 de 1.316 aún municipales»",
+comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los 53 postergados y «942 de 1.316 aún municipales»",
           r6$ok, r6$detalle)
 
 # ---- R7. El tooltip del referente dice sus cifras desde DATA (Q-26) ----------
@@ -1209,7 +1224,7 @@ r8 <- evaluar({
                          fmt_entero(sin_ola_ind), fmt_entero(postergados_ind),
                          fmt_entero(ESPERADO_REF_SIN_OLA), nota_ok, js_ok, control))
 })
-comprobar("R8", "La nota y el código de la vista nombran a los 7 presentes en comunas postergadas sin fecha",
+comprobar("R8", "La nota y el código de la vista nombran a los 53 presentes en comunas postergadas sin fecha",
           r8$ok, r8$detalle)
 
 # ---- Coherencia entre la tabla y el plano (familia C) -------------------------

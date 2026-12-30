@@ -55,10 +55,15 @@
 #   M16 El nombre de una fila abre la comparación con ese establecimiento en
 #       su nivel, y la descarga CSV trae BOM, punto y coma y todas las filas
 #       (D37-9).
+#   M17 El catálogo de SLEP del motor es el conjunto común de los tres productos
+#       hermanos (Servicio Local, comuna y RBD), sin las comunas que postergaron
+#       su traspaso, y cada una sigue en el motor con sus municipales (D39-2).
+#       El catálogo llega hasta ANIO_EN_CURSO y no más allá (D39-3).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
 #           20_insumos/simce/{2m,4b}/ (M3);
+#           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
 # Requiere: chromote y Chrome (M4 a M16 leen el motor en el navegador).
@@ -1266,6 +1271,58 @@ comprobar(
 if (requireNamespace("chromote", quietly = TRUE) && chromote::has_default_chromote_object()) {
   try(chromote::default_chromote_object()$close(), silent = TRUE)
 }
+
+# ---- M17. El catálogo de SLEP es el común de los tres productos (D39-2) -------------
+# Condición de cartera: slep_categoria_desempeno, slep_idps y slep_simce_adecuado
+# agrupan los mismos establecimientos en cada Servicio Local. La huella es el md5 de
+# las líneas «SLEP comuna RBD» en orden de bytes. Cambia con otra planilla, otro
+# directorio, otro archivo de postergaciones o al subir los años del paso 30
+# (ANIO_DATOS_VIGENTE y ANIO_EN_CURSO): entonces se mide de nuevo en los tres y se
+# actualiza aquí. Se mide sobre el JSON del motor, que es lo que se publica.
+# También cuida D39-3: ANIO_EN_CURSO en 2027 y el límite en ese año van juntos. Con
+# la constante en 2026 faltan los SLEP de 2027, y con el límite en el año siguiente
+# sobran los de 2028; en los dos casos la huella es otra.
+
+CONJUNTO_SLEP <- list(n = 2992L, md5 = "07719a36f9949145de8631d4b5ddd2dd")
+huella_slep <- function(lineas) {
+  f <- tempfile(); on.exit(unlink(f))
+  x <- sort(unique(lineas), method = "radix")
+  writeBin(charToRaw(paste(x, collapse = "\n")), f)
+  list(n = length(x), md5 = unname(tools::md5sum(f)))
+}
+m17 <- intentar({
+  j <- extraer_json_motor(html)
+  campo <- function(filas, k) vapply(filas, function(f) as.character(f[[k]]), character(1))
+  lineas <- paste(campo(j$sleps, "cod_slep"), campo(j$sleps, "cod_com_rbd"), campo(j$sleps, "rbd"))
+  p <- utils::read.csv2(
+    here::here("20_insumos", "auxiliares", "20261229_postergaciones_traspaso_slep.csv"),
+    colClasses = "character", quote = "", encoding = "UTF-8"
+  )
+  municipal <- campo(j$establecimientos, "cod_depe2") == "1"
+  por_comuna <- vapply(p$cod_com_rbd, function(k) {
+    sum(municipal & campo(j$establecimientos, "cod_com_rbd") == k)
+  }, integer(1))
+  # ANIO_EN_CURSO se lee del paso 30, sin correrlo.
+  paso_30 <- readLines(here::here("30_procesamiento", "30_construir_auxiliares.R"), encoding = "UTF-8", warn = FALSE)
+  en_curso <- as.integer(sub("^ANIO_EN_CURSO <- ([0-9]{4})L.*$", "\\1", grep("^ANIO_EN_CURSO <- [0-9]{4}L", paso_30, value = TRUE)))
+  stopifnot("Se esperaba una sola asignación de ANIO_EN_CURSO en el paso 30" = length(en_curso) == 1L)
+  list(en_curso = en_curso, ultimo = max(as.integer(campo(j$sleps, "anio_traspaso"))),
+       real = huella_slep(lineas), ctl = huella_slep(lineas[-1]), comunas = nrow(p),
+       en_slep = sum(campo(j$sleps, "cod_com_rbd") %in% p$cod_com_rbd), municipales = sum(por_comuna),
+       sin_municipales = sum(por_comuna == 0L))
+})
+m17_ok <- !es_error(m17) && identical(m17$real, CONJUNTO_SLEP) && m17$comunas > 0 &&
+  m17$en_slep == 0 && m17$sin_municipales == 0 && m17$ultimo == m17$en_curso
+m17_ctl_detecta <- !es_error(m17) && !identical(m17$ctl, CONJUNTO_SLEP)
+comprobar(
+  "M17", "El catálogo de SLEP es el conjunto común de los tres productos, sin las comunas que postergaron su traspaso y hasta el año en curso",
+  m17_ok && m17_ctl_detecta,
+  if (es_error(m17)) mensaje(m17) else sprintf(
+    "%d líneas, md5 %s (esperado %d y %s); %d comunas postergadas, %d filas suyas en un SLEP, %d establecimientos municipales en el motor y %d comunas sin ninguno; último año de traspaso %d, ANIO_EN_CURSO %d; control con una línea menos: %s",
+    m17$real$n, m17$real$md5, CONJUNTO_SLEP$n, CONJUNTO_SLEP$md5, m17$comunas, m17$en_slep, m17$municipales,
+    m17$sin_municipales, m17$ultimo, m17$en_curso,
+    if (m17_ctl_detecta) "detectado" else "no detectado")
+)
 
 # ---- Salida ----------------------------------------------------------------
 

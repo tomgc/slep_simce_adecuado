@@ -21,7 +21,8 @@
 #   1. Lee simce_rbd, sleps_chile, comunas_chile y establecimientos_chile
 #      (40_salidas/intermedios/) y el catálogo de olas, que sale del directorio
 #      de Servicios Locales por comuna 20261126_directorio_slep_total_comuna.xlsx
-#      (20_insumos/auxiliares/, D37-5).
+#      (20_insumos/auxiliares/, D37-5), corregido con las comunas que
+#      postergaron su traspaso (20261229_postergaciones_traspaso_slep.csv, D39-2).
 #   2. Construye DATA con 36_funciones_trayectorias.R, con las cohortes por
 #      traspasar (D35-2, sesión 35).
 #   3. Inserta el rango de años (D35-19), el año inicial de la pista y los años
