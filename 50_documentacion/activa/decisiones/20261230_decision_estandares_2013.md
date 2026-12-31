@@ -18,7 +18,7 @@ La vista de trayectorias armaba el referente con el primer año de la serie. Con
 | Serie | `ANIO_INICIO` pasa a 2013. Los años que no están en `20_insumos/simce/` se declaran en `ANIOS_HISTORICOS` y se leen con `bases_historicas_simce()` (D40-1). |
 | Referente y nube | Siguen anclados en 2014: `ANIO_ANCLA_REFERENTE`. El rótulo, el tooltip y la nota dicen 2014. |
 | Nombres de columna | Las dos bases de 2013 traen los estándares con el sufijo `6b`, un error de la fuente: son del nivel de cada base. El paso 31 lo corrige sin tocar el archivo. |
-| Decimales | 2013 viene con más de un decimal, y los demás años con uno. Cada uno es un número entero de estudiantes sobre los evaluados. Los porcentajes se guardan como vienen, y las dos páginas suman estudiantes y redondean una sola vez, al final, igual que en los demás años. |
+| Decimales | 2013 viene con más de un decimal, y los demás años con uno. Cada uno es un número entero de estudiantes sobre los evaluados. Los porcentajes se guardan como vienen. La vista suma estudiantes y redondea una sola vez, al final. El motor también suma sin redondear por establecimiento, pero guarda cada cifra con dos decimales y la muestra con menos, igual que en los demás años: 1.274 de sus 50.297 cifras (158 de 4.922 en 2013) quedan a un décimo de la que da un solo redondeo (medido en la FASE R del encargo `20261230_puntajes_y_2013`). |
 | Marca | 2013 trae una sola marca, que se usa con la regla de D37-7. |
 
 **Alternativas descartadas.** Sumar 2013 en un encargo aparte: el titular habría revisado y publicado el sitio dos veces. Dejar la serie desde 2014: la ficha no tendría de dónde tomar los estándares de 2013. Mover el referente a 2013: cambia el grupo que D35-1 fijó.
