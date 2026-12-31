@@ -253,18 +253,20 @@ datos_lst <- list(
   cod_grupo   = df_ord$cod_grupo,
   cod_depe2   = df_ord$cod_depe2,
   anio        = as.integer(df_ord$anio),
-  pct         = round(df_ord$pct_adecuado, 2),
-  pct_ele     = round(df_ord$pct_elemental, 2),
-  pct_ins     = round(df_ord$pct_insuficiente, 2),
+  # Numeradores enteros (evaluados × porcentaje × ESCALA_PCT), sin redondear el
+  # porcentaje: el motor los suma y redondea una sola vez, al mostrar (D40-4).
+  num_ade     = numerador_pct(df_ord$n_evaluados, df_ord$pct_adecuado),
+  num_ele     = numerador_pct(df_ord$n_evaluados, df_ord$pct_elemental),
+  num_ins     = numerador_pct(df_ord$n_evaluados, df_ord$pct_insuficiente),
   n_evaluados = as.integer(df_ord$n_evaluados),
   n_estab     = as.integer(df_ord$n_estab),
   # Subtotales de las filas con simbología adicional (D36-1): con la casilla
   # «Excluir resultados con simbología adicional» marcada, el motor los resta.
   n_estab_simb     = as.integer(df_ord$n_estab_simb),
   n_evaluados_simb = as.integer(df_ord$n_evaluados_simb),
-  num_ade_simb     = round(df_ord$num_ade_simb, 2),
-  num_ele_simb     = round(df_ord$num_ele_simb, 2),
-  num_ins_simb     = round(df_ord$num_ins_simb, 2)
+  num_ade_simb     = round(df_ord$num_ade_simb * 100 * ESCALA_PCT),
+  num_ele_simb     = round(df_ord$num_ele_simb * 100 * ESCALA_PCT),
+  num_ins_simb     = round(df_ord$num_ins_simb * 100 * ESCALA_PCT)
 )
 
 # --- Catálogo de establecimientos (RBDs únicos con nombre y dependencia) ---
@@ -319,16 +321,27 @@ df_rbd_gse <- df_simce_valido |>
 # (recuperables desde otros catálogos). Formato columnar para compacidad.
 # `simb` (0 o 1) marca las filas con simbología adicional (D36-1), para que el
 # motor las salte con la casilla de exclusión marcada.
+# Los porcentajes de 2013 traen más de un decimal; con DECIMALES_PALU el motor
+# recupera el mismo numerador entero que numerador_pct(), y se comprueba (D40-4).
+DECIMALES_PALU <- 4L
 df_simce_rbd <- df_simce_valido |>
   dplyr::select(rbd, nivel, prueba, cod_grupo, anio, nalu, palu_eda_ade, palu_eda_ele, palu_eda_ins, cod_depe2,
                 simbologia) |>
   dplyr::mutate(
     rbd       = as.character(rbd),
-    palu_eda_ade = round(palu_eda_ade, 2),
-    palu_eda_ele = round(palu_eda_ele, 2),
-    palu_eda_ins = round(palu_eda_ins, 2)
+    palu_eda_ade = round(palu_eda_ade, DECIMALES_PALU),
+    palu_eda_ele = round(palu_eda_ele, DECIMALES_PALU),
+    palu_eda_ins = round(palu_eda_ins, DECIMALES_PALU)
   ) |>
   dplyr::arrange(rbd, nivel, prueba, anio, cod_grupo)
+
+stopifnot(
+  "Los porcentajes por establecimiento del motor no dan el numerador exacto" =
+    all(vapply(c("palu_eda_ade", "palu_eda_ele", "palu_eda_ins"), function(k) {
+      identical(numerador_pct(df_simce_valido$nalu, df_simce_valido[[k]]),
+                numerador_pct(df_simce_valido$nalu, round(df_simce_valido[[k]], DECIMALES_PALU)))
+    }, logical(1)))
+)
 
 simce_rbd_lst <- list(
   rows       = nrow(df_simce_rbd),

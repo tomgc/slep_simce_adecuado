@@ -1623,18 +1623,25 @@ code {
       function setExcluirSimb(v) { EXCLUIR_SIMB = !!v; }
       function getExcluirSimb() { return EXCLUIR_SIMB; }
       const nuevoAcc = (nEstab) => ({ num: 0, num_ele: 0, num_ins: 0, den: 0, n_estab: nEstab, n_simb: 0 });
+      // Los numeradores (num, num_ele, num_ins) son enteros: evaluados ×
+      // porcentaje × ESCALA_PCT, la misma escala de la vista de trayectorias. Se
+      // suman sin redondear y mkPunto redondea una sola vez (D40-4).
+      const ESCALA_PCT = 10;
+      const NUM_ESTUDIANTE = 100 * ESCALA_PCT;   // lo que aporta un estudiante
+      const numerador = (n, p) => Math.round(n * p * ESCALA_PCT);
+      // num / den en unidades de 1/ESCALA_PCT de punto, o en puntos enteros si
+      // `escala` es ESCALA_PCT; los empates van hacia arriba.
+      const redondearExacto = (num, den, escala = 1) => Math.floor((2 * num + den * escala) / (2 * den * escala));
       // Aporte de la fila i de DATA.datos, ya sin los resultados con simbología
       // si EXCLUIR_SIMB; null si la fila no trae resultado.
       function aporteDatos(i) {
-        const p = D.pct[i], n = D.n_evaluados[i], e = D.n_estab[i];
+        const p = D.num_ade[i], n = D.n_evaluados[i], e = D.n_estab[i];
         if (p == null || n == null || n === 0) return null;
-        const pe = D.pct_ele[i], pi = D.pct_ins[i];
+        const pe = D.num_ele[i], pi = D.num_ins[i];
         const simb = D.n_estab_simb ? (D.n_estab_simb[i] || 0) : 0;
         const a = {
           p, pe, pi, simb,
-          num: (p * n) / 100,
-          num_ele: pe != null ? (pe * n) / 100 : 0,
-          num_ins: pi != null ? (pi * n) / 100 : 0,
+          num: p, num_ele: pe || 0, num_ins: pi || 0,
           den: n, n_estab: e,
         };
         if (EXCLUIR_SIMB && simb > 0) {
@@ -1661,24 +1668,25 @@ code {
       });
 
       // Construye un punto de serie desde un acumulador {num,num_ele,num_ins,den,n_estab,n_simb}.
-      // Normaliza los tres niveles a 100 para el apilado: Adecuado se conserva
-      // exacto (no cambia respecto al modo solo-Adecuado); Elem e Insuf se ajustan
-      // proporcionalmente para absorber el ±0.1 de redondeo de la fuente, de modo
-      // que ningún gráfico apilado sume 99.9 ni 100.1.
+      // Adecuado e Insuficiente se redondean una sola vez, desde el numerador
+      // entero: son las mismas cifras de la vista de trayectorias (D40-4).
+      // Elemental es lo que falta para 100, y así absorbe el redondeo: ningún
+      // gráfico apilado suma 99,9 ni 100,1. Si no hay Elemental y los otros dos
+      // redondean hacia arriba, Insuficiente cede el décimo. Los campos ent_* son el mismo valor
+      // en puntos enteros, para los rótulos sin decimal: redondear de nuevo la
+      // cifra con un decimal correría un punto las que terminan en 0,45 a 0,49.
       function mkPunto(year, acc, preliminar) {
-        const pct = Math.round((acc.num / acc.den) * 1000) / 10;
-        let pe = acc.num_ele > 0 ? (acc.num_ele / acc.den) * 100 : 0;
-        let pi = acc.num_ins > 0 ? (acc.num_ins / acc.den) * 100 : 0;
-        const resto = Math.max(0, 100 - pct);   // lo que no es Adecuado
-        const sumaEI = pe + pi;
-        if (sumaEI > 0) {
-          // Reescalar Elem+Insuf para que sumen exactamente (100 − Adecuado).
-          pe = Math.round((pe / sumaEI) * resto * 10) / 10;
-          pi = Math.round((resto - pe) * 10) / 10;
-        } else {
-          pe = 0; pi = Math.round(resto * 10) / 10;
-        }
-        return { year, pct, pct_ele: pe, pct_ins: pi, n_eval: acc.den, n_estab: acc.n_estab,
+        const TOTAL = 100 * ESCALA_PCT;
+        const ade = redondearExacto(acc.num, acc.den);
+        let ins = redondearExacto(acc.num_ins, acc.den);
+        let ele = TOTAL - ade - ins;
+        if (ele < 0) { ele = 0; ins = TOTAL - ade; }
+        const numEle = Math.max(0, TOTAL * acc.den - acc.num - acc.num_ins);
+        return { year, pct: ade / ESCALA_PCT, pct_ele: ele / ESCALA_PCT, pct_ins: ins / ESCALA_PCT,
+                 ent_ade: redondearExacto(acc.num, acc.den, ESCALA_PCT),
+                 ent_ele: redondearExacto(numEle, acc.den, ESCALA_PCT),
+                 ent_ins: redondearExacto(acc.num_ins, acc.den, ESCALA_PCT),
+                 n_eval: acc.den, n_estab: acc.n_estab,
                  n_simb: acc.n_simb || 0, preliminar };
       }
 
@@ -1710,9 +1718,9 @@ code {
           let acc = porAnio.get(y);
           if (!acc) { acc = nuevoAcc(0); porAnio.set(y, acc); }
           if (esSimbRbd(D2, i)) { acc.n_simb += 1; if (EXCLUIR_SIMB) continue; }
-          acc.num += (p * n) / 100;
-          if (pe != null) acc.num_ele += (pe * n) / 100;
-          if (pi != null) acc.num_ins += (pi * n) / 100;
+          acc.num += numerador(n, p);
+          if (pe != null) acc.num_ele += numerador(n, pe);
+          if (pi != null) acc.num_ins += numerador(n, pi);
           acc.den += n;
           acc.n_estab += 1;
         }
@@ -1775,9 +1783,9 @@ code {
           let acc = porAnio.get(y);
           if (!acc) { acc = nuevoAcc(1); porAnio.set(y, acc); }
           if (esSimbRbd(D2, i)) { acc.n_simb = 1; if (EXCLUIR_SIMB) continue; }
-          acc.num += (p * n) / 100;
-          if (pe != null) acc.num_ele += (pe * n) / 100;
-          if (pi != null) acc.num_ins += (pi * n) / 100;
+          acc.num += numerador(n, p);
+          if (pe != null) acc.num_ele += numerador(n, pe);
+          if (pi != null) acc.num_ins += numerador(n, pi);
           acc.den += n;
         }
         return YEARS.map(year => {
@@ -1872,9 +1880,9 @@ code {
             let acc = porAnio.get(y);
             if (!acc) { acc = acc0(); porAnio.set(y, acc); }
             if (esSimbRbd(D2, i)) { acc.n_simb += 1; if (EXCLUIR_SIMB) continue; }
-            acc.num += (p * n) / 100;
-            if (pe != null) acc.num_ele += (pe * n) / 100;
-            if (pi != null) acc.num_ins += (pi * n) / 100;
+            acc.num += numerador(n, p);
+            if (pe != null) acc.num_ele += numerador(n, pe);
+            if (pi != null) acc.num_ins += numerador(n, pi);
             acc.den += n;
             acc.n_estab += 1;
           }
@@ -1910,9 +1918,9 @@ code {
           // N por nivel: derivado del acumulador en precisión completa, nunca
           // del porcentaje ya redondeado. Se rotula como derivado en la UI y
           // en el CSV porque la fuente publica porcentajes, no recuentos.
-          pt.n_adec = Math.round(acc.num);
-          pt.n_ele  = Math.round(acc.num_ele);
-          pt.n_ins  = Math.round(acc.num_ins);
+          pt.n_adec = Math.round(acc.num / NUM_ESTUDIANTE);
+          pt.n_ele  = Math.round(acc.num_ele / NUM_ESTUDIANTE);
+          pt.n_ins  = Math.round(acc.num_ins / NUM_ESTUDIANTE);
           return pt;
         });
       }
@@ -2035,9 +2043,10 @@ code {
       if (v == null) return "—";
       return v.toFixed(1).replace(".", ",") + "%";
     }
-    function fmtPctShort(v) {
-      if (v == null) return "—";
-      return Math.round(v) + "%";
+    // Rótulo sin decimal: recibe el valor ya en puntos enteros (ent_* de mkPunto).
+    function fmtPctShort(ent) {
+      if (ent == null) return "—";
+      return ent + "%";
     }
     function fmtInt(v) {
       if (v == null) return "—";
@@ -2963,7 +2972,7 @@ code {
             .attr("fill", COLOR_ADEC)
             .attr("opacity", opacity * 0.9)
             .style("pointer-events", "none")
-            .text(Math.round(s.pct) + "%")
+            .text(fmtPctShort(s.ent_ade))
             .call(conMarcaUnico, isLowN)
             .call(conMarcaSimb, s);
           cajasAnio.push(g.append("text")
@@ -2986,7 +2995,7 @@ code {
               .attr("fill", "#0062A0")
               .text("*");
           }
-          cifras.push({ anio: s.year, pct: s.pct, valor: Math.round(s.pct), cx, y0: labelY, sel: cifra, asterisco });
+          cifras.push({ anio: s.year, pct: s.pct, valor: s.ent_ade, cx, y0: labelY, sel: cifra, asterisco });
         });
         colocarCifrasSparkline(cifras, { cajaTraspaso, cajasAnio, iw });
       }, [entity.id, entity.name, entity.anio_traspaso, entity.kind, (entity.comunas || []).join(","), gse, nivel, prueba, fuentesListas, excluirSimb]);
@@ -3129,8 +3138,8 @@ code {
             // Insuficiente (arriba). Colores fijos, no por territorio, para que la
             // lectura sea consistente entre tarjetas.
             const segs = [
-              { key: "ele", val: s.pct_ele, fill: COLOR_ELEM, label: "Elemental", sigla: "E" },
-              { key: "ins", val: s.pct_ins, fill: COLOR_INSUF, label: "Insuficiente", sigla: "I" },
+              { key: "ele", val: s.pct_ele, ent: s.ent_ele, fill: COLOR_ELEM, label: "Elemental", sigla: "E" },
+              { key: "ins", val: s.pct_ins, ent: s.ent_ins, fill: COLOR_INSUF, label: "Insuficiente", sigla: "I" },
             ];
             let base = s.pct;  // apila desde el tope de Adecuado
             segs.forEach(seg => {
@@ -3160,7 +3169,7 @@ code {
                     .attr("font-weight", 700)
                     .attr("fill", seg.fill === COLOR_ELEM ? TINTA_SOBRE_ELEM : "#FFFFFF")
                     .style("pointer-events", "none")
-                    .text(fmtPctShort(seg.val))
+                    .text(fmtPctShort(seg.ent))
                     .call(conMarcaUnico, isLowN)
                     .call(conMarcaSimb, s);
                 } else {
@@ -3195,7 +3204,7 @@ code {
               .attr("font-weight", 700)
               .attr("fill", stacked ? "#FFFFFF" : COLOR_ADEC)
               .style("pointer-events", "none")
-              .text(fmtPctShort(s.pct))
+              .text(fmtPctShort(s.ent_ade))
               .call(conMarcaUnico, isLowN)
               .call(conMarcaSimb, s);
           } else {
@@ -3983,12 +3992,12 @@ code {
             .text(bw >= 60 ? "Sin datos" : "s/d");
         } else {
           // Apilado de abajo hacia arriba: Adecuado, Elemental, Insuficiente.
-          // Los tres suman exactamente 100 (mkPunto reescala Elemental e
-          // Insuficiente para absorber el redondeo de la fuente).
+          // Los tres suman exactamente 100 (en mkPunto, Elemental absorbe el
+          // redondeo de la fuente).
           const segs = [
-            { val: s.pct,     fill: COLOR_ADEC, sigla: "A" },
-            { val: s.pct_ele, fill: COLOR_ELEM, sigla: "E" },
-            { val: s.pct_ins, fill: COLOR_INSUF, sigla: "I" },
+            { val: s.pct,     ent: s.ent_ade, fill: COLOR_ADEC, sigla: "A" },
+            { val: s.pct_ele, ent: s.ent_ele, fill: COLOR_ELEM, sigla: "E" },
+            { val: s.pct_ins, ent: s.ent_ins, fill: COLOR_INSUF, sigla: "I" },
           ];
           let base = 0;
           // Franjas que no admiten su rótulo adentro. Se rescatan bajo el eje en
@@ -4017,7 +4026,7 @@ code {
                 .attr("font-size", FS_SVG.panorama.valorSegmento)
                 .attr("font-weight", 700)
                 .attr("fill", seg.fill === COLOR_ELEM ? TINTA_SOBRE_ELEM : "#FFFFFF")
-                .text(fmtPctShort(v))
+                .text(fmtPctShort(seg.ent))
                 .call(conMarcaSimb, s);
             } else {
               rescatadas.push(seg);
@@ -6061,6 +6070,7 @@ code {
                       <p>Para cada territorio, GSE y año, el % en nivel Adecuado se calcula como el promedio ponderado por número de estudiantes evaluados:</p>
                       <code className="formula">%adec = Σ(nalu × palu_eda_ade / 100) / Σ(nalu) × 100</code>
                       <p>Donde <code>nalu</code> es el número de estudiantes evaluados y <code>palu_eda_ade</code> el % en nivel Adecuado, ambos por combinación de establecimiento × prueba × nivel. Este método garantiza que un establecimiento con 200 estudiantes evaluados tenga el doble de peso que uno con 100, independientemente del nivel de agrupación (comuna, SLEP, región).</p>
+                      <p>Cada porcentaje se redondea una sola vez, desde el valor exacto. Por eso un 23,46% se muestra como 23,5% donde hay un decimal y como 23% donde no lo hay.</p>
                     </article>
                     <article className="note">
                       <h4>Resultados con simbología adicional</h4>

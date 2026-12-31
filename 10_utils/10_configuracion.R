@@ -69,6 +69,15 @@ SUMA_NIVELES_MIN <- 99
 SUMA_NIVELES_MAX <- 101
 UMBRAL_EVALUADOS <- 10
 
+# Escala de los numeradores de las dos páginas (D32-3 y D40-4). La Agencia publica
+# los porcentajes por nivel con un decimal y los evaluados como enteros: nalu ×
+# porcentaje × 10 es un entero exacto, y el redondeo se decide una sola vez, en
+# aritmética entera, igual en toda estación y en todo orden de suma. En 2013 los
+# porcentajes traen más decimales, pero cada uno es un número entero de
+# estudiantes sobre los evaluados: el numerador también es entero, y se recupera
+# redondeando el producto y no el porcentaje (D40-2).
+ESCALA_PCT <- 10L
+
 # Simbología adicional (D36-1 punto 2): una fila válida con marca es un resultado
 # con simbología adicional, y su motivo es el texto de su código. Código "2": el
 # texto del sitio de la Agencia (D36-1a); "1", "3" y "4": la tabla «Marca:

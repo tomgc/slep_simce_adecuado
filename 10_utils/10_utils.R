@@ -14,6 +14,8 @@
 #   - afirmar_umbral_evaluados(nalu, valida, origen): detiene si una fila con
 #     resultado trae menos de UMBRAL_EVALUADOS evaluados (D36-1: el umbral es
 #     aserción, no filtro).
+#   - numerador_pct(nalu, pct): el aporte de cada fila al numerador, como número
+#     entero (D40-4).
 #   - agregar_ponderado(df, group_vars): agrega el % adecuado, elemental e
 #     insuficiente ponderado por número de evaluados sobre las filas con
 #     resultado, con o sin marca, y suma los subtotales de las filas con
@@ -22,7 +24,8 @@
 #     casos), que se corren a mano desde la consola.
 #
 # Requiere las constantes de 10_utils/10_configuracion.R (SUMA_NIVELES_MIN,
-# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ANIO_MARCAS_SIN_GLOSA), cargado antes.
+# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ESCALA_PCT, ANIO_MARCAS_SIN_GLOSA), cargado
+# antes.
 #
 # Convención: paquetes prefijados (dplyr::, tibble::). Sin library() acá.
 # ----------------------------------------------------------------------------
@@ -79,6 +82,15 @@ afirmar_umbral_evaluados <- function(nalu, valida, origen) {
 }
 
 
+#' Aporte de una fila al numerador de un porcentaje (D40-4)
+#'
+#' @param nalu Evaluados.
+#' @param pct Porcentaje publicado, de 0 a 100.
+#' @return Número entero (como double): evaluados × porcentaje × ESCALA_PCT. Un
+#'   estudiante vale 100 × ESCALA_PCT.
+numerador_pct <- function(nalu, pct) round(nalu * pct * ESCALA_PCT)
+
+
 #' Agregar % por estándar ponderado por número de evaluados
 #'
 #' Toma un data frame en formato largo con una fila por
@@ -97,7 +109,8 @@ afirmar_umbral_evaluados <- function(nalu, valida, origen) {
 #'
 #' Fórmula de agregación:
 #'   pct_adecuado = sum(nalu * palu_eda_ade / 100) / sum(nalu) * 100
-#'   (ídem elemental e insuficiente)
+#'   (ídem elemental e insuficiente), con los numeradores de numerador_pct(),
+#'   que son enteros: el resultado no se redondea.
 #'
 #' @param df Data frame / tibble con al menos las columnas `nalu`,
 #'   `palu_eda_ade`, `palu_eda_ele`, `palu_eda_ins`, `marca` y todas las
@@ -134,14 +147,14 @@ agregar_ponderado <- function(df, group_vars) {
     dplyr::summarise(
       n_estab          = dplyr::n(),
       n_evaluados      = sum(nalu),
-      pct_adecuado     = sum(nalu * palu_eda_ade / 100) / sum(nalu) * 100,
-      pct_elemental    = sum(nalu * palu_eda_ele / 100) / sum(nalu) * 100,
-      pct_insuficiente = sum(nalu * palu_eda_ins / 100) / sum(nalu) * 100,
+      pct_adecuado     = sum(numerador_pct(nalu, palu_eda_ade)) / sum(nalu) / ESCALA_PCT,
+      pct_elemental    = sum(numerador_pct(nalu, palu_eda_ele)) / sum(nalu) / ESCALA_PCT,
+      pct_insuficiente = sum(numerador_pct(nalu, palu_eda_ins)) / sum(nalu) / ESCALA_PCT,
       n_estab_simb     = sum(.simb),
       n_evaluados_simb = sum(nalu[.simb]),
-      num_ade_simb     = sum(nalu[.simb] * palu_eda_ade[.simb] / 100),
-      num_ele_simb     = sum(nalu[.simb] * palu_eda_ele[.simb] / 100),
-      num_ins_simb     = sum(nalu[.simb] * palu_eda_ins[.simb] / 100),
+      num_ade_simb     = sum(numerador_pct(nalu, palu_eda_ade)[.simb]) / (100 * ESCALA_PCT),
+      num_ele_simb     = sum(numerador_pct(nalu, palu_eda_ele)[.simb]) / (100 * ESCALA_PCT),
+      num_ins_simb     = sum(numerador_pct(nalu, palu_eda_ins)[.simb]) / (100 * ESCALA_PCT),
       .by = dplyr::all_of(group_vars)
     )
 }

@@ -63,14 +63,18 @@
 #   M18 Los resultados con simbología de 2015 dicen que el significado de su
 #       código no está publicado, son los de las bases de ese año, y ningún otro
 #       año lo dice (D40-3).
+#   M19 Los porcentajes se redondean una sola vez, desde numeradores enteros: los
+#       de los Servicios Locales, las comunas y el país son los del cálculo hecho
+#       aquí desde simce_rbd.parquet, con un decimal y en puntos enteros (D40-4).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
 #           20_insumos/simce/{2m,4b}/ (M3 y M18);
 #           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
+#           40_salidas/intermedios/simce_rbd.parquet y sleps_chile.parquet (M19);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
-# Requiere: chromote y Chrome (M4 a M16 leen el motor en el navegador).
+# Requiere: chromote y Chrome (M4 a M16 y M19 leen el motor en el navegador).
 # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
 #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
 #           borran al leerlo.
@@ -1375,6 +1379,66 @@ comprobar(
     paste(names(m18$real$por_codigo), m18$real$por_codigo, sep = ": ", collapse = ", "),
     paste(names(m18$base), m18$base, sep = ": ", collapse = ", "), ANIO_MARCAS_SIN_GLOSA,
     if (m18_ctl_detecta) "detectado" else "no detectado")
+)
+
+# ---- M19. Cada porcentaje se redondea una sola vez (D40-4) ----
+
+# Para cada Servicio Local, cada comuna y el país, en cada nivel, prueba y año,
+# con la casilla de simbología desmarcada y marcada: el Adecuado y el Insuficiente
+# con un decimal y en puntos enteros, y los estudiantes evaluados, que entrega el
+# motor, contra el cálculo hecho aquí desde simce_rbd.parquet, sin pasar por
+# 10_utils.R. Los tres niveles suman 100: si no hay Elemental y los otros dos
+# redondean hacia arriba, Insuficiente cede el décimo. Control: con el cálculo de aquí
+# redondeado dos veces, como hacía el motor antes de D40-4, tiene que haber
+# diferencias en el decimal y en el entero.
+JS_M19 <- "(() => { const antes = SimceData.getExcluirSimb(); const filas = [];
+  const T = SimceData.SLEPS.map(e => ['S' + e.cod_slep, { kind: 'slep', rbds: e.rbds }])
+    .concat(DATA.comunas.map(c => ['C' + c.cod, { kind: 'comuna', comunas: [String(c.cod)] }]))
+    .concat([['N', { kind: 'nacional' }]]);
+  for (const ex of [false, true]) { SimceData.setExcluirSimb(ex);
+    for (const [id, t] of T) for (const nv of ['4b', '2m']) for (const pr of ['lect', 'mate'])
+      for (const p of SimceData.generateSeriesGseCombinado(t, DATA.meta.niveles[nv], DATA.meta.pruebas[pr]))
+        if (p.pct != null) filas.push([id, +ex, nv, pr, p.year, p.n_eval, p.pct, p.pct_ele, p.pct_ins, p.ent_ade, p.ent_ins].join(','));
+  }
+  SimceData.setExcluirSimb(antes); return filas.join('\\n'); })()"
+m19 <- intentar({
+  d <- as.data.frame(arrow::read_parquet(here::here("40_salidas", "intermedios", "simce_rbd.parquet")))
+  suma <- d$palu_eda_ade + d$palu_eda_ele + d$palu_eda_ins
+  d <- d[!is.na(suma) & suma >= SUMA_NIVELES_MIN & suma <= SUMA_NIVELES_MAX & !is.na(d$cod_grupo), ]
+  d$a <- round(d$nalu * d$palu_eda_ade * 10); d$i <- round(d$nalu * d$palu_eda_ins * 10)
+  sl <- as.data.frame(arrow::read_parquet(here::here("40_salidas", "intermedios", "sleps_chile.parquet")))
+  d$slep <- sl$cod_slep[match(as.character(d$rbd), as.character(sl$rbd))]
+  unidades <- rbind(cbind(d, id = paste0("C", d$cod_com_rbd)), cbind(d, id = "N"),
+                    cbind(d[!is.na(d$slep), ], id = paste0("S", d$slep[!is.na(d$slep)])))
+  propio <- do.call(rbind, lapply(0:1, function(ex) {
+    u <- if (ex == 1L) unidades[!unidades$simbologia, ] else unidades
+    g <- stats::aggregate(u[c("nalu", "a", "i")], u[c("id", "nivel", "prueba", "anio")], sum)
+    g$ex <- ex; g
+  }))
+  una_vez <- function(num, den, k) floor((2 * num + den * k) / (2 * den * k))   # k = 1, décimos; k = 10, enteros
+  propio$llave <- paste(propio$id, propio$ex, propio$nivel, propio$prueba, propio$anio)
+  motor <- utils::read.csv(text = con_motor(RUTA_MOTOR, ANCHO_PNG, ALTO_VENTANA, function(s) js(s, JS_M19)), header = FALSE,
+                           col.names = c("id", "ex", "nivel", "prueba", "anio", "n", "ade", "ele", "ins", "e_ade", "e_ins"),
+                           colClasses = c("character", "integer", "character", "character", rep("numeric", 7)))
+  x <- merge(transform(motor, llave = paste(id, ex, nivel, prueba, anio))[c("llave", "n", "ade", "ele", "ins", "e_ade", "e_ins")],
+             propio[c("llave", "nalu", "a", "i")], by = "llave")
+  distinto <- function(v, w) sum(is.na(v) | abs(v - w) > 1e-6)
+  dos <- function(num, k) floor(round(num / x$nalu / 10, 2) * 10 / k + 0.5 + 1e-9)
+  uno_dec <- floor(x$a / x$nalu + 0.5 + 1e-9)
+  list(filas = nrow(x), motor = nrow(motor), propio = nrow(propio),
+       n = distinto(x$n, x$nalu), suma = sum(abs(x$ade + x$ele + x$ins - 100) > 1e-6 | x$ele < 0),
+       decimo = distinto(x$ade * 10, una_vez(x$a, x$nalu, 1)) + distinto(x$ins * 10, pmin(una_vez(x$i, x$nalu, 1), 1000 - una_vez(x$a, x$nalu, 1))),
+       entero = distinto(x$e_ade, una_vez(x$a, x$nalu, 10)) + distinto(x$e_ins, una_vez(x$i, x$nalu, 10)),
+       ctl_decimo = distinto(dos(x$a, 1), una_vez(x$a, x$nalu, 1)),
+       ctl_entero = distinto(floor(uno_dec / 10 + 0.5), una_vez(x$a, x$nalu, 10)))
+})
+comprobar(
+  "M19", "Adecuado e Insuficiente se redondean una sola vez en los Servicios Locales, las comunas y el país, con un decimal y sin él, y los tres niveles suman 100",
+  !es_error(m19) && m19$filas > 0 && m19$filas == m19$motor && m19$filas == m19$propio &&
+    m19$n == 0 && m19$suma == 0 && m19$decimo == 0 && m19$entero == 0 && m19$ctl_decimo > 0 && m19$ctl_entero > 0,
+  if (es_error(m19)) mensaje(m19) else sprintf(
+    "%d puntos (motor %d, cálculo propio %d); distintos: evaluados %d, decimal %d, entero %d; no suman 100: %d; control con doble redondeo: decimal %d, entero %d",
+    m19$filas, m19$motor, m19$propio, m19$n, m19$decimo, m19$entero, m19$suma, m19$ctl_decimo, m19$ctl_entero)
 )
 
 # ---- Salida ----------------------------------------------------------------

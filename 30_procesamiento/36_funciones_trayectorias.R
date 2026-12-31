@@ -106,17 +106,12 @@ ANIO_ANCLA_REFERENTE <- 2014L
 # sola vez, al final, sobre numeradores acumulados (A29-5).
 DECIMALES_PCT <- 1L
 
-# La Agencia publica los porcentajes por nivel con un decimal y los evaluados
-# como enteros: el numerador nalu × porcentaje × 10 es un entero exacto y el
-# redondeo se decide en aritmética entera, igual en toda estación y en todo
-# orden de suma. En 2013 los porcentajes traen más decimales, pero cada uno es un
-# número entero de estudiantes sobre los evaluados: el numerador también es
-# entero, y base_valida() lo recupera redondeando el producto y no el porcentaje
-# (D40-2; lo comprueba D16). Los empates (un valor exactamente a la mitad de un décimo) se
-# resuelven hacia arriba, como REDONDEAR de Excel (sesión 32, duda D1 del
-# encargo del traslado: en coma flotante, 655 de 68.840 cifras eran empates que
-# cada plataforma resolvía distinto).
-ESCALA_PCT <- 10L
+# El redondeo se decide en aritmética entera sobre numeradores en la escala
+# ESCALA_PCT, que vive en 10_utils/10_configuracion.R porque la comparte el motor
+# (D40-4). Los empates (un valor exactamente a la mitad de un décimo) se resuelven
+# hacia arriba, como REDONDEAR de Excel (sesión 32, duda D1 del encargo del
+# traslado: en coma flotante, 655 de 68.840 cifras eran empates que cada
+# plataforma resolvía distinto). Lo comprueba D16 para 2013.
 
 # Clave de la serie consolidada de niveles y pruebas.
 NP_TODO <- "todo"
