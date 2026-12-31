@@ -1,0 +1,447 @@
+diff --git a/.Renviron.example b/.Renviron.example
+index 911e6410812f498d6d2377f26839c99374644935..ceccf4a4215e5e75354d32c6dc82b1ec999f6e66 100644
+--- a/.Renviron.example
++++ b/.Renviron.example
+@@ -17,9 +17,13 @@
+ LANG=es_ES.UTF-8
+ 
+ # =============================================================================
+-# Espacio comun de datos (directorio oficial del Mineduc, decision D39-1)
++# Espacio comun de datos (directorio oficial del Mineduc, decision D39-1) y
++# bases Simce de 1998 a 2013 (decision D40-1)
+ # =============================================================================
+ # Carpeta que contiene _canonico, con barras / tambien en Windows. Si esta
+ # estacion ya la declara para otro proyecto, no se repite. En su lugar se puede
+-# declarar CANONICO_DATA_ROOT, con la ruta de la propia carpeta _canonico.
++# declarar CANONICO_DATA_ROOT, con la ruta de la propia carpeta _canonico. De la
++# misma carpeta se leen, mientras no esten en _canonico, las bases Simce de
++# slep_ficha_establecimiento; si esas viven en otra parte, o si solo se declaro
++# CANONICO_DATA_ROOT, se declara SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT.
+ WORKSPACE_DATA_ROOT=<carpeta que contiene _canonico>
+diff --git a/00_build.R b/00_build.R
+index 38d82e4da90e6e31a0e7868e10217f163e43fa75..348ac1c2d25c044d1024dafbe55accafd91cc416 100644
+--- a/00_build.R
++++ b/00_build.R
+@@ -10,7 +10,9 @@
+ #
+ # Ejecuta en orden los pasos de 30_procesamiento/ y produce los artefactos
+ # finales 40_salidas/motor_comparacion.html y
+-# 40_salidas/trayectorias_traspasos.html (paso 36, sesión 32).
++# 40_salidas/trayectorias_traspasos.html (paso 36, sesión 32). El paso 35
++# produce además los puntajes promedio que copia slep_ficha_establecimiento
++# (D40-1); no van al sitio.
+ #
+ # Uso:
+ #   source("00_build.R")
+@@ -45,6 +47,8 @@ source(here::here("30_procesamiento", "33_generar_html.R"))
+ message("")
+ source(here::here("30_procesamiento", "36_generar_trayectorias.R"))
+ message("")
++source(here::here("30_procesamiento", "35_generar_puntajes.R"))
++message("")
+ 
+ elapsed <- round((proc.time() - t0)[["elapsed"]])
+ message(sprintf("=== 00_build.R: OK en %d segundos ===", elapsed))
+diff --git a/10_utils/10_bases_simce.R b/10_utils/10_bases_simce.R
+new file mode 100644
+index 0000000000000000000000000000000000000000..6258ca172ab4ab80c92a8161576178b6773c2e7f
+--- /dev/null
++++ b/10_utils/10_bases_simce.R
+@@ -0,0 +1,142 @@
++# 10_bases_simce.R
++# Copyright 2026 Tomás Ignacio González Cifuentes — SLEP Costa Central
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# ----------------------------------------------------------------------------
++# Dónde están las bases Simce por establecimiento de la Agencia y cómo se leen.
++#
++# Las de 2014 en adelante viven en 20_insumos/simce/{2m,4b}/. Las 19 de 1998 a
++# 2013 no se copian al repositorio (D40-1): se leen de la carpeta de datos de
++# slep_ficha_establecimiento, y cada una se comprueba con su md5. Es provisorio:
++# cuando estén en _canonico, el espacio común de bases, se leen de ahí, y el
++# único cambio es carpeta_bases_historicas().
++#
++# Funciones:
++#   - carpeta_bases_historicas()   dónde están las de 1998 a 2013.
++#   - bases_historicas_simce(anios) las de esos años, comprobadas: una fila por
++#     base, con ruta, archivo, nivel y anio.
++#   - leer_base_simce(ruta)        una base como texto, con los nombres de
++#     columna en minúsculas.
++#   - texto_simce(x), numero_simce(x)  un valor como texto limpio o como número.
++#
++# Las usan los pasos 31 (estándares de aprendizaje de 2013) y 35 (puntajes), y
++# la batería del motor. Solo define funciones: no tiene efectos al cargarse.
++# ----------------------------------------------------------------------------
++
++# Las bases de 1998 a 2013, con el nombre que les puso la Agencia y el md5 del
++# archivo de texto que publica. Se usa el texto y no la planilla: en las dos de
++# 2013, la planilla perdió el punto decimal de los estándares.
++MD5_BASES_HISTORICAS <- c(
++  "simce2m1998_rbd_final.txt" = "49bf5b570550da3b4612674fa7f797be",
++  "simce4b1999_rbd_publica_final.csv" = "76fa277d7258d69e2a32268d0c2fcb91",
++  "simce2m2001_rbd_publica_final.csv" = "8eedeee465ebf6529576c9559532f78a",
++  "simce4b2002_rbd_publica_final.csv" = "7f812623fceee3f896855ba0cb4bf1c4",
++  "simce2m2003_rbd_publica_final.csv" = "3f3b401a97b8424cc20df0c6cc208ac8",
++  "simce4b2005_rbd_publica_final.csv" = "0283ed4205a5b4f0237364eacf81d534",
++  "simce2m2006_rbd_publica_final.csv" = "e65445d8605105d300f395997443dac0",
++  "simce4b2006_rbd_publica_final.csv" = "8005fc9b84d71e81d3e96c19eb25342d",
++  "simce4b2007_rbd_publica_final.csv" = "928c61cedb6085b7c52d6720c97718de",
++  "simce2m2008_rbd_publica_final.csv" = "f2884d54941141bacc4ea2beca65076d",
++  "simce4b2008_rbd_publica_final.csv" = "76ee5708cbe4c10d84e0ae2e1afd8007",
++  "simce4b2009_rbd_publica_final.csv" = "62cd75c7ba01b2d42bec9b6ac81260df",
++  "simce2m2010_rbd_publica_final.csv" = "bdf83bebd023f51c20fdee15640dc302",
++  "simce4b2010_rbd_publica_final.csv" = "6449c20563b7b975fd9e4b9af8efa7d0",
++  "simce4b2011_rbd_publica_final.csv" = "336c8fbcad7eb3b238d0b5b3d5138d00",
++  "simce2m2012_rbd_publica_final.csv" = "9d1e259daa6e5feb766bbf17b06a4750",
++  "simce4b2012_rbd_publica_final.csv" = "525251c7e5d71f19c37789ed27726349",
++  "simce2m2013_rbd_publica_final.csv" = "49ca101a1c433b45d16d521738c96fc7",
++  "simce4b2013_rbd_publica_final.csv" = "e320f94bb3da6d5f26ef2d1a55b1e4e6"
++)
++PATRON_BASE_HISTORICA <- "^simce(2m|4b)([0-9]{4})_rbd[a-z_]*[.](csv|txt)$"
++
++carpeta_bases_historicas <- function() {
++  propia <- trimws(Sys.getenv("SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT"))
++  comun  <- trimws(Sys.getenv("WORKSPACE_DATA_ROOT"))
++  raiz <- if (nzchar(propia)) propia else if (nzchar(comun)) file.path(comun, "slep_ficha_establecimiento") else ""
++  carpeta <- file.path(raiz, "20_insumos", "publico", "simce")
++  # El mensaje no dice la ruta: un error puede terminar en un log.
++  if (!nzchar(raiz) || !dir.exists(carpeta)) {
++    stop("No se encontraron las bases Simce de 1998 a 2013 en esta estación (D40-1).\n",
++         "Se buscó 20_insumos/publico/simce, en orden, dentro de:\n",
++         "  1. SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT\n",
++         "  2. WORKSPACE_DATA_ROOT/slep_ficha_establecimiento\n",
++         "Acción: declara una de las dos variables en ~/.Renviron, revisa que OneDrive terminó de ",
++         "sincronizar y reinicia R.", call. = FALSE)
++  }
++  carpeta
++}
++
++#' Bases de 1998 a 2013, comprobadas con su md5
++#'
++#' @param anios Años pedidos; por omisión, todos.
++#' @param carpeta,md5 Solo los cambian las pruebas.
++#' @return data.frame con ruta, archivo, nivel y anio, una fila por base, en el
++#'   orden de `md5`. Se detiene, nombrando el archivo, si una base falta, está
++#'   dos veces o no es la que se midió.
++bases_historicas_simce <- function(anios = NULL, carpeta = carpeta_bases_historicas(),
++                                   md5 = MD5_BASES_HISTORICAS) {
++  partes <- regmatches(names(md5), regexec(PATRON_BASE_HISTORICA, names(md5)))
++  d <- data.frame(archivo = names(md5),
++                  nivel = vapply(partes, `[`, "", 2L),
++                  anio  = as.integer(vapply(partes, `[`, "", 3L)))
++  if (!is.null(anios)) {
++    sin_base <- setdiff(anios, d$anio)
++    if (length(sin_base) > 0L) {
++      stop("No hay bases Simce anteriores a 2014 para: ", paste(sin_base, collapse = ", "), call. = FALSE)
++    }
++    d <- d[d$anio %in% anios, ]
++  }
++  rutas <- list.files(carpeta, pattern = PATRON_BASE_HISTORICA, recursive = TRUE, full.names = TRUE)
++  veces <- vapply(d$archivo, function(a) sum(basename(rutas) == a), integer(1))
++  if (any(veces != 1L)) {
++    stop("Bases Simce que no están una sola vez en la carpeta de datos: ",
++         paste(sprintf("%s (%d)", d$archivo[veces != 1L], veces[veces != 1L]), collapse = ", "), call. = FALSE)
++  }
++  d$ruta <- rutas[match(d$archivo, basename(rutas))]
++  distintas <- unname(tools::md5sum(d$ruta)) != unname(md5[d$archivo])
++  if (anyNA(distintas) || any(distintas)) {
++    stop("Bases Simce que no son las que se midieron (md5 distinto): ",
++         paste(d$archivo[is.na(distintas) | distintas], collapse = ", "), call. = FALSE)
++  }
++  rownames(d) <- NULL
++  d[, c("ruta", "archivo", "nivel", "anio")]
++}
++
++texto_simce <- function(x) {
++  x <- trimws(enc2utf8(as.character(x)))
++  x[!is.na(x) & !nzchar(x)] <- NA_character_
++  sub("^(-?[0-9]+)[.]0+$", "\\1", x)
++}
++
++numero_simce <- function(x) {
++  x <- sub(",", ".", texto_simce(x), fixed = TRUE)
++  n <- suppressWarnings(as.numeric(x))
++  if (any(is.na(n) & !is.na(x))) stop("Una columna numérica trae un valor que no es un número.", call. = FALSE)
++  n
++}
++
++#' Una base como texto, con los nombres de columna en minúsculas y sin las filas
++#' que no traen RBD
++leer_base_simce <- function(ruta) {
++  if (grepl("[.]xlsx$", ruta)) {
++    d <- as.data.frame(readxl::read_excel(ruta, sheet = 1L, col_types = "text", .name_repair = "minimal"))
++  } else {
++    lineas <- readLines(ruta, warn = FALSE)
++    separadores <- c("|", ";", "\t", ",")
++    cuantos <- vapply(separadores, function(s) sum(gregexpr(s, lineas[1], fixed = TRUE)[[1]] > 0L), integer(1))
++    # El .txt de 1998 trae comillas sueltas en los nombres: con comillas se
++    # perderían filas. Los .csv sí las usan, para encerrar un separador.
++    d <- utils::read.table(ruta, sep = separadores[which.max(cuantos)], header = TRUE, colClasses = "character",
++                           quote = if (grepl("[.]txt$", ruta)) "" else "\"", comment.char = "", fill = FALSE,
++                           na.strings = "", encoding = if (all(validUTF8(lineas))) "UTF-8" else "latin1",
++                           check.names = FALSE)
++    if (nrow(d) != length(lineas) - 1L) {
++      stop("La lectura de ", basename(ruta), " perdió filas.", call. = FALSE)
++    }
++  }
++  names(d) <- tolower(trimws(sub("^\ufeff", "", enc2utf8(names(d)))))
++  d[!is.na(texto_simce(d$rbd)), , drop = FALSE]
++}
+diff --git a/10_utils/10_puntajes.R b/10_utils/10_puntajes.R
+new file mode 100644
+index 0000000000000000000000000000000000000000..50b1f85a11f0f1b8c988b5ac30c7c7f536307d14
+--- /dev/null
++++ b/10_utils/10_puntajes.R
+@@ -0,0 +1,160 @@
++# 10_puntajes.R
++# Copyright 2026 Tomás Ignacio González Cifuentes — SLEP Costa Central
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# ----------------------------------------------------------------------------
++# Producto de puntajes promedio Simce (D40-1): una fila por establecimiento,
++# año, nivel y prueba, con el promedio, sus diferencias, su significancia y sus
++# marcas tal como los publica la Agencia de Calidad de la Educación.
++#
++# No calcula ningún promedio, diferencia ni significancia. Agrega dos cosas: el
++# código -1, 0 o 1 de la significancia, que la fuente escribe en palabras hasta
++# 2016 (en 2° medio, hasta 2017), y si la marca es común a las dos pruebas.
++#
++# Funciones:
++#   - codigo_significancia(x)               -1, 0, 1 o NA.
++#   - puntajes_de_base(d, nivel, anio)      una base en formato largo.
++#   - armar_puntajes(bases)                 el producto y los RBD apartados.
++#   - .tests_puntajes()                     casos con bases inventadas.
++#
++# Requiere 10_utils/10_bases_simce.R. Lo usa el paso 35.
++# ----------------------------------------------------------------------------
++
++PRUEBAS_PUNTAJE <- c("lect", "mate")
++
++#' Código de la significancia. Un texto desconocido detiene.
++codigo_significancia <- function(x) {
++  t <- tolower(texto_simce(x))
++  y <- rep(NA_integer_, length(t))
++  y[t %in% c("-1", "negativa y significativa")] <- -1L
++  y[t %in% c("0", "no significativa")] <- 0L
++  y[t %in% c("1", "positiva y significativa")] <- 1L
++  if (any(is.na(y) & !is.na(t))) {
++    stop("Significancia con un texto desconocido: ",
++         paste(sort(unique(t[is.na(y) & !is.na(t)])), collapse = " / "), call. = FALSE)
++  }
++  y
++}
++
++#' Formato largo de una base: las dos pruebas, una fila por RBD y prueba
++#'
++#' @param d Base leída con leer_base_simce().
++puntajes_de_base <- function(d, nivel, anio) {
++  una <- function(p) {
++    propia <- function(que) paste0(que, "_", p, nivel, "_rbd")
++    col <- function(nombre) if (nombre %in% names(d)) d[[nombre]] else rep(NA_character_, nrow(d))
++    if (!propia("prom") %in% names(d)) {
++      stop("La base ", nivel, " ", anio, " no trae el promedio de ", p, ".", call. = FALSE)
++    }
++    # Hasta 2012, algunas bases traen una sola marca para todo el establecimiento.
++    comun <- !propia("marca") %in% names(d) && "marca_prom_rbd" %in% names(d)
++    data.frame(
++      rbd         = texto_simce(d$rbd),
++      anio        = as.integer(anio),
++      nivel       = nivel,
++      prueba      = p,
++      nalu        = as.integer(numero_simce(col(propia("nalu")))),
++      prom        = numero_simce(col(propia("prom"))),
++      marca       = texto_simce(col(if (comun) "marca_prom_rbd" else propia("marca"))),
++      marca_comun = comun,
++      dif         = numero_simce(col(propia("dif"))),
++      sigdif      = texto_simce(col(propia("sigdif"))),
++      sigdif_cod  = codigo_significancia(col(propia("sigdif"))),
++      marcadif    = texto_simce(col(if (propia("marcadif") %in% names(d)) propia("marcadif") else "marca_dif_rbd")),
++      difgru      = numero_simce(col(propia("difgru"))),
++      siggru      = texto_simce(col(propia("siggru"))),
++      siggru_cod  = codigo_significancia(col(propia("siggru")))
++    )
++  }
++  do.call(rbind, lapply(PRUEBAS_PUNTAJE, una))
++}
++
++#' Junta las bases y aparta los RBD que traen más de una fila en un año
++#'
++#' En 1998, 2001 y 2002 unos pocos establecimientos traen varias filas (anexos).
++#' La diferencia que la Agencia publica después no sale de ninguna de ellas, así
++#' que ese año no tienen un promedio único: se apartan y se cuentan.
++#' @return Lista con `puntajes` y `apartados`.
++armar_puntajes <- function(bases) {
++  x <- do.call(rbind, bases)
++  llave <- paste(x$nivel, x$anio, x$prueba, x$rbd)
++  varias <- llave %in% llave[duplicated(llave)]
++  apartados <- unique(x[varias, c("nivel", "anio", "rbd")])
++  x <- x[!varias, ]
++  contrario <- function(dif, cod) any(cod != 0L & sign(dif) != cod, na.rm = TRUE)
++  if (contrario(x$dif, x$sigdif_cod) || contrario(x$difgru, x$siggru_cod)) {
++    stop("Una significancia tiene el signo contrario al de su diferencia.", call. = FALSE)
++  }
++  x <- x[order(x$nivel, x$anio, x$prueba, as.integer(x$rbd)), ]
++  rownames(x) <- NULL
++  list(puntajes = x, apartados = apartados)
++}
++
++#' Casos con el resultado escrito a mano, sobre bases inventadas
++.tests_puntajes <- function() {
++  carpeta <- tempfile("bases_simce_"); dir.create(carpeta)
++  on.exit(unlink(carpeta, recursive = TRUE))
++  escribir <- function(archivo, lineas) {
++    con <- file(file.path(carpeta, archivo), "wb"); on.exit(close(con))
++    writeBin(charToRaw(paste0(paste(lineas, collapse = "\n"), "\n")), con)
++  }
++  detiene <- function(expr, texto) {
++    grepl(texto, tryCatch({ expr; "" }, error = conditionMessage), fixed = TRUE)
++  }
++  que <- c("nalu", "prom", "dif", "sigdif", "difgru", "siggru", "marca", "marcadif")
++  cabecera <- c("rbd", as.vector(outer(que, c("lect4b_rbd", "mate4b_rbd"), paste, sep = "_")))
++  fila <- function(rbd, ...) paste(c(rbd, rep(c(...), 2L)), collapse = "|")
++  A <- "simce4b2013_rbd_final.csv"; B <- "simce2m1998_rbd_final.txt"
++  escribir(A, c(
++    paste(cabecera, collapse = "|"),
++    fila("1", "20", "250", "-5", "No significativa", "3", "Positiva y significativa", "", ""),
++    fila("2", "5", "", "", "", "", "", "Alumnos insuficientes", "12"),
++    fila("3.0", "9", "0", "0", "", "", "", "", ""),
++    fila("4", "9", "200", "", "", "", "", "", ""),
++    fila("4", "8", "210", "", "", "", "", "", "")
++  ))
++  escribir(B, c(
++    "agno\trbd\tnom_rbd\tprom_lect2m_rbd\tprom_mate2m_rbd\tdif_lect2m_rbd\tdif_mate2m_rbd",
++    "1998\t7\tLICEO \"A\t240\t245\t3\t-2",
++    "1998\t8\tCOLEGIO B\"\t230\t235\t1\t2"
++  ))
++  huellas <- unname(tools::md5sum(file.path(carpeta, c(A, B))))
++  md5 <- stats::setNames(huellas, c(A, B))
++  leer <- function(...) bases_historicas_simce(carpeta = carpeta, ...)
++  i <- leer(md5 = md5)
++  una <- function(k) puntajes_de_base(leer_base_simce(i$ruta[k]), i$nivel[k], i$anio[k])
++  r <- armar_puntajes(lapply(1:2, una))
++  x <- r$puntajes
++  m <- x[x$nivel == "4b" & x$prueba == "mate", ]
++  mala <- una(1L); mala$dif[1] <- 5; mala$sigdif_cod[1] <- -1L
++  stopifnot(
++    "B1: el índice trae las dos bases, con su nivel y su año" =
++      identical(i$anio, c(2013L, 1998L)) && identical(i$nivel, c("4b", "2m")),
++    "B2: solo los años pedidos" = identical(leer(anios = 1998L, md5 = md5)$archivo, B),
++    "B3: una base que cambió detiene y se nombra" =
++      detiene(leer(md5 = stats::setNames(rev(huellas), c(A, B))), A),
++    "B4: una base que falta detiene y se nombra" =
++      detiene(leer(md5 = c(md5, "simce2m2001_rbd_final.csv" = "x")), "simce2m2001_rbd_final.csv (0)"),
++    "B5: un año sin base detiene" = detiene(leer(anios = 2004L, md5 = md5), "2004"),
++    "P1: una fila por RBD y prueba, sin el RBD con dos filas" =
++      nrow(x) == 10L && identical(m$rbd, c("1", "2", "3")) && identical(r$apartados$rbd, "4"),
++    "P2: el promedio queda como viene, también el 0" = identical(m$prom, c(250, NA, 0)),
++    "P3: las marcas quedan como vienen" =
++      identical(m$marca, c(NA, "Alumnos insuficientes", NA)) && identical(m$marcadif, c(NA, "12", NA)),
++    "P4: la significancia en palabras pasa a código" =
++      identical(m$sigdif_cod, c(0L, NA, NA)) && identical(m$siggru_cod, c(1L, NA, NA)),
++    "P5: las comillas sueltas del texto de 1998 no pierden filas" = sum(x$nivel == "2m") == 4L,
++    "P6: los códigos de la significancia" =
++      identical(codigo_significancia(c("-1", "0", "1", "1.0", " ", NA, "Negativa y significativa")),
++                c(-1L, 0L, 1L, 1L, NA, NA, -1L)),
++    "P7: un texto de significancia desconocido detiene" =
++      detiene(codigo_significancia("Sin comparacion"), "desconocido"),
++    "P8: un valor que no es número detiene" = detiene(numero_simce("2x"), "no es un número"),
++    "P9: una significancia de signo contrario detiene" = detiene(armar_puntajes(list(mala)), "signo contrario")
++  )
++  message("OK: 14 casos de .tests_puntajes() pasaron.")
++  invisible(TRUE)
++}
+diff --git a/30_procesamiento/35_generar_puntajes.R b/30_procesamiento/35_generar_puntajes.R
+new file mode 100644
+index 0000000000000000000000000000000000000000..1966af1594f97a233700950279a45de96eb1bdf7
+--- /dev/null
++++ b/30_procesamiento/35_generar_puntajes.R
+@@ -0,0 +1,83 @@
++# 35_generar_puntajes.R
++# Copyright 2026 Tomás Ignacio González Cifuentes — SLEP Costa Central
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# ----------------------------------------------------------------------------
++# Producto de puntajes promedio Simce por establecimiento, para
++# slep_ficha_establecimiento (D40-1). No va al sitio, y no lee ni escribe los
++# resultados por estándar de aprendizaje (simce_rbd.parquet).
++#
++# Insumos: las bases por establecimiento de la Agencia. Las de 1998 a 2013, de
++# bases_historicas_simce(); las de 2014 en adelante, de 20_insumos/simce/.
++#
++# Salidas, en 40_salidas/intermedios/:
++#   simce_puntaje_rbd.parquet        una fila por rbd × anio × nivel × prueba
++#   simce_puntaje_rbd_registro.csv   filas, bases, apartados y md5 del parquet,
++#                                    para la copia verificada de la ficha
++#
++# Esquema (15 columnas; todo como lo publica la Agencia, salvo las tres con *):
++#   rbd, nivel, prueba  character  la llave, con anio; nivel "4b" o "2m"
++#   anio                integer
++#   nalu                integer    evaluados; NA hasta 2003, que no se publican
++#   prom                double     promedio. Un 0 es relleno, no un puntaje
++#   marca               character  marca del promedio: el texto o el código del año
++#   marca_comun *       logical    TRUE si la base trae una sola marca para las
++#                                  dos pruebas
++#   dif, difgru         double     diferencia con la evaluación anterior y con el
++#                                  mismo grupo socioeconómico
++#   sigdif, siggru      character  su significancia, en palabras o en código
++#   sigdif_cod *, siggru_cod *  integer  la misma, como -1, 0 o 1
++#   marcadif            character  marca de la diferencia con la evaluación anterior
++#
++# Uso:
++#   source(here::here("30_procesamiento", "35_generar_puntajes.R"))
++# ----------------------------------------------------------------------------
++
++library(here)
++source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
++source(here::here("10_utils", "10_bases_simce.R"))
++source(here::here("10_utils", "10_puntajes.R"))
++
++message("[1] Bases Simce por establecimiento...")
++
++# Las del repositorio, con el mismo patrón de nombre del paso 31.
++PATRON_BASE_PROPIA <- "^simce(2m|4b)([0-9]{4})_rbd_(final|preliminar)[.]xlsx$"
++rutas_propias <- list.files(here::here("20_insumos", "simce"), pattern = PATRON_BASE_PROPIA,
++                            recursive = TRUE, full.names = TRUE)
++bases_simce <- rbind(
++  bases_historicas_simce(),
++  data.frame(ruta = rutas_propias, archivo = basename(rutas_propias),
++             nivel = sub(PATRON_BASE_PROPIA, "\\1", basename(rutas_propias)),
++             anio  = as.integer(sub(PATRON_BASE_PROPIA, "\\2", basename(rutas_propias))))
++)
++stopifnot(
++  "No hay bases en 20_insumos/simce/" = length(rutas_propias) > 0L,
++  "Hay más de una base para el mismo nivel y año" =
++    anyDuplicated(bases_simce[c("nivel", "anio")]) == 0L
++)
++message(sprintf("    OK: %d bases, de %d a %d.", nrow(bases_simce), min(bases_simce$anio), max(bases_simce$anio)))
++
++message("[2] Armando los puntajes...")
++
++puntajes <- armar_puntajes(lapply(seq_len(nrow(bases_simce)), function(i) {
++  puntajes_de_base(leer_base_simce(bases_simce$ruta[i]), bases_simce$nivel[i], bases_simce$anio[i])
++}))
++
++message("[3] Escribiendo simce_puntaje_rbd.parquet y su registro...")
++
++ruta_puntajes <- here::here("40_salidas", "intermedios", "simce_puntaje_rbd.parquet")
++arrow::write_parquet(puntajes$puntajes, ruta_puntajes)
++utils::write.csv(
++  data.frame(archivo = basename(ruta_puntajes), filas = nrow(puntajes$puntajes), bases = nrow(bases_simce),
++             apartados = nrow(puntajes$apartados), md5 = unname(tools::md5sum(ruta_puntajes))),
++  here::here("40_salidas", "intermedios", "simce_puntaje_rbd_registro.csv"),
++  row.names = FALSE, quote = FALSE
++)
++
++message(sprintf(
++  "35_generar_puntajes.R: OK. %d filas de %d bases; %d establecimientos y año apartados por traer varias filas.",
++  nrow(puntajes$puntajes), nrow(bases_simce), nrow(puntajes$apartados)
++))

@@ -1,0 +1,5 @@
+ceccf4a4215e5e75354d32c6dc82b1ec999f6e66 .Renviron.example
+348ac1c2d25c044d1024dafbe55accafd91cc416 00_build.R
+6258ca172ab4ab80c92a8161576178b6773c2e7f 10_utils/10_bases_simce.R
+50b1f85a11f0f1b8c988b5ac30c7c7f536307d14 10_utils/10_puntajes.R
+1966af1594f97a233700950279a45de96eb1bdf7 30_procesamiento/35_generar_puntajes.R

@@ -1,0 +1,742 @@
+diff --git a/10_utils/10_configuracion.R b/10_utils/10_configuracion.R
+index 7f8684f538ed604ec2b4ed6e90e5c2ea23ad82e8..0ed307bba9cc38858edc256c38bec1906fb0f021 100644
+--- a/10_utils/10_configuracion.R
++++ b/10_utils/10_configuracion.R
+@@ -6,8 +6,8 @@
+ # con Rscript. Instala la guarda de locale UTF-8 (POLITICA 5.2bis), declara
+ # el accesor ruta_insumos() (los insumos propios viven en el repositorio,
+ # ./20_insumos), leer_directorio() para el directorio oficial, que se lee del
+-# espacio común de datos (D39-1), las dos constantes de la serie Simce,
+-# ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
++# espacio común de datos (D39-1), las constantes de la serie Simce, ANIO_INICIO,
++# ANIOS_HISTORICOS y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
+ # adicional de D36-1.
+ # =============================================================================
+ 
+@@ -46,14 +46,17 @@ leer_directorio <- function(columnas) {
+ }
+ 
+ # Serie Simce (D35-19). Los años de los datos no son un literal: salen de los
+-# nombres de archivo de 20_insumos/simce/{2m,4b}/. La serie empieza en
+-# ANIO_INICIO y no tiene aplicación en ANIOS_SIN_SIMCE (2019, estallido social;
+-# 2020 y 2021, pandemia; ver manifiesto_insumos.md). El paso 31 valida con ellas
++# nombres de archivo de 20_insumos/simce/{2m,4b}/, más los de ANIOS_HISTORICOS,
++# que se leen de bases_historicas_simce() (D40-2). 2013 es el primer año con
++# estándares en la base por establecimiento. La serie empieza en ANIO_INICIO y no
++# tiene aplicación en ANIOS_SIN_SIMCE (2019, estallido social; 2020 y 2021,
++# pandemia; ver manifiesto_insumos.md). El paso 31 valida con ellas
+ # los años de los archivos y el paso 33 publica ANIOS_SIN_SIMCE en
+ # meta$anios_sin_simce. Viven aquí desde el encargo s35l (Q-75): antes estaban en
+ # el paso 31 y, como literal, en el paso 33.
+-ANIO_INICIO     <- 2014L
+-ANIOS_SIN_SIMCE <- c(2019L, 2020L, 2021L)
++ANIO_INICIO      <- 2013L
++ANIOS_HISTORICOS <- 2013L
++ANIOS_SIN_SIMCE  <- c(2019L, 2020L, 2021L)
+ 
+ # Regla de inclusión de filas (D36-1, decisiones/20261109_decision_inclusion_
+ # resultados_simbologia.md). Una fila establecimiento x prueba entra al cálculo
+diff --git a/30_procesamiento/31_leer_normalizar.R b/30_procesamiento/31_leer_normalizar.R
+index bf51d841dbfc755e243b698ffbc7ed486ff240d9..431bcebf40d4872c59169402d20c66d9b7402a36 100644
+--- a/30_procesamiento/31_leer_normalizar.R
++++ b/30_procesamiento/31_leer_normalizar.R
+@@ -6,14 +6,15 @@
+ #     http://www.apache.org/licenses/LICENSE-2.0
+ #
+ # ----------------------------------------------------------------------------
+-# Lee los xlsx de 20_insumos/simce/{4b,2m}/ (hoy 18), normaliza nombres de
+-# columnas, los lleva a formato largo (una fila por rbd × prueba × año
+-# × nivel) y emite el parquet único:
++# Lee los xlsx de 20_insumos/simce/{4b,2m}/ (hoy 18) y las dos bases de 2013,
++# que no están en el repositorio (D40-1 y D40-2), normaliza nombres de
++# columnas, los lleva a formato largo (una fila por rbd × prueba × año × nivel)
++# y emite el parquet único:
+ #
+ #   40_salidas/intermedios/simce_rbd.parquet
+ #
+ # Esquema final (17 columnas):
+-#   anio          integer    los de los xlsx (hoy 2014-2018, 2022-2025)
++#   anio          integer    los de las bases (hoy 2013-2018, 2022-2025)
+ #   nivel         character  "4b" | "2m"
+ #   prueba        character  "lect" | "mate"
+ #   rbd           character
+@@ -43,6 +44,10 @@
+ # Anomalía A1 manejada: en simce4b2018, los sufijos vienen como "_2m_"
+ # en lugar de "_4b_". Se reescriben antes de la normalización general.
+ #
++# Anomalía A5 manejada: en las dos bases de 2013, las columnas de estándares
++# vienen con el sufijo "6b", aunque son del nivel de cada base. Se reescriben
++# igual. Sus porcentajes traen más de un decimal y se guardan como vienen.
++#
+ # Uso:
+ #   source(here::here("30_procesamiento", "31_leer_normalizar.R"))
+ #
+@@ -53,6 +58,7 @@
+ library(here)
+ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
+ source(here::here("10_utils", "10_utils.R"))          # fila_con_resultado(), marca_presente() (D36-1)
++source(here::here("10_utils", "10_bases_simce.R"))    # bases_historicas_simce(), leer_base_simce() (D40-1)
+ library(fs)
+ 
+ 
+@@ -84,7 +90,7 @@ message(sprintf("    OK: %d RBDs en el mapa (comuna + depe2).", length(mapa_rbd_
+ # Antes de septiembre 2017 (Ley 21.033), las 21 comunas de la actual
+ # Región de Ñuble (16) eran parte de la Región del Bío Bío (8) con
+ # códigos 8401-8421. Desde 2018 se identifican como 16101-16207.
+-# Los xlsx de SIMCE 2014, 2016, 2017 traen los códigos antiguos.
++# Las bases Simce de 2013, 2014, 2016 y 2017 traen los códigos antiguos.
+ # Decisión metodológica (A4): retroaplicar el código nuevo en todos los
+ # años para preservar series históricas sin saltos.
+ 
+@@ -119,7 +125,7 @@ message(sprintf("    Mapa pre-Ñuble cargado: %d comunas.", length(mapa_pre_nubl
+ # Bloque 1 — Manifiesto de archivos esperados
+ # ============================================================================
+ 
+-message("[1] Construyendo manifiesto de xlsx...")
++message("[1] Construyendo manifiesto de bases...")
+ 
+ niveles <- c("2m", "4b")
+ 
+@@ -159,6 +165,13 @@ stopifnot(
+     !any(is.na(manifiesto$nivel) | is.na(manifiesto$anio))
+ )
+ 
++# Las bases de ANIOS_HISTORICOS (D40-2), comprobadas con su md5. Son finales.
++manifiesto <- dplyr::bind_rows(
++  bases_historicas_simce(ANIOS_HISTORICOS) |>
++    dplyr::transmute(path = .data$ruta, .data$archivo, .data$nivel, .data$anio, estado = "final"),
++  manifiesto
++)
++
+ # Validar los años de los archivos (D35-19). En cada nivel: un archivo por año,
+ # ningún año anterior a ANIO_INICIO ni de ANIOS_SIN_SIMCE, y ningún hueco entre
+ # el primer y el último año fuera de ANIOS_SIN_SIMCE. Después, entre niveles:
+@@ -276,12 +289,12 @@ codigo_simbologia <- function(marca) {
+ 
+ 
+ # ============================================================================
+-# Bloque 3 — Función principal: leer y normalizar un xlsx
++# Bloque 3 — Función principal: leer y normalizar una base
+ # ============================================================================
+ 
+-leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
++leer_una_base <- function(path, nivel, anio, estado, archivo) {
+ 
+-  df_raw <- readxl::read_excel(path)
++  df_raw <- if (anio %in% ANIOS_HISTORICOS) leer_base_simce(path) else readxl::read_excel(path)
+ 
+   # Normalizar nombres: minúsculas + trim. Los nombres SIMCE son ASCII puros,
+   # no hay problema de encoding.
+@@ -292,6 +305,11 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+     names(df_raw) <- gsub("_2m_", "_4b_", names(df_raw), fixed = TRUE)
+   }
+ 
++  # --- Anomalía A5: 2013 trae los estándares con el sufijo 6b en los dos niveles ---
++  if (anio == 2013L) {
++    names(df_raw) <- sub("^(palu_eda_(ade|ele|ins)_(lect|mate))6b_rbd$", paste0("\\1", nivel, "_rbd"), names(df_raw))
++  }
++
+   # --- Validación de columnas requeridas para este nivel ---
+   cols_base <- c("rbd", "nom_rbd", "cod_com_rbd", "nom_com_rbd", "cod_grupo")
+   cols_por_prueba <- c(
+@@ -316,7 +334,7 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+   }
+ 
+   # --- Normalizar cod_grupo a códigos "1".."5" ---
+-  # Años antiguos (2014-2017 según nivel) traen literales "Bajo".."Alto".
++  # Años antiguos (2013-2017 según nivel) traen literales "Bajo".."Alto".
+   # Mapeo al código numérico canónico para preservar comparabilidad
+   # longitudinal (regla R1: GSE indexado a [anio + nivel + rbd]).
+   cod_grupo_chr <- as.character(df_raw$cod_grupo)
+@@ -433,12 +451,12 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+ # Bloque 4 — Iterar sobre los archivos del manifiesto
+ # ============================================================================
+ 
+-message(sprintf("[2] Procesando %d xlsx...", nrow(manifiesto)))
++message(sprintf("[2] Procesando %d bases...", nrow(manifiesto)))
+ 
+ df_simce_rbd <- purrr::pmap_dfr(
+   manifiesto,
+   function(path, archivo, nivel, anio, estado) {
+-    df <- leer_un_xlsx(path, nivel, anio, estado, archivo)
++    df <- leer_una_base(path, nivel, anio, estado, archivo)
+     message(sprintf(
+       "    %s%d/%s — %d filas (%d rbds × 2 pruebas)",
+       ifelse(estado == "preliminar", "*", " "),
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index 3b86ab4166d635db247f21f7b15401e16c2689c9..13afb3a0ca11ed1963c24c8352b161141417007c 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -3978,7 +3978,7 @@ code {
+             .attr("font-family", FONT_SVG)
+             .attr("font-size", FS_SVG.panorama.sinDato)
+             .attr("fill", "#747474")
+-            // Con la serie completa (nueve años con medición) la columna baja de
++            // Con la serie completa (diez años con medición) la columna baja de
+             // 60px y el rótulo largo se sale de su franja. El corto no.
+             .text(bw >= 60 ? "Sin datos" : "s/d");
+         } else {
+@@ -6064,7 +6064,7 @@ code {
+                     </article>
+                     <article className="note">
+                       <h4>Resultados con simbología adicional</h4>
+-                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra. En 2015 la Agencia no publicó el significado de sus marcas: el motivo de ese año lo dice.</p>
++                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. La única excepción es un resultado de 2013, de 2° medio en Matemática, cuyos tres porcentajes no suman 100%. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra. En 2015 la Agencia no publicó el significado de sus marcas: el motivo de ese año lo dice.</p>
+                     </article>
+                     <article className="note">
+                       <h4>Regla GSE dinámico</h4>
+diff --git a/30_procesamiento/33_verificar_motor.R b/30_procesamiento/33_verificar_motor.R
+index e36c211f910514f387f2a9213b45cd8355493dda..019a0f66d115e9f21b066de336debffb56d35991 100644
+--- a/30_procesamiento/33_verificar_motor.R
++++ b/30_procesamiento/33_verificar_motor.R
+@@ -22,8 +22,9 @@
+ #   M1  Sin carga por red (patrón de I-2 del encargo s35h).
+ #   M2  Ningún marcador del proyecto sin sustituir; la lista se lee de las
+ #       fuentes, porque la salida trae __PURE__ y __REACT_DEVTOOLS_GLOBAL_HOOK__.
+-#   M3  meta$anios es la lista de años de los nombres de archivo de
+-#       20_insumos/simce/, sin ANIOS_SIN_SIMCE.
++#   M3  meta$anios es la lista de años de los nombres de archivo de las bases,
++#       las de 20_insumos/simce/ y las anteriores (D40-2), desde ANIO_INICIO y sin
++#       ANIOS_SIN_SIMCE.
+ #   M4  Sin desborde horizontal en #comparacion, #panorama y #alertas a 375,
+ #       768 y 1280 px (I-8 de s35h; #alertas desde D37-9).
+ #   M5  El modal «Agregar territorio» cabe en la ventana a 375 px en sus 6
+@@ -80,6 +81,7 @@
+ 
+ suppressPackageStartupMessages(library(here))
+ source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis), ANIOS_SIN_SIMCE
++source(here::here("10_utils", "10_bases_simce.R"))    # MD5_BASES_HISTORICAS, PATRON_BASE_HISTORICA (M3)
+ source(here::here("10_utils", "10_html.R"))           # PATRON_ANIO_RESTO, PATRON_SITIO_RESTO (M2)
+ 
+ inicio_bateria <- Sys.time()
+@@ -318,9 +320,13 @@ extraer_json_motor <- function(texto) {
+   Encoding(t) <- "UTF-8"
+   jsonlite::fromJSON(t, simplifyVector = FALSE)
+ }
++# Las bases anteriores a 2014 no están en el repositorio: sus años salen de los
++# nombres de MD5_BASES_HISTORICAS (D40-2).
+ nombres_xlsx <- basename(list.files(CARPETA_SIMCE, pattern = "\\.xlsx$", recursive = TRUE))
+ anios_archivos <- sort(unique(as.integer(sub(PATRON_ARCHIVO_SIMCE, "\\2",
+                                              grep(PATRON_ARCHIVO_SIMCE, nombres_xlsx, value = TRUE)))))
++anios_historicos <- as.integer(sub(PATRON_BASE_HISTORICA, "\\2", names(MD5_BASES_HISTORICAS)))
++anios_archivos <- sort(union(anios_archivos, anios_historicos[anios_historicos >= ANIO_INICIO]))
+ anios_esperados <- setdiff(anios_archivos, ANIOS_SIN_SIMCE)
+ anios_correctos <- function(a) identical(as.integer(a), anios_esperados) && !any(a %in% ANIOS_SIN_SIMCE)
+ meta_motor <- intentar(extraer_json_motor(html)$meta)
+@@ -328,7 +334,7 @@ m3_anios <- if (es_error(meta_motor)) integer() else as.integer(unlist(meta_moto
+ m3_ctl <- list(sin_simce = sort(c(m3_anios, ANIOS_SIN_SIMCE[1])), falta = utils::head(m3_anios, -1))
+ m3_ctl_detecta <- !anios_correctos(m3_ctl$sin_simce) && !anios_correctos(m3_ctl$falta)
+ comprobar(
+-  "M3", "meta$anios es la lista de años de los nombres de archivo de 20_insumos/simce/, sin ANIOS_SIN_SIMCE",
++  "M3", "meta$anios es la lista de años de los nombres de archivo de las bases desde ANIO_INICIO, sin ANIOS_SIN_SIMCE",
+   !es_error(meta_motor) && length(anios_esperados) > 0 && anios_correctos(m3_anios) && m3_ctl_detecta,
+   sprintf("%d xlsx, años %s; meta$anios %s%s; control con %d agregado y con el último quitado: %s",
+           length(nombres_xlsx), paste(anios_esperados, collapse = ", "),
+diff --git a/30_procesamiento/36_funciones_trayectorias.R b/30_procesamiento/36_funciones_trayectorias.R
+index c36146aeb68404eaaa85b9169a1ecb899b1adfad..259bebfac8ec5baece95934e467e6936c3363c04 100644
+--- a/30_procesamiento/36_funciones_trayectorias.R
++++ b/30_procesamiento/36_funciones_trayectorias.R
+@@ -58,7 +58,7 @@
+ # la sesión 32, prueba D10 de 36_verificar_trayectorias.R: solo difieren
+ # cifras que son empates de redondeo, que el mockup resolvía en coma flotante):
+ #   - Servicios Locales: los RBD del catálogo, con cualquier dependencia.
+-#   - Referente y nube: los RBD con resultado en el primer año de la serie,
++#   - Referente y nube: los RBD con resultado en ANIO_ANCLA_REFERENTE,
+ #     municipales en cada fila y fuera del catálogo. Es la regla que declaran
+ #     las notas de la vista («los 1.333 establecimientos que en 2014 eran
+ #     municipales»). Ningún grupo socioeconómico se excluye: el único
+@@ -73,8 +73,9 @@
+ #     del referente: `incluir_futuras = FALSE` reproduce el DATA anterior y la
+ #     prueba C3 lo coteja.
+ #   - Olas del referente (sesión 35, D35-1 y su enmienda D35-4, misma decisión):
+-#     el referente sigue anclado en el primer año de la serie. Su ficha en `meta`
+-#     agrega cuántos de sus establecimientos están presentes en el directorio
++#     el referente sigue anclado en 2014 (ANIO_ANCLA_REFERENTE), también desde que
++#     la serie empieza en 2013 (D40-2). Su ficha en `meta` agrega el año ancla
++#     (`ancla`), cuántos de sus establecimientos están presentes en el directorio
+ #     (`vig`), cuántos traspasa cada ola de OLAS_FUTURAS (por la comuna que el
+ #     directorio les registra) y los años de marca de ola, que la vista dibuja en
+ #     la pista. Los presentes en comunas postergadas sin fecha cuentan en `vig`
+@@ -91,6 +92,12 @@ source(here::here("10_utils", "10_postergaciones.R"))
+ # Dependencia municipal en COD_DEPE2 (glosa en referencia_glosas_simce.md).
+ DEPE_MUNICIPAL <- "1"
+ 
++# Año ancla del referente y de la nube (D32-2 y D35-1): el grupo son los
++# establecimientos municipales con resultado ese año. Hasta D40-2 era el primer
++# año de la serie; con 2013 en ella, el ancla no se mueve, para que el grupo siga
++# siendo el mismo.
++ANIO_ANCLA_REFERENTE <- 2014L
++
+ # SUMA_NIVELES_MIN, SUMA_NIVELES_MAX y UMBRAL_EVALUADOS (regla de filas, D36-1)
+ # viven en 10_utils/10_configuracion.R, que cargan antes 36_generar_trayectorias.R
+ # y 36_verificar_trayectorias.R.
+@@ -102,7 +109,10 @@ DECIMALES_PCT <- 1L
+ # La Agencia publica los porcentajes por nivel con un decimal y los evaluados
+ # como enteros: el numerador nalu × porcentaje × 10 es un entero exacto y el
+ # redondeo se decide en aritmética entera, igual en toda estación y en todo
+-# orden de suma. Los empates (un valor exactamente a la mitad de un décimo) se
++# orden de suma. En 2013 los porcentajes traen más decimales, pero cada uno es un
++# número entero de estudiantes sobre los evaluados: el numerador también es
++# entero, y base_valida() lo recupera redondeando el producto y no el porcentaje
++# (D40-2; lo comprueba D16). Los empates (un valor exactamente a la mitad de un décimo) se
+ # resuelven hacia arriba, como REDONDEAR de Excel (sesión 32, duda D1 del
+ # encargo del traslado: en coma flotante, 655 de 68.840 cifras eran empates que
+ # cada plataforma resolvía distinto).
+@@ -273,8 +283,8 @@ base_valida <- function(simce) {
+       rbd     = as.character(rbd),
+       anio    = as.integer(anio),
+       np      = paste0(nivel, "_", prueba),
+-      p_ade   = round(palu_eda_ade * ESCALA_PCT),
+-      p_ins   = round(palu_eda_ins * ESCALA_PCT)
++      num_ade = round(nalu * palu_eda_ade * ESCALA_PCT),
++      num_ins = round(nalu * palu_eda_ins * ESCALA_PCT)
+     )
+ }
+ 
+@@ -292,8 +302,8 @@ agregar_trayectorias <- function(df, claves) {
+   df |>
+     dplyr::summarise(
+       .by = dplyr::all_of(claves),
+-      ade_num = sum(nalu * p_ade),
+-      ins_num = sum(nalu * p_ins),
++      ade_num = sum(num_ade),
++      ins_num = sum(num_ins),
+       den     = sum(nalu),
+       n   = as.integer(round(sum(nalu))),
+       e   = dplyr::n_distinct(rbd)
+@@ -453,13 +463,13 @@ unidades_futuras <- function(insumos, tras_vigentes) {
+ 
+ # ---- Referente: filas, olas y marcas de ola (D35-1) ------------------------
+ 
+-# Filas del referente municipal: las de los establecimientos con resultado en el
+-# primer año de la serie, municipales en cada fila y fuera del catálogo de
++# Filas del referente municipal: las de los establecimientos con resultado en
++# ANIO_ANCLA_REFERENTE, municipales en cada fila y fuera del catálogo de
+ # Servicios Locales (`catalogo`, con rbd como texto). Un establecimiento que se
+ # traspasa deja de ser municipal y sus filas siguientes salen solas: el grupo
+ # queda anclado y pierde cada ola en el año en que se traspasa.
+ filas_referente <- function(base, catalogo) {
+-  rbd_ancla <- unique(base$rbd[base$anio == min(base$anio)])
++  rbd_ancla <- unique(base$rbd[base$anio == ANIO_ANCLA_REFERENTE])
+   dplyr::filter(base,
+                 cod_depe2 == DEPE_MUNICIPAL,
+                 !rbd %in% catalogo$rbd,
+@@ -518,7 +528,8 @@ marcas_ola <- function(anios, olas_ref) {
+ # para distinguir un empate de redondeo de una diferencia real.
+ # `incluir_futuras = TRUE` agrega las unidades de las olas OLAS_FUTURAS (D35-2)
+ # después de las vigentes, y a la ficha del referente sus presentes en el
+-# directorio, sus olas y sus marcas de ola (D35-1 y D35-4); FALSE reproduce el
++# directorio, sus olas y sus marcas de ola (D35-1 y D35-4) y su año ancla
++# (D40-2); FALSE reproduce el
+ # DATA anterior a la sesión 35 y solo lo usan las pruebas C3 y D10.
+ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
+                                          incluir_futuras = TRUE) {
+@@ -537,8 +548,8 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
+     dplyr::inner_join(dplyr::distinct(catalogo, cod_slep, rbd), by = "rbd") |>
+     dplyr::rename(id = cod_slep)
+ 
+-  # Referente y nube: establecimientos con resultado en el primer año de la
+-  # serie, municipales en cada fila y fuera del catálogo de Servicios Locales.
++  # Referente y nube: establecimientos con resultado en ANIO_ANCLA_REFERENTE,
++  # municipales en cada fila y fuera del catálogo de Servicios Locales.
+   municipal <- filas_referente(base, catalogo)
+ 
+   # -- meta --
+@@ -574,7 +585,8 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
+   }
+   meta_ref <- list(nom = NOM_REFERENTE, tras = 0L, post = -1L,
+                    cat = dplyr::n_distinct(municipal$rbd))
+-  # Directorio, olas y marcas de ola del referente (D35-1 y D35-4): `vig` son
++  # Año ancla, directorio, olas y marcas de ola del referente (D35-1, D35-4 y
++  # D40-2): `ancla` es el año que nombran el rótulo y el tooltip; `vig` son
+   # los presentes en el directorio, de los que el rótulo descuenta cada ola ya
+   # alcanzada; `olas` da cuántos se traspasan, el rango de años del rótulo y
+   # cuántos salen en cada marca; los presentes que no están en ninguna ola son
+@@ -584,6 +596,7 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
+   if (incluir_futuras) {
+     presentes <- referente_en_directorio(municipal, insumos$establecimientos)
+     olas_ref  <- olas_referente(presentes, insumos$olas)
++    meta_ref$ancla  <- ANIO_ANCLA_REFERENTE
+     meta_ref$vig    <- nrow(presentes)
+     meta_ref$olas   <- as.list(olas_ref)
+     meta_ref$marcas <- marcas_ola(anios, olas_ref)
+@@ -747,11 +760,6 @@ cifras_notas <- function(insumos, DATA) {
+     dplyr::filter(!is.na(cod_grupo)) |>
+     dplyr::summarise(.by = c(rbd, anio), grupos = dplyr::n_distinct(cod_grupo))
+ 
+-  # -- Año ancla del referente (Q-47, encargo s35d): el primer año de la serie,
+-  # el mismo con que filas_referente() fija el conjunto. La nota lo cita en vez
+-  # de llevar el año escrito en la plantilla. --
+-  anio_ancla <- min(base$anio)
+-
+   # -- Referente: los que cerraron antes de su traspaso (D35-1) --
+   # Son los establecimientos del referente que ya no están en el directorio
+   # oficial, con cualquier dependencia.
+@@ -800,7 +808,7 @@ cifras_notas <- function(insumos, DATA) {
+ 
+   list(
+     N_REFERENTE      = fmt_entero(DATA$meta[[ID_REFERENTE]]$cat),
+-    ANIO_ANCLA       = as.character(anio_ancla),
++    ANIO_ANCLA       = as.character(ANIO_ANCLA_REFERENTE),
+     N_CERRADOS       = fmt_entero(n_cerrados),
+     N_REF_DIRECTORIO = fmt_entero(n_ref_dir),
+     REF_SIN_OLA      = clausula_sin_ola,
+diff --git a/30_procesamiento/36_trayectorias_template.html b/30_procesamiento/36_trayectorias_template.html
+index 6368f07b3af4de292ea6f119ae1cc03f037d8abd..83f49bd05df01abf0143ca501ad17a0a6e5fd097 100644
+--- a/30_procesamiento/36_trayectorias_template.html
++++ b/30_procesamiento/36_trayectorias_template.html
+@@ -450,7 +450,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
+    <h4>Cohortes por traspasar</h4>
+    <p>Las cohortes __NOTA_OLA_PRIMERA__ a __NOTA_OLA_ULTIMA__ reúnen __NOTA_N_FUTURAS__ unidades: cada Servicio Local con las comunas que se le traspasan ese año según el directorio público de Servicios Locales por comuna, que registra las postergaciones. Suman __NOTA_N_EST_FUTURAS__ establecimientos, los que el directorio oficial registra como municipales en esas comunas, y la lista se actualiza cuando se actualiza el directorio. Sus cifras siguen las mismas reglas que las demás cohortes y, como todavía no se traspasan, todo su itinerario es previo al traspaso. Un Servicio Local de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__ que recibe comunas en una ola posterior aparece también en esa ola, con la mención «comunas que se traspasan en» y el año. Fuera de este apartado y del marco de los ejes, las cifras de estas notas que hablan de Servicios Locales se refieren a los __NOTA_N_VIGENTES__ de las cohortes __NOTA_COH_PRIMERA__ a __NOTA_COH_ULTIMA__.</p>
+    </div>
+-   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en los nueve años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra__NOTA_REF_SIN_OLA__. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
++   <p>El círculo gris punteado marca dónde está el conjunto de referencia: los __NOTA_N_REFERENTE__ establecimientos que en __NOTA_ANIO_ANCLA__ eran municipales y que no figuran en el catálogo de Servicios Locales. El conjunto está congelado, así que son las mismas escuelas en todos los años. La cifra «con resultado» del rótulo cuenta solo a las que tienen resultado publicado en el año en pantalla. De los __NOTA_N_REFERENTE__, __NOTA_N_CERRADOS__ cerraron antes de su traspaso y ya no figuran en el directorio oficial; los otros __NOTA_N_REF_DIRECTORIO__ siguen en él, y el rótulo los cuenta en la ola de traspaso que corresponde a la comuna que el directorio les registra__NOTA_REF_SIN_OLA__. Cuando la serie llegue a una ola, el rótulo dirá cuántos de esos __NOTA_N_REF_DIRECTORIO__ siguen municipales en el año en pantalla. El tamaño del círculo en pantalla es fijo y no sigue la escala de área: reúne decenas de miles de estudiantes y, a escala, taparía el gráfico entero. Cada punto de la nube sí sigue la escala, porque una comuna es comparable con un Servicio Local.</p>
+    <p>El interruptor «Sostenedores municipales» dibuja una nube con un punto por comuna (__NOTA_N_COMUNAS__ en total), cada una con sus escuelas municipales agregadas y sin estela. Sirve para ver dónde cae un Servicio Local dentro de la distribución completa de la educación municipal, y no solo respecto de su promedio. Con la nube encendida, los ejes del promedio municipal parten el plano en cuadrantes, y cada punto entrega su comuna y sus cifras al pasar el cursor. Ojo con los extremos: las posiciones más llamativas suelen ser comunas muy chicas (Palena aparece con 72,7% en Adecuado sobre 11 estudiantes evaluados), y por eso su punto es también el más pequeño.</p>
+    <div class="bloque">
+    <h4>Cómo leer el plano</h4>
+@@ -477,7 +477,7 @@ svg.chart{flex:1;min-height:0;width:100%;display:block}
+    <p>Se acumulan los numeradores crudos (estudiantes evaluados por el porcentaje de cada nivel) y se redondea una sola vez al final. Cada establecimiento pesa según su número de estudiantes evaluados, así que la cifra del Servicio Local es la de sus estudiantes y no el promedio de sus escuelas.</p>
+    <div class="bloque">
+    <h4>Qué queda fuera y qué entra</h4>
+-   <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Es la misma regla del motor de comparación.</p>
++   <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. La única excepción es un resultado de 2013, de 2° medio en Matemática, cuyos tres porcentajes no suman 100%. Es la misma regla del motor de comparación.</p>
+    <p>De las __NOTA_FILAS_TOTAL__ filas Simce de establecimientos de Servicios Locales entran __NOTA_FILAS_VALIDAS__, entre ellas __NOTA_FILAS_SIMB__ resultados con simbología adicional de la Agencia (resultados no representativos u otras observaciones), que suman un __NOTA_PCT_SIMB__% de los estudiantes evaluados. Se caen __NOTA_FILAS_SIN_PCT__ que no traen los porcentajes por nivel (muy pocos evaluados, resultados no reportados o no representativos, o filas sin ningún dato) y __NOTA_FILAS_SUPRIMIDAS__ celdas suprimidas por la Agencia.</p>
+    </div>
+    <p>De los __NOTA_PARES_POSIBLES__ pares posibles de Servicio Local por grupo socioeconómico, solo __NOTA_PARES_EXISTEN__ existen alguna vez. En la tabla, un guión significa que el par no existe; un cero, que existe y ese año no tuvo resultado utilizable. En la vista «todas las pruebas y niveles» el desglose no suma el total, porque la Agencia clasifica el grupo socioeconómico por nivel y una misma escuela puede pertenecer a grupos distintos en 4° básico y en 2° medio (ocurre en __NOTA_GSE_MEZCLA__ de __NOTA_GSE_PARES__ pares de escuela y año).</p>
+@@ -921,7 +921,7 @@ function chrome(){
+     '<b>Cohorte '+S.coh+'</b> · '+L.length+' Servicios Locales · '+
+     (post===0?'sin medición posterior al traspaso':(post===1?'1 medición':post+' mediciones')+' desde el traspaso')+
+     ' · '+NP_N[S.np]+' · '+(S.gse==='T'?'todos los grupos socioeconómicos':'solo '+GSE_N[S.gse])+
+-    (S.panel?' · solo establecimientos con los nueve años':'');
++    (S.panel?' · solo establecimientos con los '+ANIOS.length+' años':'');
+   document.getElementById('ejeY').innerHTML='<b>% Insuficiente</b> disminuye hacia arriba';
+   /* Aviso cuando ningún Servicio Local de la cohorte tiene datos en la combinación
+      elegida: el plano vacío sin explicación parecía un error (defecto c). */
+@@ -930,7 +930,7 @@ function chrome(){
+   av.hidden=conDato;
+   if(!conDato)av.textContent='Ningún Servicio Local de la cohorte '+S.coh+' tiene establecimientos'+
+     (S.gse==='T'?'':' del '+GSE_N[S.gse])+' con resultado en '+NP_N[S.np]+
+-    (S.panel?' con los nueve años':'')+'.';
++    (S.panel?' con los '+ANIOS.length+' años':'')+'.';
+   document.getElementById('lg').innerHTML=
+     '<span class="it"><span class="d"></span>Traspasado</span>'+
+     '<span class="it"><span class="d ho"></span>Aún no traspasado</span>'+
+@@ -939,23 +939,24 @@ function chrome(){
+     '<span class="it">El área equivale a los estudiantes evaluados</span>';
+ }
+ /* Rótulo del referente (D35-1, con el conteo de D35-4): el tamaño del grupo
+-   (META.REF.cat), municipales en el primer año de la serie, que es su año ancla
+-   (filas_referente() en 36_funciones_trayectorias.R); cuántos se traspasan (la
+-   suma de META.REF.olas), con el rango de las olas que traspasan alguno; cuántos
+-   están en comunas que postergaron su traspaso sin fecha (META.REF.vig menos esa
+-   suma, D37-5), si hay alguno; y, aparte, cuántos tienen resultado en el año, la
+-   prueba, el grupo y la cobertura en pantalla (su `e`). Si la serie llega a una
+-   ola (META.REF.marcas no vacío), dice además cuántos de los `vig` (los
++   (META.REF.cat), municipales en su año ancla (META.REF.ancla, 2014, que ya no
++   es el primer año de la serie: D40-2); cuántos se traspasan (la suma de
++   META.REF.olas), con el rango de las olas que traspasan alguno; cuántos están
++   en comunas que postergaron su traspaso sin fecha (META.REF.vig menos esa
++   suma, D37-5), si hay alguno; y, aparte, cuántos tienen resultado en el año,
++   la prueba, el grupo y la cobertura en pantalla (su `e`). Si la serie llega a
++   una ola (META.REF.marcas no vacío), dice además cuántos de los `vig` (los
+    presentes en el directorio, postergados incluidos) siguen municipales en el
+-   año en pantalla: el grupo pierde cada ola en su marca, y los cerrados antes de
+-   su traspaso no se cuentan desde el inicio. */
++   año en pantalla: el grupo pierde cada ola en su marca, y los cerrados antes
++   de su traspaso no se cuentan desde el inicio. */
++function anclaRef(R){return R.ancla||ANIOS[0];}
+ function rotuloReferente(){
+   var idR=Object.keys(META).filter(esRef)[0];
+   if(!idR)return '';
+   var R=META[idR],yr=anioAct(),d=(S_(clave())[idR]||{})[yr],marcas=R.marcas||[],porOla=R.olas||{};
+   var hayVig=typeof R.vig==='number',tras=sumaOlas(porOla),sinOla=hayVig?R.vig-tras:0;
+   var salen=marcas.reduce(function(a,m){return a+(m.anio<=yr?(porOla[m.ola]||0):0);},0);
+-  return '<span class="it"><span class="d rf"></span>Referente: '+fmt(R.cat)+' municipales en '+ANIOS[0]+
++  return '<span class="it"><span class="d rf"></span>Referente: '+fmt(R.cat)+' municipales en '+anclaRef(R)+
+     (hayVig?' · '+fmt(tras)+' '+rangoOlas(porOla):'')+
+     (sinOla>0?' · '+textoSinOla(sinOla):'')+
+     ' · con resultado en '+yr+': '+fmt(d?d.e:0)+
+@@ -981,14 +982,14 @@ function rangoOlas(porOla){
+          (olas.length?'se traspasan en '+olas[0]:'por traspasar');
+ }
+ /* Descripción del referente en su tooltip (Q-26, encargo pendientes s35c): el
+-   tamaño del grupo (META.REF.cat), municipales en el primer año de la serie, que
+-   es su año ancla; cuántos se traspasan (la suma de META.REF.olas), con el rango
+-   de olas del rótulo; cuántos están en comunas que postergaron su traspaso sin
+-   fecha (vig menos esa suma, D37-5), si hay alguno; y cuántos cerraron antes de
+-   su traspaso (cat - vig: ya no están en el directorio, D35-4). Todas las cifras
+-   salen de DATA; sin `vig`, solo el tamaño y el año. Antes decía «Municipales en
+-   2014 que no están en los … Servicios Locales del catálogo: los traspasan las
+-   olas siguientes», con el año escrito aquí y sin los cerrados. */
++   tamaño del grupo (META.REF.cat), municipales en su año ancla; cuántos se
++   traspasan (la suma de META.REF.olas), con el rango de olas del rótulo;
++   cuántos están en comunas que postergaron su traspaso sin fecha (vig menos esa
++   suma, D37-5), si hay alguno; y cuántos cerraron antes de su traspaso (cat -
++   vig: ya no están en el directorio, D35-4). Todas las cifras salen de DATA;
++   sin `vig`, solo el tamaño y el año. Antes decía «Municipales en 2014 que no
++   están en los … Servicios Locales del catálogo: los traspasan las olas
++   siguientes», con el año escrito aquí y sin los cerrados. */
+ function descripcionReferente(){
+   var idR=Object.keys(META).filter(esRef)[0];
+   if(!idR)return '';
+@@ -998,7 +999,7 @@ function descripcionReferente(){
+   if(sinOla>0)partes.push(textoSinOla(sinOla));
+   if(cerr>0)partes.push(fmt(cerr)+(cerr===1?' cerró':' cerraron')+' antes de su traspaso');
+   var lista=partes.length>1?partes.slice(0,-1).join(', ')+' y '+partes[partes.length-1]:partes.join('');
+-  return fmt(R.cat)+' municipales en '+ANIOS[0]+' que no figuran en el catálogo de Servicios Locales'+
++  return fmt(R.cat)+' municipales en '+anclaRef(R)+' que no figuran en el catálogo de Servicios Locales'+
+     (lista?': '+lista:'')+
+     '. Conjunto fijo; la marca no usa la escala de tamaño';
+ }
+diff --git a/30_procesamiento/36_verificar_trayectorias.R b/30_procesamiento/36_verificar_trayectorias.R
+index 84adb2a29d5d9691a676e800eeaeaeca8283178a..b7fe7bb1d4f2886477bf7872dba076afb3d199c0 100644
+--- a/30_procesamiento/36_verificar_trayectorias.R
++++ b/30_procesamiento/36_verificar_trayectorias.R
+@@ -13,7 +13,9 @@
+ # parquet; se agregan D9 a D13, que comprueban el DATA que produce el
+ # generador y el HTML escrito, y D14, que comprueba la regla de filas del motor
+ # de D36-1 (todo resultado por estándar, con o sin simbología adicional de la
+-# Agencia; las filas en ceros quedan fuera).
++# Agencia; las filas en ceros quedan fuera). D15 (D40-2) comprueba que sumar 2013
++# a la serie no mueve ninguna cifra desde 2014, y D16, que las de 2013 salen del
++# número de estudiantes, sin redondear dos veces.
+ # C1 a C5 (sesión 35) comprueban las cohortes por traspasar de la decisión
+ # D35-2 (20260924_decision_referente_traspasos.md), R1 a R4, el rótulo y la
+ # marca de ola del referente de la decisión D35-1 (misma decisión), y R5 y R6
+@@ -40,7 +42,7 @@
+ #
+ #   Familia  Pruebas
+ #   A        D1, D2, D3, D4, D5, D6, D7, D8, D9, D9c, D9f, D10, D10c, D13, D13c,
+-#            D14, D14c, C1, C2, C3, C4, C5, R1, R3, R5
++#            D14, D14c, D15, D16, C1, C2, C3, C4, C5, R1, R3, R5
+ #   B        R2, R4, R6, R7
+ #   C        FC1, FC2
+ #   D        D11, D12, D12c, C6, R8
+@@ -267,6 +269,11 @@ olas_ind <- intentar(
+            as.integer(anio_traspaso) <= max(OLAS_POR_TRASPASAR_IND))
+ )
+ 
++# ---- Año ancla del referente, por cuenta propia (D35-1 y D40-2) ------------
++# 2014, aunque la serie empiece antes. No se lee de 36_funciones_trayectorias.R:
++# así una prueba ve si el generador mueve el ancla.
++ANIO_ANCLA_IND <- 2014L
++
+ # ---- D9. El total T es la suma de todos los grupos del parquet --------------
+ # Recuento independiente: evaluados por universo, año y nivel-prueba, sumando
+ # las filas válidas del parquet de todos los grupos socioeconómicos, contra el
+@@ -279,8 +286,7 @@ olas_ind <- intentar(
+ # las comunas de cada par (Servicio Local, ola), con sus filas de cualquier
+ # dependencia (encargo pendientes s35b, Q-23).
+ 
+-anio_ancla <- min(base_g$anio)
+-rbd_ancla  <- unique(base_g$rbd[base_g$anio == anio_ancla])
++rbd_ancla <- unique(base_g$rbd[base_g$anio == ANIO_ANCLA_IND])
+ municipal_ind <- base_g |>
+   filter(cod_depe2 == DEPE_MUNICIPAL,
+          !rbd %in% as.character(sleps$rbd),
+@@ -374,7 +380,8 @@ comprobar(
+ # criterio (ERR-32-03). El mockup trae solo los 36 Servicios Locales y el
+ # referente: el cotejo se hace sin las unidades futuras (incluir_futuras =
+ # FALSE, sesión 35), sobre el mismo universo de siempre; C3 comprueba que
+-# agregarlas no cambia esas filas.
++# agregarlas no cambia esas filas. También trae la serie desde 2014: el cotejo se
++# hace sin 2013, y D15 comprueba que agregarlo no cambia las demás cifras.
+ 
+ M <- jsonlite::fromJSON(extraer_data(RUTA_MOCKUP), simplifyVector = TRUE)
+ a_df <- function(m, columnas) {
+@@ -401,14 +408,16 @@ cotejar <- function(gen, mock, claves) {
+                 sum(dif_ins & !(es_empate(x$ins_num, x$den) & abs(x$ins - x$ins_m) < 1.5 * PASO_PCT))
+   )
+ }
+-DATA_M  <- construir_datos_trayectorias(insumos, conservar_brutos = TRUE,
++insumos_14 <- insumos
++insumos_14$simce <- filter(insumos$simce, anio >= min(M$anios))
++DATA_M  <- construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE,
+                                         incluir_futuras = FALSE)
+ c_datos <- cotejar(DATA_M$datos, mock_datos, c("id", "anio", "np", "g", "panel"))
+ c_nube  <- cotejar(DATA_M$nube, mock_nube, c("com", "anio", "np", "g"))
+ 
+ ctx <- V8::v8()
+ ctx$assign("a", extraer_data(RUTA_MOCKUP))
+-ctx$assign("b", datos_a_json(construir_datos_trayectorias(insumos, incluir_futuras = FALSE)))
++ctx$assign("b", datos_a_json(construir_datos_trayectorias(insumos_14, incluir_futuras = FALSE)))
+ ctx$assign("r", datos_a_json(construir_datos_trayectorias(insumos)))
+ ctx$eval("var A=JSON.parse(a), B=JSON.parse(b), R=JSON.parse(r);")
+ iguales_js <- vapply(c("anios", "meta", "nac", "comunas"), function(k) {
+@@ -463,9 +472,8 @@ palena_ok <- grepl("Palena aparece con 72,7% en Adecuado sobre 11 estudiantes",
+   nrow(filter(DATA$nube, com %in% cod_palena, g == GSE_TOTAL, np != NP_TODO,
+               ade == 72.7, n == 11L)) == 1
+ sin_marcador <- !grepl("__NOTA_", html, fixed = TRUE)
+-# El año ancla del referente sale de los datos (Q-47, encargo s35d): el primer
+-# año de la serie.
+-ancla_txt <- sprintf("que en %d eran municipales", min(as.integer(unlist(DATA$anios))))
++# El año ancla del referente lo inserta el generador (Q-47, encargo s35d).
++ancla_txt <- sprintf("que en %d eran municipales", ANIO_ANCLA_IND)
+ ancla_ok <- grepl(ancla_txt, html, fixed = TRUE)
+ comprobar(
+   "D11", "Las notas declaran el referente, su año ancla, la nube, las filas excluidas y el ejemplo que traen los datos",
+@@ -524,9 +532,12 @@ comprobar(
+ # D37-7 (encargo 20261218_simbologia_2014), la marca de 2014 es la de los
+ # estándares (marca_eda_*), que ninguna fila con resultado trae: la sonda
+ # 50_sonda_marcas.R de ese encargo cuenta 1.699 filas con simbología, las 2.008
+-# de la sonda S1 menos las 309 de 2014 con la marca del puntaje.
+-ESPERADO_FILAS_VALIDAS <- 142353L  # sonda S1, línea «validas»
+-ESPERADO_FILAS_SIMB    <- 1699L    # sonda 50_sonda_marcas.R (D37-7); antes 2.008
++# de la sonda S1 menos las 309 de 2014 con la marca del puntaje. Desde D40-2 se
++# suman las 15.567 filas válidas de las dos bases de 2013, 132 con simbología,
++# contadas sobre los archivos de texto sin pasar por el pipeline (sonda
++# 50_sonda_2013.R del encargo 20261230_puntajes_y_2013).
++ESPERADO_FILAS_VALIDAS <- 142353L + 15567L
++ESPERADO_FILAS_SIMB    <- 1699L + 132L
+ 
+ ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
+ simb_base  <- sum(!is.na(base_g$marca))
+@@ -561,6 +572,70 @@ comprobar(
+   sprintf("filas que salen %d", nrow(base_g) - nrow(base_valida(simce_plantado)))
+ )
+ 
++# ---- D15. Sumar 2013 no mueve ninguna cifra desde 2014 (D40-2) --------------
++# El DATA de toda la serie, desde 2014 y con todos los establecimientos (panel 0),
++# es idéntico al que se arma sin 2013: Servicios Locales, referente, unidades
++# futuras, nube y país. El panel de serie completa sí cambia, porque pide
++# resultado en un año más. Control positivo: una cifra movida un décimo rompe la
++# identidad.
++
++desde_2014 <- function(D) {
++  list(datos = filter(D$datos, panel == 0L, anio >= ANIO_ANCLA_IND),
++       nube  = filter(D$nube, anio >= ANIO_ANCLA_IND),
++       nac   = lapply(D$nac, function(s) s[as.integer(names(s)) >= ANIO_ANCLA_IND]))
++}
++con_2013 <- desde_2014(DATA)
++sin_2013 <- desde_2014(construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE))
++plantado_15 <- con_2013
++plantado_15$datos$ade[1] <- plantado_15$datos$ade[1] + PASO_PCT
++comprobar(
++  "D15", "Sumar 2013 a la serie no mueve ninguna cifra desde 2014, con todos los establecimientos",
++  min(DATA$anios) < ANIO_ANCLA_IND && identical(con_2013, sin_2013) && !identical(plantado_15, sin_2013),
++  sprintf("serie desde %d; %d filas de unidades y %d de la nube desde %d, idénticas: %s; control plantado detectado: %s",
++          min(DATA$anios), nrow(con_2013$datos), nrow(con_2013$nube), ANIO_ANCLA_IND,
++          identical(con_2013, sin_2013), !identical(plantado_15, sin_2013))
++)
++
++# ---- D16. Las cifras de 2013 salen del número de estudiantes (D40-2) ---------
++# En 2013 los porcentajes traen más de un decimal: cada uno es un número entero de
++# estudiantes sobre los evaluados. Aquí se recuentan esos estudiantes por cuenta
++# propia, se suman por unidad y por comuna, y el porcentaje se redondea una sola
++# vez. Control positivo: con el porcentaje de cada establecimiento redondeado
++# antes de sumar, varias cifras se corren un décimo.
++
++pct_2013 <- function(d, claves, redondeado = FALSE) {
++  p <- function(x) if (redondeado) round(x, 1) else x
++  un_decimal <- function(parte, total) floor((2000 * parte + total) / (2 * total)) / 10
++  d |>
++    filter(anio == 2013L) |>
++    summarise(.by = all_of(claves),
++              a = if (redondeado) sum(nalu * p(palu_eda_ade)) / 100 else sum(round(nalu * palu_eda_ade / 100)),
++              i = if (redondeado) sum(nalu * p(palu_eda_ins)) / 100 else sum(round(nalu * palu_eda_ins / 100)),
++              t = sum(nalu)) |>
++    mutate(a = un_decimal(a, t), i = un_decimal(i, t))
++}
++distintas_2013 <- function(redondeado) {
++  propias <- bind_rows(
++    base_g |> inner_join(mutate(catalogo, rbd = as.character(rbd)), by = "rbd") |>
++      rename(id = cod_slep) |> pct_2013(c("id", "anio", "np"), redondeado),
++    municipal_ind |> mutate(id = ID_REFERENTE) |> pct_2013(c("id", "anio", "np"), redondeado),
++    base_g |> inner_join(rbd_fut_ind, by = "rbd") |> pct_2013(c("id", "anio", "np"), redondeado)
++  )
++  nube <- municipal_ind |> rename(com = cod_com_rbd) |> pct_2013(c("com", "anio", "np"), redondeado)
++  x <- inner_join(filas_t, propias, by = c("id", "anio", "np"))
++  y <- inner_join(filter(DATA$nube, g == GSE_TOTAL, np != NP_TODO), nube, by = c("com", "anio", "np"))
++  c(comparadas = nrow(x) + nrow(y), esperadas = nrow(propias) + nrow(nube),
++    distintas = sum(abs(x$ade - x$a) > PASO_PCT / 2 | abs(x$ins - x$i) > PASO_PCT / 2) +
++      sum(abs(y$ade - y$a) > PASO_PCT / 2 | abs(y$ins - y$i) > PASO_PCT / 2))
++}
++d16 <- distintas_2013(FALSE); d16_ctl <- distintas_2013(TRUE)
++comprobar(
++  "D16", "Las cifras de 2013 salen del número de estudiantes de cada establecimiento, con un solo redondeo",
++  d16[["comparadas"]] > 0 && d16[["comparadas"]] == d16[["esperadas"]] && d16[["distintas"]] == 0 && d16_ctl[["distintas"]] > 0,
++  sprintf("%d de %d cifras de unidades y comunas comparadas; distintas %d; control con doble redondeo: %d distintas",
++          d16[["comparadas"]], d16[["esperadas"]], d16[["distintas"]], d16_ctl[["distintas"]])
++)
++
+ # ---- Cohortes futuras (D35-2): insumos y recuentos independientes -----------
+ # Las olas de traspaso posteriores a la última cohorte del catálogo de
+ # Servicios Locales entran a la vista como unidades propias
+@@ -736,8 +811,9 @@ c6 <- evaluar({
+ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrito por el generador", c6$ok, c6$detalle)
+ 
+ # ---- Referente (D35-1): rótulo y marca de ola -------------------------------
+-# El referente sigue anclado en el primer año de la serie (decisión D35-1 en
+-# 50_documentacion/activa/decisiones/20260924_decision_referente_traspasos.md).
++# El referente sigue anclado en 2014 (decisión D35-1 en
++# 50_documentacion/activa/decisiones/20260924_decision_referente_traspasos.md),
++# también con la serie desde 2013 (D40-2).
+ # Su rótulo dice el tamaño del grupo y, aparte, cuántos tienen resultado en el
+ # año y la prueba en pantalla; cuando la serie llegue a una ola de traspaso, una
+ # marca en la pista anuncia que el grupo cambia de composición. R2, R4 y R6
+@@ -866,15 +942,20 @@ olas_de <- function(meta_ref) {
+ }
+ 
+ # ---- R1. El referente tiene 1.333 establecimientos --------------------------
+-# Control positivo: un tamaño plantado con uno de más se detecta.
++# Control positivo: un tamaño plantado con uno de más se detecta, y también el
++# grupo que saldría con el ancla en el primer año de la serie (D40-2).
+ 
+ r1_ok <- function(cat_ref) identical(as.integer(cat_ref), ESPERADO_REF_CAT)
+ r1 <- evaluar({
+   cat_ref <- exigir(DATA_T)$meta[[ID_REFERENTE]]$cat
+-  list(ok = r1_ok(cat_ref) && length(ref_ind) == ESPERADO_REF_CAT && !r1_ok(cat_ref + 1L),
+-       detalle = sprintf("meta$REF$cat %s; recuento independiente %s; esperado %s; control plantado detectado: %s",
+-                         fmt_entero(cat_ref), fmt_entero(length(ref_ind)),
+-                         fmt_entero(ESPERADO_REF_CAT), !r1_ok(cat_ref + 1L)))
++  otra_ancla <- base_g |>
++    filter(anio == min(anio), cod_depe2 == DEPE_MUNICIPAL, !rbd %in% as.character(sleps$rbd)) |>
++    pull(rbd) |> n_distinct()
++  control <- !r1_ok(cat_ref + 1L) && !r1_ok(otra_ancla)
++  list(ok = r1_ok(cat_ref) && length(ref_ind) == ESPERADO_REF_CAT && control,
++       detalle = sprintf("meta$REF$cat %s; recuento independiente %s; esperado %s; con el ancla en %d serían %s; controles detectados: %s",
++                         fmt_entero(cat_ref), fmt_entero(length(ref_ind)), fmt_entero(ESPERADO_REF_CAT),
++                         min(base_g$anio), fmt_entero(otra_ancla), control))
+ })
+ comprobar("R1", "El referente tiene 1.333 establecimientos con los insumos vigentes", r1$ok, r1$detalle)
+ 
+@@ -1077,8 +1158,8 @@ comprobar("R5", "El referente se cuenta por ola con el directorio: 374, 481 y 40
+ # 1.263 se traspasan entre 2027 y 2029 · 53 en comunas con traspaso postergado ·
+ # con resultado en 2027: <e> · 942 de 1.316 aún municipales». Las cifras
+ # esperadas salen de las constantes de D35-4, D37-5 y D39-2 (1.263 = 1.316 - 53 y
+-# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es el primero de la
+-# serie y `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
++# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es ANIO_ANCLA_IND y
++# `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
+ # un establecimiento más de los que siguen municipales.
+ 
+ rotulo_d354 <- function(anio_ancla, anio, e, siguen) {
+@@ -1097,8 +1178,8 @@ r6 <- evaluar({
+     pull(e)
+   if (length(e_esp) != 1L) stop("el referente no tiene una fila para el año sintético")
+   siguen <- ESPERADO_REF_VIG - ESPERADO_REF_OLAS[[as.character(OLA_SINTETICA)]]
+-  esperado <- rotulo_d354(min(cr3$DATA$anios), ctrl$yr, e_esp, siguen)
+-  control  <- !grepl(rotulo_d354(min(cr3$DATA$anios), ctrl$yr, e_esp, siguen + 1L), ctrl$lg, fixed = TRUE)
++  esperado <- rotulo_d354(ANIO_ANCLA_IND, ctrl$yr, e_esp, siguen)
++  control  <- !grepl(rotulo_d354(ANIO_ANCLA_IND, ctrl$yr, e_esp, siguen + 1L), ctrl$lg, fixed = TRUE)
+   list(ok = as.integer(ctrl$yr) == ANIO_SINTETICO && grepl(esperado, ctrl$lg, fixed = TRUE) && control,
+        detalle = sprintf("año en pantalla %s; esperado «%s»; leyenda «%s»; control plantado detectado: %s",
+                          ctrl$yr, esperado, ctrl$lg, control))
+@@ -1110,7 +1191,7 @@ comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los
+ # La vista escrita, en su estado inicial, con el cursor sobre la marca visible
+ # del referente (un mousemove sobre el elemento que el navegador encuentra en el
+ # centro de la marca, como el paso del cursor): el tooltip se titula «Referente
+-# municipal» y su descripción trae el año ancla (el primero de la serie), el
++# municipal» y su descripción trae el año ancla (ANIO_ANCLA_IND), el
+ # tamaño del grupo (meta$REF$cat), cuántos se traspasan (la suma de
+ # meta$REF$olas), con el rango de las olas que traspasan alguno (el mismo del
+ # rótulo), cuántos están en comunas postergadas sin fecha (vig menos esa suma,
+@@ -1170,7 +1251,7 @@ tooltip_ref_ok <- function(texto, ref, anio_ancla, cerrados) {
+ r7 <- evaluar({
+   ref  <- exigir(DATA_T)$meta[[ID_REFERENTE]]
+   if (is.null(ref$vig)) stop("meta$REF no trae vig")
+-  anio_ancla <- min(exigir(DATA_T)$anios)
++  anio_ancla <- ANIO_ANCLA_IND
+   cerrados   <- as.integer(ref$cat) - as.integer(ref$vig)
+   tt <- leer_vista(RUTA_HTML, JS_TOOLTIP, antes = JS_HOVER_REF)
+   descripcion <- if (length(tt$kv)) tt$kv[length(tt$kv)] else ""

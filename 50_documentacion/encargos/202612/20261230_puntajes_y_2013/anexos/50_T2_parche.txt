@@ -1,0 +1,233 @@
+diff --git a/10_utils/10_configuracion.R b/10_utils/10_configuracion.R
+index e85568b6655ecaa0e1cf8d66b9494dabdaefcbde..7f8684f538ed604ec2b4ed6e90e5c2ea23ad82e8 100644
+--- a/10_utils/10_configuracion.R
++++ b/10_utils/10_configuracion.R
+@@ -72,13 +72,25 @@ UMBRAL_EVALUADOS <- 10
+ # Observaciones al puntaje» de la glosa 2025. Las bases antiguas traen el motivo
+ # como texto literal; CODIGOS_LITERALES_SIMBOLOGIA lo lleva a su código. Un
+ # código sin motivo detiene el build (paso 31).
++#
++# ANIO_MARCAS_SIN_GLOSA (D40-3): en 2015 las bases traen códigos y la Agencia no
++# publicó su tabla. La de 2025 no sirve: los datos la contradicen. Los códigos 1,
++# 2 y 4 de ese año llevan su propio motivo, con la clave "2015-<código>" que arma
++# clave_motivo_simbologia() (10_utils.R). El 3 no tiene clave: ningún resultado
++# lo trae, y uno que lo trajera detendría el build.
++ANIO_MARCAS_SIN_GLOSA <- 2015L
++MOTIVO_SIN_GLOSA <- paste0("La Agencia de Calidad de la Educaci\u00f3n asign\u00f3 a este resultado una marca ",
++                           "(c\u00f3digo %s) cuyo significado no est\u00e1 publicado.")
+ MOTIVOS_SIMBOLOGIA <- c(
+   "1" = "No es posible reportar resultados, porque la cantidad de estudiantes evaluados es insuficiente. (6 o menos)",
+   "2" = paste0("Por causas ajenas a la Agencia de Calidad de la Educación, los resultados ",
+                "de aprendizaje o las respuestas entregadas en los Cuestionarios de Calidad ",
+                "y Contexto de la Educación no son representativos."),
+   "3" = "Por causas ajenas al establecimiento, los resultados no son representativos del desempeño de los estudiantes",
+-  "4" = "La aplicación de la prueba extendida no permite evaluar esta asignatura."
++  "4" = "La aplicación de la prueba extendida no permite evaluar esta asignatura.",
++  "2015-1" = sprintf(MOTIVO_SIN_GLOSA, "1"),
++  "2015-2" = sprintf(MOTIVO_SIN_GLOSA, "2"),
++  "2015-4" = sprintf(MOTIVO_SIN_GLOSA, "4")
+ )
+ # Los textos llevan escapes \u en lugar de tildes literales: así el objeto queda
+ # marcado UTF-8 aunque el archivo se lea en otra locale (sesión 34).
+diff --git a/10_utils/10_utils.R b/10_utils/10_utils.R
+index bec333d7ac65f1b52fde4579d5ca1c3615188761..d56eee5fc200870a17fcbcacc16ea2baeedd45df 100644
+--- a/10_utils/10_utils.R
++++ b/10_utils/10_utils.R
+@@ -8,6 +8,9 @@
+ #     SUMA_NIVELES_MAX; D36-1). La regla única de filas del motor y la vista.
+ #   - marca_presente(marca): TRUE si la Agencia puso marca en la fila. Una fila
+ #     con resultado y marca es un resultado con simbología adicional (D36-1).
++#   - clave_motivo_simbologia(cod, anio): el nombre, en MOTIVOS_SIMBOLOGIA, del
++#     motivo de un código; en 2015 es otro, porque la Agencia no publicó el
++#     significado de sus códigos (D40-3).
+ #   - afirmar_umbral_evaluados(nalu, valida, origen): detiene si una fila con
+ #     resultado trae menos de UMBRAL_EVALUADOS evaluados (D36-1: el umbral es
+ #     aserción, no filtro).
+@@ -19,7 +22,7 @@
+ #     casos), que se corren a mano desde la consola.
+ #
+ # Requiere las constantes de 10_utils/10_configuracion.R (SUMA_NIVELES_MIN,
+-# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS), cargado antes.
++# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ANIO_MARCAS_SIN_GLOSA), cargado antes.
+ #
+ # Convención: paquetes prefijados (dplyr::, tibble::). Sin library() acá.
+ # ----------------------------------------------------------------------------
+@@ -46,6 +49,17 @@ marca_presente <- function(marca) {
+ }
+ 
+ 
++#' Motivo que corresponde a un código de simbología (D40-3)
++#'
++#' @param cod Códigos "1" a "4", o NA.
++#' @param anio Año de cada uno.
++#' @return El nombre de su motivo en MOTIVOS_SIMBOLOGIA: el mismo código o, en
++#'   ANIO_MARCAS_SIN_GLOSA, "<año>-<código>". NA se queda en NA.
++clave_motivo_simbologia <- function(cod, anio) {
++  ifelse(!is.na(cod) & anio == ANIO_MARCAS_SIN_GLOSA, paste0(anio, "-", cod), cod)
++}
++
++
+ #' Aserción del umbral de evaluados (D36-1)
+ #'
+ #' @param nalu Vector de evaluados.
+diff --git a/30_procesamiento/31_leer_normalizar.R b/30_procesamiento/31_leer_normalizar.R
+index 0a776179123932b0395a43d031353fc9efc7251d..bf51d841dbfc755e243b698ffbc7ed486ff240d9 100644
+--- a/30_procesamiento/31_leer_normalizar.R
++++ b/30_procesamiento/31_leer_normalizar.R
+@@ -34,9 +34,11 @@
+ #   simbologia    logical    TRUE si la fila tiene resultado por estándar
+ #                            (fila_con_resultado()) y marca no vacía: resultado
+ #                            con simbología adicional (D36-1)
+-#   cod_simbologia character código del motivo, "1".."4", o NA sin simbología;
+-#                            un código sin entrada en MOTIVOS_SIMBOLOGIA
+-#                            (10_configuracion.R) detiene el build
++#   cod_simbologia character código de la marca, "1".."4", o NA sin simbología.
++#                            Su motivo es MOTIVOS_SIMBOLOGIA[clave_motivo_
++#                            simbologia(cod, anio)]: en 2015 el código no
++#                            significa lo mismo (D40-3). Un código sin motivo
++#                            detiene el build
+ #
+ # Anomalía A1 manejada: en simce4b2018, los sufijos vienen como "_2m_"
+ # en lugar de "_4b_". Se reescriben antes de la normalización general.
+@@ -395,8 +397,9 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+   df_largo$cod_depe2 <- unname(mapa_rbd_depe2[df_largo$rbd])
+ 
+   # --- Simbología adicional (D36-1) ---
+-  # Fila con resultado por estándar y marca de la Agencia. El código del motivo
+-  # tiene que existir en MOTIVOS_SIMBOLOGIA: uno nuevo detiene el build.
++  # Fila con resultado por estándar y marca de la Agencia. El código tiene que
++  # tener su motivo en MOTIVOS_SIMBOLOGIA, el de su año (D40-3): uno nuevo
++  # detiene el build.
+   df_largo$simbologia <- fila_con_resultado(
+     df_largo$palu_eda_ade, df_largo$palu_eda_ele, df_largo$palu_eda_ins
+   ) & marca_presente(df_largo$marca)
+@@ -404,7 +407,7 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+     df_largo$simbologia, codigo_simbologia(df_largo$marca), NA_character_
+   )
+   sin_motivo <- setdiff(
+-    unique(df_largo$cod_simbologia[df_largo$simbologia]),
++    unique(clave_motivo_simbologia(df_largo$cod_simbologia, anio)[df_largo$simbologia]),
+     names(MOTIVOS_SIMBOLOGIA)
+   )
+   if (length(sin_motivo) > 0) {
+diff --git a/30_procesamiento/33_generar_html.R b/30_procesamiento/33_generar_html.R
+index ebb8a522761e57a7c5b9fc051756648bde05d0f1..86b55ebb55bb2b228adc95cafb16e80ecc8673a5 100644
+--- a/30_procesamiento/33_generar_html.R
++++ b/30_procesamiento/33_generar_html.R
+@@ -235,8 +235,8 @@ meta <- list(
+     "4" = "Corp. Admin. Delegada",
+     "5" = "Servicio Local de Educación Pública (SLEP)"
+   ),
+-  # Motivo de cada código de simbología adicional (D36-1), desde
+-  # MOTIVOS_SIMBOLOGIA de 10_configuracion.R; lo muestra el modal del motor.
++  # Motivo de cada código de simbología adicional (D36-1 y, para 2015, D40-3),
++  # desde MOTIVOS_SIMBOLOGIA de 10_configuracion.R; lo muestra el modal del motor.
+   motivos_simbologia = as.list(MOTIVOS_SIMBOLOGIA)
+ )
+ 
+@@ -347,9 +347,10 @@ simce_rbd_lst <- list(
+ 
+ # --- Catálogo de resultados con simbología adicional (D36-1) ---
+ # Una fila por establecimiento × año × nivel × prueba con resultado y marca, con
+-# el código de su motivo (meta$motivos_simbologia). La comuna, la dependencia,
+-# el GSE y el nombre vienen de la fila Simce (D36-13): el modal de la casilla de
+-# exclusión ubica cada resultado con ellos, igual que las cifras.
++# la clave de su motivo (meta$motivos_simbologia), que en 2015 no es el código
++# solo (D40-3). La comuna, la dependencia, el GSE y el nombre vienen de la fila
++# Simce (D36-13): el modal de la casilla de exclusión ubica cada resultado con
++# ellos, igual que las cifras.
+ df_simbologia <- df_simce_valido |>
+   dplyr::filter(simbologia) |>
+   dplyr::mutate(rbd = as.character(rbd)) |>
+@@ -366,7 +367,7 @@ simbologia_lst <- list(
+   nivel  = df_simbologia$nivel,
+   prueba = df_simbologia$prueba,
+   nalu   = as.integer(df_simbologia$nalu),
+-  cod    = df_simbologia$cod_simbologia
++  cod    = clave_motivo_simbologia(df_simbologia$cod_simbologia, df_simbologia$anio)
+ )
+ 
+ # --- Catálogo de SLEPs (una fila por SLEP × RBD) ---
+diff --git a/30_procesamiento/33_motor_template.html b/30_procesamiento/33_motor_template.html
+index aa25dbab73c43d29acd1c13884c40576f54e16ad..3b86ab4166d635db247f21f7b15401e16c2689c9 100644
+--- a/30_procesamiento/33_motor_template.html
++++ b/30_procesamiento/33_motor_template.html
+@@ -6064,7 +6064,7 @@ code {
+                     </article>
+                     <article className="note">
+                       <h4>Resultados con simbología adicional</h4>
+-                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra.</p>
++                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra. En 2015 la Agencia no publicó el significado de sus marcas: el motivo de ese año lo dice.</p>
+                     </article>
+                     <article className="note">
+                       <h4>Regla GSE dinámico</h4>
+diff --git a/30_procesamiento/33_verificar_motor.R b/30_procesamiento/33_verificar_motor.R
+index 4e7d504369138950abba20e31dce90fc785d5e00..e36c211f910514f387f2a9213b45cd8355493dda 100644
+--- a/30_procesamiento/33_verificar_motor.R
++++ b/30_procesamiento/33_verificar_motor.R
+@@ -59,10 +59,13 @@
+ #       hermanos (Servicio Local, comuna y RBD), sin las comunas que postergaron
+ #       su traspaso, y cada una sigue en el motor con sus municipales (D39-2).
+ #       El catálogo llega hasta ANIO_EN_CURSO y no más allá (D39-3).
++#   M18 Los resultados con simbología de 2015 dicen que el significado de su
++#       código no está publicado, son los de las bases de ese año, y ningún otro
++#       año lo dice (D40-3).
+ #
+ # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
+ #           ruta que se pase como primer argumento;
+-#           20_insumos/simce/{2m,4b}/ (M3);
++#           20_insumos/simce/{2m,4b}/ (M3 y M18);
+ #           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
+ #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
+ #           10_utils/10_html.R (M2).
+@@ -1324,6 +1327,50 @@ comprobar(
+     if (m17_ctl_detecta) "detectado" else "no detectado")
+ )
+ 
++# ---- M18. Los motivos de 2015 dicen que el código no tiene significado publicado (D40-3) ----
++
++# Sobre el JSON del motor: en ANIO_MARCAS_SIN_GLOSA, todo resultado con simbología
++# lleva la clave «<año>-<código>», cuyo texto nombra ese código y dice que su
++# significado no está publicado; en los demás años, ninguno. Cuántos hay de cada
++# código se recuenta sobre las dos bases de ese año, sin pasar por el paso 31.
++TEXTO_SIN_GLOSA <- "cuyo significado no está publicado"
++m18_evaluar <- function(anio, cod, motivos) {
++  de_2015 <- anio == ANIO_MARCAS_SIN_GLOSA
++  numero <- sub("^.*-", "", cod)
++  texto <- unname(motivos[cod])
++  propio <- grepl(TEXTO_SIN_GLOSA, texto, fixed = TRUE) & startsWith(cod, paste0(ANIO_MARCAS_SIN_GLOSA, "-")) &
++    mapply(grepl, sprintf("(código %s)", numero), texto, MoreArgs = list(fixed = TRUE))
++  list(ok = !anyNA(texto) && any(de_2015) && identical(unname(propio), de_2015), por_codigo = c(table(numero[de_2015])))
++}
++m18 <- intentar({
++  j <- extraer_json_motor(html)
++  anio <- as.integer(unlist(j$simbologia$anio)); cod <- as.character(unlist(j$simbologia$cod))
++  motivos <- unlist(j$meta$motivos_simbologia)
++  marcas <- unlist(lapply(c("2m", "4b"), function(nv) {
++    d <- readxl::read_excel(file.path(CARPETA_SIMCE, nv, sprintf("simce%s%d_rbd_final.xlsx", nv, ANIO_MARCAS_SIN_GLOSA)),
++                            col_types = "text")
++    names(d) <- tolower(names(d))
++    unlist(lapply(c("lect", "mate"), function(p) {
++      s <- rowSums(sapply(c("ade", "ele", "ins"), function(z) as.numeric(d[[sprintf("palu_eda_%s_%s%s_rbd", z, p, nv)]])))
++      m <- sub("[.]0+$", "", trimws(d[[sprintf("marca_%s%s_rbd", p, nv)]]))
++      m[!is.na(s) & s >= SUMA_NIVELES_MIN & s <= SUMA_NIVELES_MAX & !is.na(m) & nzchar(m)]
++    }))
++  }))
++  ctl <- cod; ctl[which(anio == ANIO_MARCAS_SIN_GLOSA)[1]] <- "1"
++  list(real = m18_evaluar(anio, cod, motivos), ctl = m18_evaluar(anio, ctl, motivos), base = c(table(marcas)))
++})
++m18_ok <- !es_error(m18) && m18$real$ok && identical(m18$real$por_codigo, m18$base)
++m18_ctl_detecta <- !es_error(m18) && !m18$ctl$ok
++comprobar(
++  "M18", sprintf("Los resultados con simbología de %d dicen que el significado de su código no está publicado, y los de los demás años, su motivo", ANIO_MARCAS_SIN_GLOSA),
++  m18_ok && m18_ctl_detecta,
++  if (es_error(m18)) mensaje(m18) else sprintf(
++    "por código en el motor %s y en las bases %s; control con el motivo de 2025 en una fila de %d: %s",
++    paste(names(m18$real$por_codigo), m18$real$por_codigo, sep = ": ", collapse = ", "),
++    paste(names(m18$base), m18$base, sep = ": ", collapse = ", "), ANIO_MARCAS_SIN_GLOSA,
++    if (m18_ctl_detecta) "detectado" else "no detectado")
++)
++
+ # ---- Salida ----------------------------------------------------------------
+ 
+ tabla <- do.call(rbind, resultados$filas)
