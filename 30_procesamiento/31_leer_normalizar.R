@@ -30,7 +30,9 @@
 #   marca         character  marca de la Agencia sobre el resultado por estándar,
 #                            tal como viene en la base: marca_<prueba><nivel>_rbd o,
 #                            si esa fila la trae, marca_eda_<prueba><nivel>_rbd,
-#                            que existe solo en 2014 (D40-6)
+#                            que existe solo en 2014 (D40-6). En 2° medio de
+#                            2018 la base no la trae: es el código del signo
+#                            que muestra la ficha de la Agencia (D40-7)
 #   preliminar    logical    TRUE si el año se leyó de un *_preliminar.xlsx (regla R3)
 #   simbologia    logical    TRUE si la fila tiene resultado por estándar
 #                            (fila_con_resultado()) y marca no vacía: resultado
@@ -47,6 +49,10 @@
 # Anomalía A5 manejada: en las dos bases de 2013, las columnas de estándares
 # vienen con el sufijo "6b", aunque son del nivel de cada base. Se reescriben
 # igual. Sus porcentajes traen más de un decimal y se guardan como vienen.
+#
+# Anomalía A6 manejada: la base de 2° medio de 2018 no trae ninguna marca en los
+# resultados. Se toman de 20_insumos/auxiliares/ (ARCHIVO_MARCAS_2018), leídas en la ficha
+# pública de la Agencia (D40-7).
 #
 # Uso:
 #   source(here::here("30_procesamiento", "31_leer_normalizar.R"))
@@ -295,6 +301,41 @@ codigo_simbologia <- function(marca, anio) {
 }
 
 
+# Marcas de 2° medio de 2018 (D40-7). La base no las trae: salen de
+# ARCHIVO_MARCAS_2018, con el signo que la ficha de la Agencia pone a cada
+# resultado que la base señala en marcadif_<prueba>2m_rbd. Recibe la base cruda y
+# su formato largo, y devuelve la marca de cada fila. Las filas sin resultado
+# conservan la de la base, que dice por qué falta. Se detiene si la base trae marcas
+# en un resultado, si el archivo no cubre exactamente los que señala la base, si un
+# signo no tiene código o si el porcentaje leído no es el de la base.
+marcas_2018 <- function(df_raw, df_largo,
+                        ruta = here::here("20_insumos", "auxiliares", ARCHIVO_MARCAS_2018)) {
+  if (!file.exists(ruta)) stop("No existe ", basename(ruta), ". Ver manifiesto_insumos.md.")
+  leidas <- utils::read.table(ruta, sep = ";", header = TRUE, quote = "", comment.char = "", encoding = "UTF-8",
+                              colClasses = c(pct_adecuado = "numeric", rbd = "character", prueba = "character",
+                                             signo = "character", fuente = "character"))
+  llave <- paste(df_largo$rbd, df_largo$prueba)
+  llave_leida <- paste(leidas$rbd, leidas$prueba)
+  marcadif <- c(as.character(df_raw$marcadif_lect2m_rbd), as.character(df_raw$marcadif_mate2m_rbd))
+  con_resultado <- fila_con_resultado(df_largo$palu_eda_ade, df_largo$palu_eda_ele, df_largo$palu_eda_ins)
+  senalada <- con_resultado & marcadif %in% CODIGO_MARCADIF_2018
+  fila <- match(llave_leida, llave)
+  problemas <- c(
+    "la base de 2018 de 2° medio trae marcas en resultados" = any(con_resultado & marca_presente(df_largo$marca)),
+    "hay resultados repetidos" = anyDuplicated(llave_leida) > 0,
+    "no cubre exactamente los resultados que señala la base" = !setequal(llave_leida, llave[senalada]),
+    "hay un signo sin código" = !all(leidas$signo %in% names(CODIGOS_SIGNO_AGENCIA)),
+    "un porcentaje no es el de la base" = !isTRUE(all(abs(leidas$pct_adecuado - df_largo$palu_eda_ade[fila]) < MEDIO_DECIMO_PCT))
+  )
+  if (any(problemas)) {
+    stop(sprintf("%s: %s", ARCHIVO_MARCAS_2018, paste(names(problemas)[problemas], collapse = "; ")))
+  }
+  marca <- df_largo$marca
+  marca[fila] <- unname(CODIGOS_SIGNO_AGENCIA[leidas$signo])
+  marca
+}
+
+
 # ============================================================================
 # Bloque 3 — Función principal: leer y normalizar una base
 # ============================================================================
@@ -411,6 +452,9 @@ leer_una_base <- function(path, nivel, anio, estado, archivo) {
   df_lect <- extraer_prueba(df_raw, nivel, "lect")
   df_mate <- extraer_prueba(df_raw, nivel, "mate")
   df_largo <- dplyr::bind_rows(df_lect, df_mate)
+
+  # --- Anomalía A6: 2018/2m no trae las marcas de la Agencia (D40-7) ---
+  if (anio == 2018L && nivel == "2m") df_largo$marca <- marcas_2018(df_raw, df_largo)
 
   # --- Columnas constantes del archivo ---
   df_largo$anio       <- as.integer(anio)

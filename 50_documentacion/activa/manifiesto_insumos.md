@@ -152,6 +152,26 @@ aplican el paso 30 y el paso 36.
 - **Versionado:** se versiona, con su fila en
   `50_datos_versionados_autorizados.md`.
 
+## Marcas de 2018 en 2° medio
+
+`20_insumos/auxiliares/20261231_marcas_simce_2m_2018.csv` trae el signo con que la
+Agencia muestra los resultados de 2° medio de 2018 que su base no marca (D40-7,
+`decisiones/20261231_decision_marcas_2018.md`): 246 filas más el encabezado, separado
+por `;`, en UTF-8 y con fin de línea LF. Lo aplica el paso 31.
+
+- **Columnas:** `rbd`; `prueba` (`lect` o `mate`); `signo` (`*`, `**` o `ninguno`);
+  `pct_adecuado`, el porcentaje de la base, con punto decimal; `fuente` (`ficha` o
+  `informe 2018`) y `fecha_consulta`.
+- **Origen:** la ficha pública de cada establecimiento en `https://www.simce.cl`
+  (perfil Docente) y, para los que ya no tienen ficha, su Informe de Resultados
+  Educativos 2018 de Educación Media, en el mismo sitio.
+- **Fecha de consulta:** 2026-12-31 (sesión 40).
+- **md5:** `34466e8b53dfe16a70f2b0f703aacb07`.
+- **Regla de actualización:** no cambia. Si la Agencia publica la base de 2018 con
+  las marcas, el paso 31 se detiene: se usa la base y este archivo se retira.
+- **Versionado:** se versiona, con su fila en
+  `50_datos_versionados_autorizados.md`.
+
 ## Directorio oficial de establecimientos
 
 No está en `20_insumos/`: los pasos 30 y 31 lo leen de `_canonico`, el espacio

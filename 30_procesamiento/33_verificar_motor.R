@@ -73,10 +73,14 @@
 #   M22 Los resultados con simbología de 2014 son los que la base de la Agencia
 #       marca junto al puntaje, y su motivo es el del signo con que la Agencia los
 #       muestra (D40-6).
+#   M23 Los resultados con simbología de 2° medio de 2018 son los que la ficha de
+#       la Agencia muestra con signo, uno por uno, y no contradicen a las bases de
+#       2017 y 2022 (D40-7).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
-#           20_insumos/simce/{2m,4b}/ (M3, M18 y M22);
+#           20_insumos/simce/{2m,4b}/ (M3, M18, M22 y M23);
+#           20_insumos/auxiliares/, el archivo ARCHIVO_MARCAS_2018 (M23);
 #           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
 #           40_salidas/intermedios/simce_rbd.parquet y sleps_chile.parquet (M19 y M20);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
@@ -1565,6 +1569,62 @@ comprobar(
     "por código en el motor %s y en las bases %s; control con el código 1: %s",
     paste(names(m22$motor), m22$motor, sep = ": ", collapse = ", "), paste(names(m22$base), m22$base, sep = ": ", collapse = ", "),
     if (!identical(m22$motor, m22$ctl)) "detectado" else "no detectado")
+)
+
+# ---- M23. Las marcas de 2° medio de 2018 son las que muestra la Agencia (D40-7) ----
+
+# Sobre el JSON del motor, el archivo de lo leído en la ficha y las bases de 2017,
+# 2018 y 2022, sin pasar por el paso 31. Tres cotejos:
+# - el motor señala exactamente los resultados que la ficha muestra con signo, cada
+#   uno con su código (2 para «*» y 3 para «**»);
+# - el archivo cubre todos los resultados que la base de 2018 señala con el código 3
+#   de marcadif, que dice que hay marca ese año o en la medición anterior;
+# - lo leído no contradice a las bases vecinas. Si en 2017 el resultado no llevaba
+#   marca, la de marcadif es la de 2018. Y si en 2022 no la lleva y su marcadif dice
+#   que la hay, también es la de 2018; si no lo dice, en 2018 no la había.
+# Control: con un resultado de menos en el motor y con un signo invertido en lo
+# leído tiene que haber diferencias.
+m23 <- intentar({
+  base_2m <- function(anio) {
+    d <- readxl::read_excel(file.path(CARPETA_SIMCE, "2m", sprintf("simce2m%d_rbd_final.xlsx", anio)), col_types = "text")
+    names(d) <- tolower(names(d))
+    do.call(rbind, lapply(c("lect", "mate"), function(p) {
+      col <- function(x) d[[sprintf("%s_%s2m_rbd", x, p)]]
+      s <- rowSums(sapply(c("ade", "ele", "ins"), function(z) as.numeric(col(paste0("palu_eda_", z)))))
+      data.frame(llave = paste(d$rbd, p), con = !is.na(s) & s >= SUMA_NIVELES_MIN & s <= SUMA_NIVELES_MAX,
+                 marca = !is.na(col("marca")) & nzchar(trimws(col("marca"))), dif = col("marcadif"))
+    }))
+  }
+  de_2017 <- base_2m(2017L); de_2018 <- base_2m(2018L); de_2022 <- base_2m(2022L)
+  leidas <- utils::read.csv2(here::here("20_insumos", "auxiliares", ARCHIVO_MARCAS_2018), quote = "",
+                             colClasses = "character")
+  leidas$llave <- paste(leidas$rbd, leidas$prueba)
+  con_signo <- leidas[leidas$signo != "ninguno", ]
+  ficha <- sort(paste(con_signo$llave, ifelse(con_signo$signo == "*", "2", "3")))
+  j <- extraer_json_motor(html)$simbologia
+  es <- as.integer(unlist(j$anio)) == 2018L & unlist(j$nivel) == "2m"
+  motor <- sort(paste(unlist(j$rbd), unlist(j$prueba), unlist(j$cod))[es])
+  senaladas <- de_2018$llave[de_2018$con & de_2018$dif %in% CODIGO_MARCADIF_2018]
+  a <- de_2017[match(leidas$llave, de_2017$llave), ]
+  b <- de_2022[match(leidas$llave, de_2022$llave), ]
+  si <- function(x) !is.na(x) & x
+  regla <- ifelse(si(a$con) & !si(a$marca), TRUE,
+                  ifelse(si(b$con) & !si(b$marca), b$dif %in% CODIGO_MARCADIF_2018, NA))
+  contradice <- function(marcado) sum(!is.na(regla) & regla != marcado)
+  marcado <- leidas$signo != "ninguno"
+  volteado <- marcado; k <- which(!is.na(regla))[1]; volteado[k] <- !volteado[k]
+  list(motor = length(motor), ficha = length(ficha), iguales = identical(motor, ficha),
+       cubre = setequal(leidas$llave, senaladas), leidas = nrow(leidas), decide = sum(!is.na(regla)),
+       contradice = contradice(marcado), marca_base = sum(de_2018$marca & de_2018$con),
+       ctl = !identical(motor[-1], ficha) && contradice(volteado) == contradice(marcado) + 1L)
+})
+comprobar(
+  "M23", "Los resultados con simbología de 2° medio de 2018 son los que la ficha de la Agencia muestra con signo",
+  !es_error(m23) && m23$motor > 0 && m23$iguales && m23$cubre && m23$contradice == 0 && m23$marca_base == 0 && m23$ctl,
+  if (es_error(m23)) mensaje(m23) else sprintf(
+    "en el motor %d y en la fuente %d, iguales: %s; leídos %d, todos los que señala la base: %s; las bases de 2017 y 2022 deciden %d y contradicen %d; marcas propias de la base: %d; control con uno de menos y con un signo invertido: %s",
+    m23$motor, m23$ficha, m23$iguales, m23$leidas, m23$cubre, m23$decide, m23$contradice, m23$marca_base,
+    if (m23$ctl) "detectado" else "no detectado")
 )
 
 # ---- Salida ----------------------------------------------------------------

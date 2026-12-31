@@ -542,9 +542,11 @@ comprobar(
 # Agencia las muestra marcadas, y el total es el de la sonda S1, 2.008. Desde D40-2 se
 # suman las 15.567 filas válidas de las dos bases de 2013, 132 con simbología,
 # contadas sobre los archivos de texto sin pasar por el pipeline (sonda
-# 50_sonda_2013.R del encargo 20261230_puntajes_y_2013).
+# 50_sonda_2013.R del encargo 20261230_puntajes_y_2013). Desde D40-7 se suman los 120
+# resultados de 2° medio de 2018 que la Agencia muestra con signo y la base no marca,
+# contados en su archivo (ARCHIVO_MARCAS_2018) sin pasar por el pipeline.
 ESPERADO_FILAS_VALIDAS <- 142353L + 15567L
-ESPERADO_FILAS_SIMB    <- 2008L + 132L
+ESPERADO_FILAS_SIMB    <- 2008L + 132L + 120L
 
 ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
 simb_base  <- sum(!is.na(base_g$marca))

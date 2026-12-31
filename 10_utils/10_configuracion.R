@@ -119,3 +119,11 @@ CODIGOS_LITERALES_SIMBOLOGIA <- c(
 # con 13 a 296 evaluados. La Agencia los muestra con «**», el signo de las causas
 # ajenas al establecimiento: es el código 3 y no el 1 (D40-6).
 CODIGOS_LITERALES_2014 <- c("Alumnos insuficientes" = "3")
+# La base de 2° medio de 2018 no trae marcas, aunque la Agencia sí las muestra en
+# la ficha de cada establecimiento. Solo dice, en marcadif_<prueba>2m_rbd, qué
+# resultados llevan marca ese año o en la medición anterior: el código 3. Esos se
+# leyeron uno por uno en la ficha y están en ARCHIVO_MARCAS_2018, con el signo que
+# la Agencia les pone o "ninguno" (D40-7). El paso 31 los toma de ahí.
+ARCHIVO_MARCAS_2018 <- "20261231_marcas_simce_2m_2018.csv"
+CODIGO_MARCADIF_2018 <- "3"
+CODIGOS_SIGNO_AGENCIA <- c("*" = "2", "**" = "3", "ninguno" = NA)
