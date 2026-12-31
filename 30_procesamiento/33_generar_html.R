@@ -235,8 +235,8 @@ meta <- list(
     "4" = "Corp. Admin. Delegada",
     "5" = "Servicio Local de Educación Pública (SLEP)"
   ),
-  # Motivo de cada código de simbología adicional (D36-1), desde
-  # MOTIVOS_SIMBOLOGIA de 10_configuracion.R; lo muestra el modal del motor.
+  # Motivo de cada código de simbología adicional (D36-1 y, para 2015, D40-3),
+  # desde MOTIVOS_SIMBOLOGIA de 10_configuracion.R; lo muestra el modal del motor.
   motivos_simbologia = as.list(MOTIVOS_SIMBOLOGIA)
 )
 
@@ -347,9 +347,10 @@ simce_rbd_lst <- list(
 
 # --- Catálogo de resultados con simbología adicional (D36-1) ---
 # Una fila por establecimiento × año × nivel × prueba con resultado y marca, con
-# el código de su motivo (meta$motivos_simbologia). La comuna, la dependencia,
-# el GSE y el nombre vienen de la fila Simce (D36-13): el modal de la casilla de
-# exclusión ubica cada resultado con ellos, igual que las cifras.
+# la clave de su motivo (meta$motivos_simbologia), que en 2015 no es el código
+# solo (D40-3). La comuna, la dependencia, el GSE y el nombre vienen de la fila
+# Simce (D36-13): el modal de la casilla de exclusión ubica cada resultado con
+# ellos, igual que las cifras.
 df_simbologia <- df_simce_valido |>
   dplyr::filter(simbologia) |>
   dplyr::mutate(rbd = as.character(rbd)) |>
@@ -366,7 +367,7 @@ simbologia_lst <- list(
   nivel  = df_simbologia$nivel,
   prueba = df_simbologia$prueba,
   nalu   = as.integer(df_simbologia$nalu),
-  cod    = df_simbologia$cod_simbologia
+  cod    = clave_motivo_simbologia(df_simbologia$cod_simbologia, df_simbologia$anio)
 )
 
 # --- Catálogo de SLEPs (una fila por SLEP × RBD) ---

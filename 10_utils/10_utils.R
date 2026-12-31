@@ -8,6 +8,9 @@
 #     SUMA_NIVELES_MAX; D36-1). La regla única de filas del motor y la vista.
 #   - marca_presente(marca): TRUE si la Agencia puso marca en la fila. Una fila
 #     con resultado y marca es un resultado con simbología adicional (D36-1).
+#   - clave_motivo_simbologia(cod, anio): el nombre, en MOTIVOS_SIMBOLOGIA, del
+#     motivo de un código; en 2015 es otro, porque la Agencia no publicó el
+#     significado de sus códigos (D40-3).
 #   - afirmar_umbral_evaluados(nalu, valida, origen): detiene si una fila con
 #     resultado trae menos de UMBRAL_EVALUADOS evaluados (D36-1: el umbral es
 #     aserción, no filtro).
@@ -19,7 +22,7 @@
 #     casos), que se corren a mano desde la consola.
 #
 # Requiere las constantes de 10_utils/10_configuracion.R (SUMA_NIVELES_MIN,
-# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS), cargado antes.
+# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ANIO_MARCAS_SIN_GLOSA), cargado antes.
 #
 # Convención: paquetes prefijados (dplyr::, tibble::). Sin library() acá.
 # ----------------------------------------------------------------------------
@@ -43,6 +46,17 @@ fila_con_resultado <- function(ade, ele, ins) {
 #' @return Vector lógico sin NA: TRUE si la marca no es NA ni vacía.
 marca_presente <- function(marca) {
   !is.na(marca) & trimws(as.character(marca)) != ""
+}
+
+
+#' Motivo que corresponde a un código de simbología (D40-3)
+#'
+#' @param cod Códigos "1" a "4", o NA.
+#' @param anio Año de cada uno.
+#' @return El nombre de su motivo en MOTIVOS_SIMBOLOGIA: el mismo código o, en
+#'   ANIO_MARCAS_SIN_GLOSA, "<año>-<código>". NA se queda en NA.
+clave_motivo_simbologia <- function(cod, anio) {
+  ifelse(!is.na(cod) & anio == ANIO_MARCAS_SIN_GLOSA, paste0(anio, "-", cod), cod)
 }
 
 

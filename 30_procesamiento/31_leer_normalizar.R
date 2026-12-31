@@ -34,9 +34,11 @@
 #   simbologia    logical    TRUE si la fila tiene resultado por estándar
 #                            (fila_con_resultado()) y marca no vacía: resultado
 #                            con simbología adicional (D36-1)
-#   cod_simbologia character código del motivo, "1".."4", o NA sin simbología;
-#                            un código sin entrada en MOTIVOS_SIMBOLOGIA
-#                            (10_configuracion.R) detiene el build
+#   cod_simbologia character código de la marca, "1".."4", o NA sin simbología.
+#                            Su motivo es MOTIVOS_SIMBOLOGIA[clave_motivo_
+#                            simbologia(cod, anio)]: en 2015 el código no
+#                            significa lo mismo (D40-3). Un código sin motivo
+#                            detiene el build
 #
 # Anomalía A1 manejada: en simce4b2018, los sufijos vienen como "_2m_"
 # en lugar de "_4b_". Se reescriben antes de la normalización general.
@@ -395,8 +397,9 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
   df_largo$cod_depe2 <- unname(mapa_rbd_depe2[df_largo$rbd])
 
   # --- Simbología adicional (D36-1) ---
-  # Fila con resultado por estándar y marca de la Agencia. El código del motivo
-  # tiene que existir en MOTIVOS_SIMBOLOGIA: uno nuevo detiene el build.
+  # Fila con resultado por estándar y marca de la Agencia. El código tiene que
+  # tener su motivo en MOTIVOS_SIMBOLOGIA, el de su año (D40-3): uno nuevo
+  # detiene el build.
   df_largo$simbologia <- fila_con_resultado(
     df_largo$palu_eda_ade, df_largo$palu_eda_ele, df_largo$palu_eda_ins
   ) & marca_presente(df_largo$marca)
@@ -404,7 +407,7 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
     df_largo$simbologia, codigo_simbologia(df_largo$marca), NA_character_
   )
   sin_motivo <- setdiff(
-    unique(df_largo$cod_simbologia[df_largo$simbologia]),
+    unique(clave_motivo_simbologia(df_largo$cod_simbologia, anio)[df_largo$simbologia]),
     names(MOTIVOS_SIMBOLOGIA)
   )
   if (length(sin_motivo) > 0) {

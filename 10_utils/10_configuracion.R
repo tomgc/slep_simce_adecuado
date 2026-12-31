@@ -72,13 +72,25 @@ UMBRAL_EVALUADOS <- 10
 # Observaciones al puntaje» de la glosa 2025. Las bases antiguas traen el motivo
 # como texto literal; CODIGOS_LITERALES_SIMBOLOGIA lo lleva a su código. Un
 # código sin motivo detiene el build (paso 31).
+#
+# ANIO_MARCAS_SIN_GLOSA (D40-3): en 2015 las bases traen códigos y la Agencia no
+# publicó su tabla. La de 2025 no sirve: los datos la contradicen. Los códigos 1,
+# 2 y 4 de ese año llevan su propio motivo, con la clave "2015-<código>" que arma
+# clave_motivo_simbologia() (10_utils.R). El 3 no tiene clave: ningún resultado
+# lo trae, y uno que lo trajera detendría el build.
+ANIO_MARCAS_SIN_GLOSA <- 2015L
+MOTIVO_SIN_GLOSA <- paste0("La Agencia de Calidad de la Educaci\u00f3n asign\u00f3 a este resultado una marca ",
+                           "(c\u00f3digo %s) cuyo significado no est\u00e1 publicado.")
 MOTIVOS_SIMBOLOGIA <- c(
   "1" = "No es posible reportar resultados, porque la cantidad de estudiantes evaluados es insuficiente. (6 o menos)",
   "2" = paste0("Por causas ajenas a la Agencia de Calidad de la Educación, los resultados ",
                "de aprendizaje o las respuestas entregadas en los Cuestionarios de Calidad ",
                "y Contexto de la Educación no son representativos."),
   "3" = "Por causas ajenas al establecimiento, los resultados no son representativos del desempeño de los estudiantes",
-  "4" = "La aplicación de la prueba extendida no permite evaluar esta asignatura."
+  "4" = "La aplicación de la prueba extendida no permite evaluar esta asignatura.",
+  "2015-1" = sprintf(MOTIVO_SIN_GLOSA, "1"),
+  "2015-2" = sprintf(MOTIVO_SIN_GLOSA, "2"),
+  "2015-4" = sprintf(MOTIVO_SIN_GLOSA, "4")
 )
 # Los textos llevan escapes \u en lugar de tildes literales: así el objeto queda
 # marcado UTF-8 aunque el archivo se lea en otra locale (sesión 34).

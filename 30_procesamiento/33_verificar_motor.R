@@ -59,10 +59,13 @@
 #       hermanos (Servicio Local, comuna y RBD), sin las comunas que postergaron
 #       su traspaso, y cada una sigue en el motor con sus municipales (D39-2).
 #       El catálogo llega hasta ANIO_EN_CURSO y no más allá (D39-3).
+#   M18 Los resultados con simbología de 2015 dicen que el significado de su
+#       código no está publicado, son los de las bases de ese año, y ningún otro
+#       año lo dice (D40-3).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
-#           20_insumos/simce/{2m,4b}/ (M3);
+#           20_insumos/simce/{2m,4b}/ (M3 y M18);
 #           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
@@ -1322,6 +1325,50 @@ comprobar(
     m17$real$n, m17$real$md5, CONJUNTO_SLEP$n, CONJUNTO_SLEP$md5, m17$comunas, m17$en_slep, m17$municipales,
     m17$sin_municipales, m17$ultimo, m17$en_curso,
     if (m17_ctl_detecta) "detectado" else "no detectado")
+)
+
+# ---- M18. Los motivos de 2015 dicen que el código no tiene significado publicado (D40-3) ----
+
+# Sobre el JSON del motor: en ANIO_MARCAS_SIN_GLOSA, todo resultado con simbología
+# lleva la clave «<año>-<código>», cuyo texto nombra ese código y dice que su
+# significado no está publicado; en los demás años, ninguno. Cuántos hay de cada
+# código se recuenta sobre las dos bases de ese año, sin pasar por el paso 31.
+TEXTO_SIN_GLOSA <- "cuyo significado no está publicado"
+m18_evaluar <- function(anio, cod, motivos) {
+  de_2015 <- anio == ANIO_MARCAS_SIN_GLOSA
+  numero <- sub("^.*-", "", cod)
+  texto <- unname(motivos[cod])
+  propio <- grepl(TEXTO_SIN_GLOSA, texto, fixed = TRUE) & startsWith(cod, paste0(ANIO_MARCAS_SIN_GLOSA, "-")) &
+    mapply(grepl, sprintf("(código %s)", numero), texto, MoreArgs = list(fixed = TRUE))
+  list(ok = !anyNA(texto) && any(de_2015) && identical(unname(propio), de_2015), por_codigo = c(table(numero[de_2015])))
+}
+m18 <- intentar({
+  j <- extraer_json_motor(html)
+  anio <- as.integer(unlist(j$simbologia$anio)); cod <- as.character(unlist(j$simbologia$cod))
+  motivos <- unlist(j$meta$motivos_simbologia)
+  marcas <- unlist(lapply(c("2m", "4b"), function(nv) {
+    d <- readxl::read_excel(file.path(CARPETA_SIMCE, nv, sprintf("simce%s%d_rbd_final.xlsx", nv, ANIO_MARCAS_SIN_GLOSA)),
+                            col_types = "text")
+    names(d) <- tolower(names(d))
+    unlist(lapply(c("lect", "mate"), function(p) {
+      s <- rowSums(sapply(c("ade", "ele", "ins"), function(z) as.numeric(d[[sprintf("palu_eda_%s_%s%s_rbd", z, p, nv)]])))
+      m <- sub("[.]0+$", "", trimws(d[[sprintf("marca_%s%s_rbd", p, nv)]]))
+      m[!is.na(s) & s >= SUMA_NIVELES_MIN & s <= SUMA_NIVELES_MAX & !is.na(m) & nzchar(m)]
+    }))
+  }))
+  ctl <- cod; ctl[which(anio == ANIO_MARCAS_SIN_GLOSA)[1]] <- "1"
+  list(real = m18_evaluar(anio, cod, motivos), ctl = m18_evaluar(anio, ctl, motivos), base = c(table(marcas)))
+})
+m18_ok <- !es_error(m18) && m18$real$ok && identical(m18$real$por_codigo, m18$base)
+m18_ctl_detecta <- !es_error(m18) && !m18$ctl$ok
+comprobar(
+  "M18", sprintf("Los resultados con simbología de %d dicen que el significado de su código no está publicado, y los de los demás años, su motivo", ANIO_MARCAS_SIN_GLOSA),
+  m18_ok && m18_ctl_detecta,
+  if (es_error(m18)) mensaje(m18) else sprintf(
+    "por código en el motor %s y en las bases %s; control con el motivo de 2025 en una fila de %d: %s",
+    paste(names(m18$real$por_codigo), m18$real$por_codigo, sep = ": ", collapse = ", "),
+    paste(names(m18$base), m18$base, sep = ": ", collapse = ", "), ANIO_MARCAS_SIN_GLOSA,
+    if (m18_ctl_detecta) "detectado" else "no detectado")
 )
 
 # ---- Salida ----------------------------------------------------------------
