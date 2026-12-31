@@ -7,8 +7,8 @@ Patrón: `simce<nivel><anio>_rbd_<estado>.xlsx`
 - `<nivel>`: `2m` o `4b` (siempre minúscula).
 - `<anio>`: 4 dígitos.
 - `<estado>`:
-  - `final` para datos cerrados por la Agencia (hoy, todos los años de la serie: desde 2014, sin 2019 a 2021, hasta el
-    último año cargado en `20_insumos/simce/`).
+  - `final` para datos cerrados por la Agencia (hoy, todos los años de `20_insumos/simce/`: desde 2014, sin 2019 a 2021,
+    hasta el último cargado).
   - `preliminar` para datos sujetos a revisión. Cuando llega la base final de
     ese año, el preliminar sale de `20_insumos/` (a `_archivo/<fecha>/`,
     fuera de git) y el asterisco desaparece solo, porque el generador lo
@@ -46,6 +46,31 @@ Patrón: `simce<nivel><anio>_rbd_<estado>.xlsx`
 | 2023 | simce4b2023_rbd_final.xlsx       | final      |
 | 2024 | simce4b2024_rbd_final.xlsx       | final      |
 | 2025 | simce4b2025_rbd_final.xlsx       | final      |
+
+### Bases de 1998 a 2013 (fuera del repositorio)
+
+Son 19 y no se copian aquí (D40-1,
+`decisiones/20261230_decision_puntajes_y_bases_historicas.md`): se leen de la carpeta
+de datos de `slep_ficha_establecimiento`, `20_insumos/publico/simce/`, hasta que
+estén en `_canonico`. El nombre es el que les puso la Agencia, y su md5 está en
+`MD5_BASES_HISTORICAS` (`10_utils/10_bases_simce.R`).
+
+| Nivel | Años |
+|---|---|
+| 2° medio | 1998, 2001, 2003, 2006, 2008, 2010, 2012 y 2013 |
+| 4° básico | 1999, 2002, 2005 a 2013 |
+
+- **Fuente:** portal de la Agencia
+  (`https://informacionestadistica.agenciaeducacion.cl/#/bases`), descargadas por el
+  titular el 2026-12-28. Su registro, con bytes y md5, es
+  `50_documentacion/activa/50_inventario_fuentes.txt` de ese repositorio.
+- **Qué se lee:** el archivo de texto, no la planilla. En las dos de 2013, la planilla
+  perdió el punto decimal de los estándares.
+- **Quién las usa:** el paso 35, todas (puntajes promedio); el paso 31, las dos de 2013,
+  las primeras que traen estándares (D40-2).
+- **Regla de actualización:** no cambian. Si la Agencia corrige una, el paso se detiene
+  y la nombra: se revisa qué cambió antes de anotar el md5 nuevo.
+- **Versionado:** no se versiona ninguna.
 
 ## Años ausentes (sin SIMCE aplicado o sin datos liberados)
 

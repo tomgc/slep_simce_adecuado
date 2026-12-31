@@ -58,7 +58,7 @@ El Modelo de uso de datos distingue cuatro conjuntos. El sitio trae uno, el de a
 
 Antes de que una cifra aparezca en pantalla, el producto ya hizo esto:
 
-- Reunió nueve años de resultados, de 2014 a 2018 y de 2022 a 2025, en 4° básico y 2° medio, en Lectura y Matemática. <!-- G-010 -->
+- Reunió diez años de resultados, de 2013 a 2018 y de 2022 a 2025, en 4° básico y 2° medio, en Lectura y Matemática. <!-- G-010 -->
 - Dejó solo los resultados que traen los tres niveles de logro. La sección 6 explica la regla. <!-- G-011 -->
 - Calculó el porcentaje de cada territorio dando a cada establecimiento educacional un peso según su número de estudiantes evaluados. <!-- G-012 -->
 - Clasificó cada establecimiento educacional según quién lo administra hoy, y usó esa clasificación en todos los años. <!-- G-013 -->
@@ -123,7 +123,7 @@ No está registrado cada cuánto se actualiza. Sí consta que los resultados lle
 
 | Apartado | Contenido |
 |---|---|
-| Cómo se produce y con qué regularidad | La Agencia de Calidad de la Educación publica los resultados del Simce por establecimiento educacional, año, nivel y prueba. El sitio reúne nueve años; en 2019, 2020 y 2021 no hubo aplicación. <!-- G-042 --> |
+| Cómo se produce y con qué regularidad | La Agencia de Calidad de la Educación publica los resultados del Simce por establecimiento educacional, año, nivel y prueba. El sitio reúne diez años; en 2019, 2020 y 2021 no hubo aplicación. <!-- G-042 --> |
 | Qué mide | La proporción de estudiantes evaluados en cada nivel de los estándares de aprendizaje. En Adecuado, lograron de manera satisfactoria lo exigido en el currículum; en Elemental, de manera parcial; en Insuficiente, no logran demostrar de forma consistente lo más elemental. No dice las causas. <!-- G-043 --> |
 | Con qué precisión y estabilidad | El proyecto no la registra. El producto sí advierte que en un curso pequeño un solo estudiante mueve el porcentaje varios puntos. <!-- G-044 --> |
 | Para qué problemas sirve | Para ver cómo se reparten los estudiantes entre los niveles, seguir ese reparto en el tiempo y comparar territorios dentro de un mismo grupo socioeconómico (GSE). <!-- G-045 --> |
@@ -159,13 +159,13 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Otras formas correctas que se descartaron.* Quitar solo el filtro de la marca y conservar un mínimo de 10 evaluados no servía, porque ese mínimo no excluía ningún resultado válido. Mantener la regla anterior y explicar la diferencia no replicaba las cifras de la Agencia. Mostrar solo una nota se dejó de lado, porque se prefirió un signo con una casilla. <!-- G-061 -->
 
-*Qué significa al leer una cifra.* El signo «‡» indica que la cifra incluye uno o más de esos resultados. En el motor, una casilla los excluye y muestra cuáles son y por qué llevan la marca. <!-- G-062 -->
+*Qué significa al leer una cifra.* El signo «‡» indica que la cifra incluye uno o más de esos resultados. En el motor, una casilla los excluye y muestra cuáles son y por qué llevan la marca. En 2015 la Agencia no publicó qué significan sus marcas, y el motor lo dice. <!-- G-062 -->
 
 *Qué cambia con la otra opción.* En Costa Central, en 4° básico, Lectura 2025, la cifra reúne 55 establecimientos educacionales y 1.194 evaluados. Con la casilla marcada reúne 54 y 1.184. <!-- G-063 -->
 
 *Lo que no está resuelto.* No está registrado qué costo se aceptó al incluir estos resultados, ni si hay usos que la regla no permita. La vista de trayectorias todavía no tiene la casilla. <!-- G-064 -->
 
-*Detalle técnico.* Documentación técnica, sección 9, decisión D36-1. <!-- G-065 -->
+*Detalle técnico.* Documentación técnica, sección 9, decisión D36-1, y decisión D40-3 para 2015. <!-- G-065 -->
 
 ### ¿Qué advertencia de la Agencia se usa en 2014?
 
@@ -207,7 +207,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Otras formas correctas que se descartaron.* Se descartó un grupo sin ese punto de partida, porque cambiaría de composición año a año, que es lo que la vista promete controlar. <!-- G-082 -->
 
-*Qué significa al leer una cifra.* La referencia sigue siempre al mismo grupo. Un establecimiento educacional municipal sin resultado en 2014 no está en él. <!-- G-083 -->
+*Qué significa al leer una cifra.* La referencia sigue siempre al mismo grupo. Un establecimiento educacional municipal sin resultado en 2014 no está en él, aunque la serie empiece en 2013. <!-- G-083 -->
 
 *Qué cambia con la otra opción.* Sin el punto de partida, el grupo subía a 1.612 establecimientos educacionales, según una medición de septiembre de 2026. <!-- G-084 -->
 
@@ -445,5 +445,5 @@ Primera versión. <!-- G-187 -->
 
 ### 10.3 Referencias
 
-- Agencia de Calidad de la Educación. Bases de resultados del Simce, 2014 a 2018 y 2022 a 2025. <!-- G-188 -->
+- Agencia de Calidad de la Educación. Bases de resultados del Simce, 2013 a 2018 y 2022 a 2025. <!-- G-188 -->
 - Agencia de Calidad de la Educación (2021). Modelo de uso de datos para el mejoramiento escolar. <!-- G-189 -->

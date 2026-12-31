@@ -12,11 +12,12 @@ El proyecto compara resultados SIMCE por estándares de aprendizaje a nivel de
 **establecimiento educacional**, comuna, SLEP, región y país, segmentados por grupo
 socioeconómico (GSE). No trata datos por estudiante.
 
-### 1.1 Insumos (en `20_insumos/`, salvo el directorio oficial)
+### 1.1 Insumos (en `20_insumos/`, salvo el directorio oficial y las bases Simce de 1998 a 2013)
 
 | Insumo | Origen | Datos | Clasificación |
 |--------|--------|-------|---------------|
 | `simce/{4b,2m}/*.xlsx` | Agencia de Calidad (público) | Resultados por establecimiento educacional × año × nivel × prueba × GSE (agregados, % por estándar, nº evaluados) | No personal (institucional) |
+| Bases Simce de 1998 a 2013, en la carpeta de datos de `slep_ficha_establecimiento` (D40-1) | Agencia de Calidad (público) | Resultados por establecimiento educacional: puntaje promedio, diferencias y marcas; en 2013, también % por estándar | No personal (institucional) |
 | `auxiliares/caracterizacion_establecimientos.xlsx` | Interno | RBD, nombre del establecimiento, comuna, macrozona, emplazamiento, IVE | No personal (institucional) |
 | `auxiliares/20261126_directorio_slep_total_comuna.xlsx` | MINEDUC (público) | SLEP, comunas, región, fechas de traspaso | No personal (institucional) |
 | `auxiliares/20261229_postergaciones_traspaso_slep.csv` | Elaboración del Área, desde la ley y la prensa (público) | Comunas que postergaron su traspaso, con el año corregido, la norma y la fuente (D39-2) | No personal (institucional) |
@@ -75,10 +76,16 @@ natural en el producto.
 - Directorio oficial MINEDUC: en `_canonico`, el espacio común de bases públicas del
   Área de Monitoreo, en el almacenamiento institucional. Ahí se guardan el original y
   el parquet sin MRUN ni RUT, que es lo único que lee este proyecto (D39-1). Para
-  correr el pipeline en una máquina nueva se declara `WORKSPACE_DATA_ROOT` o
-  `CANONICO_DATA_ROOT` en `~/.Renviron`.
+  correr el pipeline en una máquina nueva se declara `WORKSPACE_DATA_ROOT` en
+  `~/.Renviron` o, en su lugar, `CANONICO_DATA_ROOT`.
+- Bases Simce de 1998 a 2013: en la carpeta de datos de `slep_ficha_establecimiento`,
+  en el almacenamiento institucional, hasta que estén en `_canonico` (D40-1). Se leen
+  y no se copian. Las encuentra `WORKSPACE_DATA_ROOT`; sin ella se declara
+  `SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT`.
 - Intermedios y producto: `40_salidas/` (no versionados, regenerables con
-  `00_build.R`).
+  `00_build.R`). Uno de ellos, `simce_puntaje_rbd.parquet`, lo copia
+  `slep_ficha_establecimiento`: son datos públicos por establecimiento, como los
+  publica la Agencia.
 - Copia publicada: `docs/index.html`.
 
 ## 6. Período de retención

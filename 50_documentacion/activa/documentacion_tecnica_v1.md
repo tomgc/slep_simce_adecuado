@@ -197,15 +197,16 @@ Herramientas fuera de R:
 
 El paquete `suitedoc`, que genera la suite, queda fuera de `renv.lock` porque su origen es privado y este repositorio es público [D35-18]. Ningún paso del pipeline lo necesita [00_build.R].
 
-Se configuran dos variables de entorno: `LANG`, para que R arranque con codificación UTF-8, y `WORKSPACE_DATA_ROOT` (o `CANONICO_DATA_ROOT`), con la que se encuentra el espacio común de datos [.Renviron.example; D39-1]. Si la codificación no es UTF-8, una guarda intenta corregirla y, si no puede, detiene el proceso [10_utils/10_locale.R, asegurar_locale_utf8()].
+Se configuran dos variables de entorno: `LANG`, para que R arranque con codificación UTF-8, y `WORKSPACE_DATA_ROOT`, con la que se encuentran el espacio común de datos y las bases Simce de 1998 a 2013. En su lugar se pueden declarar las dos carpetas por separado, con `CANONICO_DATA_ROOT` y `SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT` [.Renviron.example; D39-1; D40-1]. Si la codificación no es UTF-8, una guarda intenta corregirla y, si no puede, detiene el proceso [10_utils/10_locale.R, asegurar_locale_utf8()].
 
 ## 6. Fuentes de datos e insumos
 
-Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio oficial [10_utils/10_configuracion.R, ruta_insumos(); D39-1]. Ninguno trae datos por estudiante [gobernanza_datos.md, §1].
+Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio oficial y las bases Simce de 1998 a 2013 [10_utils/10_configuracion.R, ruta_insumos(); D39-1; D40-1]. Ninguno trae datos por estudiante [gobernanza_datos.md, §1].
 
 | Insumo y ubicación | Qué es y quién lo produce | Cuándo llega | Quién lo lee | Régimen de datos |
 |---|---|---|---|---|
-| Bases Simce, en `20_insumos/simce/2m/` y `20_insumos/simce/4b/` | Resultados por establecimiento educacional, prueba y grupo socioeconómico, de la Agencia de Calidad de la Educación: 18 archivos, nueve años por nivel [manifiesto_insumos.md, Archivos esperados] | Con cada publicación de la Agencia; un año puede entrar primero como preliminar [manifiesto_insumos.md, Convención canónica] | Paso 31 [30_procesamiento/31_leer_normalizar.R] | Público y versionado [gobernanza_datos.md, §1.1] |
+| Bases Simce, en `20_insumos/simce/2m/` y `20_insumos/simce/4b/` | Resultados por establecimiento educacional, prueba y grupo socioeconómico, de la Agencia de Calidad de la Educación: 18 archivos, desde 2014, nueve años por nivel [manifiesto_insumos.md, Archivos esperados] | Con cada publicación de la Agencia; un año puede entrar primero como preliminar [manifiesto_insumos.md, Convención canónica] | Paso 31 [30_procesamiento/31_leer_normalizar.R] | Público y versionado [gobernanza_datos.md, §1.1] |
+| Bases Simce de 1998 a 2013, en la carpeta de datos de `slep_ficha_establecimiento` | Resultados por establecimiento educacional, de la Agencia de Calidad de la Educación: 19 archivos de texto. Las dos de 2013 son las primeras con estándares de aprendizaje [manifiesto_insumos.md, Bases de 1998 a 2013] | No se actualizan; cada una se comprueba con su md5 [10_utils/10_bases_simce.R, MD5_BASES_HISTORICAS] | Paso 31, las de 2013, y paso 35, todas [30_procesamiento/31_leer_normalizar.R; 30_procesamiento/35_generar_puntajes.R] | Público; no se versiona ni se copia, y es provisorio hasta que esté en `_canonico` [D40-1] |
 | Directorio oficial, en el espacio común de datos (`_canonico`), conjunto `directorio_ee` | Directorio nacional de establecimientos educacionales, del Ministerio de Educación; se usa el corte 2025 [D36-2; manifiesto_insumos.md, Directorio oficial de establecimientos] | Una vez al año [manifiesto_insumos.md, Directorio oficial de establecimientos] | Pasos 30 y 31 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/31_leer_normalizar.R] | Público en su origen, con un dato personal que el proyecto no usa: se lee una copia que no lo trae, y no se versiona [D21-1; D39-1] |
 | `20_insumos/auxiliares/20261126_directorio_slep_total_comuna.xlsx` | Directorio de SLEP por comuna, del Ministerio de Educación: 346 filas, con el año y el mes de traspaso [manifiesto_insumos.md, Directorio de SLEP por comuna; gobernanza_datos.md, §1.1] | Con cada versión nueva, que se copia con su nombre fechado [20261216_decision_directorio_slep_y_olas.md, Riesgos y cómo se actualiza] | Pasos 30 y 36 [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/36_funciones_trayectorias.R, ARCHIVO_OLAS] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` | Comunas que postergaron su traspaso después de la fecha del directorio de SLEP, con el año corregido, la norma y la fuente [manifiesto_insumos.md, Comunas que postergaron su traspaso] | Cuando cambia una postergación, en los tres productos hermanos a la vez [D39-2] | Pasos 30 y 36 [10_utils/10_postergaciones.R] | Público y versionado [50_datos_versionados_autorizados.md] |
@@ -214,19 +215,20 @@ Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio 
 | `20_insumos/auxiliares/glosas_simce_consolidado_simce.xlsx` | Glosas de las bases Simce, de la Agencia [manifiesto_insumos.md, Glosas oficiales] | No registrado [manifiesto_insumos.md] | Ningún script: es material de consulta [medido: git grep -nE glosas_simce_consolidado -- 10_utils 30_procesamiento] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/dim_slep_comunas.csv` | Catálogo de comunas por SLEP que usaba la vista [manifiesto_insumos.md, Catálogo de olas de traspaso] | No se actualiza: quedó sin uso [D37-5] | Ninguno, desde D37-5 [D37-5] | Público y versionado hasta que se retire [D37-5; ESTADO.md, Proximo paso] |
 
-La serie cubre de 2014 a 2018 y de 2022 a 2025. En 2019, 2020 y 2021 no hubo aplicación, por el estallido social y la pandemia [manifiesto_insumos.md, Años ausentes; 10_utils/10_configuracion.R, ANIOS_SIN_SIMCE].
+La serie de las dos páginas cubre de 2013 a 2018 y de 2022 a 2025 [D40-2]. En 2019, 2020 y 2021 no hubo aplicación, por el estallido social y la pandemia [manifiesto_insumos.md, Años ausentes; 10_utils/10_configuracion.R, ANIOS_SIN_SIMCE].
 
 El nombre de cada base declara el nivel, el año y el estado (final o preliminar), y el paso 31 deriva de ahí los años de la serie [manifiesto_insumos.md, Convención canónica; 30_procesamiento/31_leer_normalizar.R]. Un año preliminar se marca con «*» en el motor hasta que entra la base final [30_procesamiento/33_generar_html.R]; hoy no hay ninguno [manifiesto_insumos.md, Archivos esperados].
 
 Las bases traen anomalías que el paso 31 corrige sin tocar los archivos:
 
 - La base de 4° básico 2018 trae los nombres de columna de 2° medio [50_documentacion/activa/referencia_glosas_simce.md, A1].
+- Las dos bases de 2013 traen los nombres de columna de los estándares de aprendizaje con el sufijo de 6° básico [50_documentacion/activa/referencia_glosas_simce.md, A5].
 - Tres bases traen el código de comuna en un formato no canónico; se recupera del directorio oficial, bajo la asunción, no validada, de que un establecimiento educacional no cambia de comuna [50_documentacion/activa/referencia_glosas_simce.md, A3].
 - Los códigos de las comunas de Ñuble anteriores a la creación de la región se llevan al código actual en todos los años, para no cortar las series [50_documentacion/activa/referencia_glosas_simce.md, A4].
 
 ## 7. Flujo de procesamiento
 
-El orquestador es `00_build.R`. Primero carga la configuración, las funciones compartidas y el validador de portabilidad, y se detiene si el validador encuentra una falla crítica; después corre cinco pasos en orden [00_build.R].
+El orquestador es `00_build.R`. Primero carga la configuración, las funciones compartidas y el validador de portabilidad, y se detiene si el validador encuentra una falla crítica; después corre seis pasos en orden [00_build.R].
 
 | Orden | Paso | Entra | Sale |
 |---|---|---|---|
@@ -235,6 +237,7 @@ El orquestador es `00_build.R`. Primero carga la configuración, las funciones c
 | 3 | 32, `30_procesamiento/32_agregar_comunal.R` | `simce_rbd.parquet` y `comunas_chile.parquet` | `simce_comunal.parquet`, los agregados por comuna, grupo socioeconómico y dependencia [30_procesamiento/32_agregar_comunal.R] |
 | 4 | 33, `30_procesamiento/33_generar_html.R` | Los intermedios, la plantilla del motor y las bibliotecas JavaScript | `40_salidas/motor_comparacion.html` [30_procesamiento/33_generar_html.R] |
 | 5 | 36, `30_procesamiento/36_generar_trayectorias.R` | Cuatro intermedios, el directorio de SLEP por comuna y la plantilla de la vista | `40_salidas/trayectorias_traspasos.html` [30_procesamiento/36_generar_trayectorias.R] |
+| 6 | 35, `30_procesamiento/35_generar_puntajes.R` | Todas las bases Simce, desde 1998 | `simce_puntaje_rbd.parquet` y su registro, para `slep_ficha_establecimiento`; no van al sitio [30_procesamiento/35_generar_puntajes.R; D40-1] |
 
 Los archivos intermedios quedan en `40_salidas/intermedios/` y no se versionan, porque se regeneran en cada corrida [gobernanza_datos.md, §4].
 
@@ -248,6 +251,7 @@ flowchart TD
   I2["Bases Simce"] --> P31["Paso 31: lectura y normalización"]
   I1 --> P31
   P31 --> S["simce_rbd.parquet"]
+  I2 --> P35["Paso 35: puntajes promedio, para la ficha de establecimiento"]
   S --> P32["Paso 32: agregación por comuna"]
   P30 --> P32
   P32 --> P33["Paso 33: motor"]
@@ -287,7 +291,7 @@ Cada apartado describe un archivo, en orden de ejecución: primero el orquestado
 | Insumos | `10_utils/10_locale.R` y `10_utils/10_leer_canonico.R`; `leer_directorio()` lee además el directorio oficial |
 | Salidas | Ninguna |
 | Funciones que define | `ruta_insumos()` y `leer_directorio()` |
-| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2014), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2013), `ANIOS_HISTORICOS` (2013), `ANIO_MARCAS_SIN_GLOSA` (2015), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `MOTIVO_SIN_GLOSA`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
 | Paso que lo corre | Lo cargan el orquestador y cada paso [README.md, Responsabilidades por archivo] |
 
 #### `ruta_insumos()`
@@ -310,6 +314,42 @@ Recibe los nombres de las columnas, en minúsculas. Devuelve esas columnas del d
 | Paso que lo corre | Lo carga `10_utils/10_configuracion.R` [10_utils/10_configuracion.R] |
 
 El archivo es copia idéntica de una función común a la cartera de proyectos, y no se edita aquí [10_utils/10_leer_canonico.R]. Este proyecto usa solo `ruta_parquet_canonico()`, que devuelve la ruta de la base y se detiene con un mensaje si la carpeta, el año o el archivo no están [10_utils/10_configuracion.R, leer_directorio(); 10_utils/10_leer_canonico.R, ruta_parquet_canonico()].
+
+### `10_utils/10_bases_simce.R`
+
+| Campo | Contenido |
+|---|---|
+| Propósito | Encontrar las bases Simce de 1998 a 2013, comprobar que son las que se midieron y leer una base como texto |
+| Insumos | Las bases de texto de la carpeta de datos de `slep_ficha_establecimiento` |
+| Salidas | Ninguna |
+| Funciones que define | `carpeta_bases_historicas()`, `bases_historicas_simce()`, `texto_simce()`, `numero_simce()` y `leer_base_simce()` |
+| Constantes que usa | `MD5_BASES_HISTORICAS`, con el nombre y el md5 de las 19 bases, y `PATRON_BASE_HISTORICA`; lee las variables de entorno `SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT` y `WORKSPACE_DATA_ROOT` |
+| Paso que lo corre | Lo cargan los pasos 31 y 35 y la batería del motor |
+
+#### `carpeta_bases_historicas()`
+
+No recibe nada. Devuelve la carpeta donde están las bases, o se detiene y dice qué variable declarar. Implementa D40-1: cuando las bases estén en `_canonico`, es la función que cambia [10_utils/10_bases_simce.R, carpeta_bases_historicas()].
+
+#### `bases_historicas_simce()`
+
+Recibe los años pedidos. Devuelve una fila por base, con su ruta, su nombre, su nivel y su año, y se detiene, nombrando el archivo, si una falta, está dos veces o tiene otro md5. La usan los pasos 31 y 35 [10_utils/10_bases_simce.R, bases_historicas_simce()].
+
+#### `leer_base_simce()`
+
+Recibe la ruta de una base. La devuelve con todas las columnas como texto y los nombres en minúsculas, y se detiene si la lectura de un archivo de texto pierde filas. La usan los pasos 31 y 35 [10_utils/10_bases_simce.R, leer_base_simce()].
+
+### `10_utils/10_puntajes.R`
+
+| Campo | Contenido |
+|---|---|
+| Propósito | Armar el producto de puntajes promedio Simce, tal como los publica la Agencia |
+| Insumos | Ninguno: recibe bases ya leídas |
+| Salidas | Ninguna |
+| Funciones que define | `codigo_significancia()`, `puntajes_de_base()`, `armar_puntajes()` y `.tests_puntajes()` |
+| Constantes que usa | `PRUEBAS_PUNTAJE` |
+| Paso que lo corre | Lo carga el paso 35 |
+
+No calcula ningún promedio, diferencia ni significancia. Aparta a los establecimientos educacionales que traen más de una fila en un año y se detiene si una significancia trae un texto desconocido o el signo contrario al de su diferencia [10_utils/10_puntajes.R, armar_puntajes(); 10_utils/10_puntajes.R, codigo_significancia(); D40-1].
 
 ### `10_utils/10_postergaciones.R`
 
@@ -348,8 +388,8 @@ Recibe el nombre del script que la llama, para el mensaje. Devuelve verdadero si
 | Propósito | Reunir la regla de filas y la agregación ponderada que comparten los pasos |
 | Insumos | Ninguno: recibe tablas ya cargadas |
 | Salidas | Ninguna |
-| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `afirmar_umbral_evaluados()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
-| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX` y `UMBRAL_EVALUADOS` |
+| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `clave_motivo_simbologia()`, `afirmar_umbral_evaluados()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
+| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX`, `UMBRAL_EVALUADOS` y `ANIO_MARCAS_SIN_GLOSA` |
 | Paso que lo corre | Lo cargan el orquestador y los pasos que aplican la regla [00_build.R; 30_procesamiento/31_leer_normalizar.R; 30_procesamiento/33_generar_html.R] |
 
 #### `fila_con_resultado()`
@@ -359,6 +399,10 @@ Recibe los porcentajes de Adecuado, Elemental e Insuficiente. Devuelve verdadero
 #### `marca_presente()`
 
 Recibe la marca que la Agencia puso a un resultado y devuelve verdadero si no está vacía. Junto con la regla anterior define qué es un resultado con simbología adicional. La usan el paso 31 y `agregar_ponderado()` [10_utils/10_utils.R, marca_presente(); 30_procesamiento/31_leer_normalizar.R].
+
+#### `clave_motivo_simbologia()`
+
+Recibe el código de la marca y el año. Devuelve el nombre de su motivo en `MOTIVOS_SIMBOLOGIA`: el mismo código o, en 2015, uno propio de ese año. Implementa D40-3 y la usan los pasos 31 y 33 [10_utils/10_utils.R, clave_motivo_simbologia(); 30_procesamiento/33_generar_html.R].
 
 #### `afirmar_umbral_evaluados()`
 
@@ -413,25 +457,25 @@ El paso se detiene si falta una columna, si el directorio oficial no es del año
 | Campo | Contenido |
 |---|---|
 | Propósito | Leer las bases Simce, corregir sus anomalías y dejarlas en una sola tabla |
-| Insumos | Las bases de `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, y el directorio oficial, con `leer_directorio()` |
+| Insumos | Las bases de `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, las dos de 2013, con `bases_historicas_simce()`, y el directorio oficial, con `leer_directorio()` |
 | Salidas | `40_salidas/intermedios/simce_rbd.parquet`, con una fila por establecimiento educacional, prueba, año y nivel |
-| Funciones que define | `extraer_prueba()`, `codigo_simbologia()` y `leer_un_xlsx()` |
-| Constantes que usa | `ANIO_INICIO`, `ANIOS_SIN_SIMCE`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Funciones que define | `extraer_prueba()`, `codigo_simbologia()` y `leer_una_base()` |
+| Constantes que usa | `ANIO_INICIO`, `ANIOS_HISTORICOS`, `ANIOS_SIN_SIMCE`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
 | Paso que lo corre | Paso 31 |
 
 Los años salen de los nombres de los archivos, y el paso se detiene si hay años repetidos, inesperados, faltantes o distintos entre niveles [30_procesamiento/31_leer_normalizar.R]. La dependencia de cada establecimiento educacional es la del directorio oficial de 2025, aplicada a todos los años; si no está en el directorio, queda vacía [30_procesamiento/31_leer_normalizar.R].
 
 #### `extraer_prueba()`
 
-Recibe una base, el nivel y la prueba. Devuelve las filas de esa prueba con nombres de columna comunes. Implementa D37-7: usa la marca de los estándares de aprendizaje si la base la trae y, si no, la única que publica la Agencia. La usa `leer_un_xlsx()` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()].
+Recibe una base, el nivel y la prueba. Devuelve las filas de esa prueba con nombres de columna comunes. Implementa D37-7: usa la marca de los estándares de aprendizaje si la base la trae y, si no, la única que publica la Agencia. La usa `leer_una_base()` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()].
 
 #### `codigo_simbologia()`
 
-Recibe la marca y devuelve el código de su motivo, del 1 al 4; los textos literales de las bases antiguas pasan a su código. La usa `leer_un_xlsx()`, que detiene el proceso si aparece un código sin motivo declarado [30_procesamiento/31_leer_normalizar.R, codigo_simbologia()].
+Recibe la marca y devuelve su código, del 1 al 4; los textos literales de las bases antiguas pasan a su código. La usa `leer_una_base()`, que detiene el proceso si aparece un código sin motivo declarado [30_procesamiento/31_leer_normalizar.R, codigo_simbologia()].
 
-#### `leer_un_xlsx()`
+#### `leer_una_base()`
 
-Recibe la ruta de una base, su nivel, su año y su estado. Devuelve las dos pruebas en formato largo, con las anomalías corregidas, el grupo socioeconómico en códigos del 1 al 5, la dependencia y las dos columnas de simbología adicional. La usa el propio paso 31, una vez por archivo [30_procesamiento/31_leer_normalizar.R, leer_un_xlsx()].
+Recibe la ruta de una base, su nivel, su año y su estado. Devuelve las dos pruebas en formato largo, con las anomalías corregidas, el grupo socioeconómico en códigos del 1 al 5, la dependencia y las dos columnas de simbología adicional. Lee los xlsx con `readxl` y las bases de 2013 con `leer_base_simce()`. La usa el propio paso 31, una vez por archivo [30_procesamiento/31_leer_normalizar.R, leer_una_base()].
 
 ### `30_procesamiento/32_agregar_comunal.R`
 
@@ -533,6 +577,19 @@ Recibe la carpeta y la lista de fuentes. Devuelve el estilo con las dos fuentes 
 
 Recibe una plantilla y el nombre de la página. Devuelve la plantilla con el encabezado, el menú con la entrada activa y la tipografía. La usan los pasos 33 y 36 [10_utils/10_html.R, insertar_sitio(); 30_procesamiento/33_generar_html.R; 30_procesamiento/36_generar_trayectorias.R].
 
+### `30_procesamiento/35_generar_puntajes.R`
+
+| Campo | Contenido |
+|---|---|
+| Propósito | Escribir los puntajes promedio Simce por establecimiento educacional que copia `slep_ficha_establecimiento` |
+| Insumos | Las 19 bases de 1998 a 2013, con `bases_historicas_simce()`, y las de `20_insumos/simce/` |
+| Salidas | En `40_salidas/intermedios/`: `simce_puntaje_rbd.parquet` y `simce_puntaje_rbd_registro.csv` |
+| Funciones que define | Ninguna |
+| Constantes que usa | `PATRON_BASE_PROPIA` |
+| Paso que lo corre | Paso 35 |
+
+No lee ni escribe los demás intermedios, y no va al sitio. Se detiene si hay más de una base para el mismo nivel y año [30_procesamiento/35_generar_puntajes.R; D40-1].
+
 ### `30_procesamiento/36_generar_trayectorias.R`
 
 | Campo | Contenido |
@@ -554,7 +611,7 @@ El paso se detiene si queda un marcador sin reemplazar o si la página cargaría
 | Insumos | Los parquet `simce_rbd`, `sleps_chile`, `comunas_chile` y `establecimientos_chile`, y, de `20_insumos/auxiliares/`, `20261126_directorio_slep_total_comuna.xlsx` y `20261229_postergaciones_traspaso_slep.csv` |
 | Salidas | Ninguna en disco: devuelve los datos de la página |
 | Funciones que define | `leer_intermedio()`, `leer_olas_directorio()`, `leer_insumos_trayectorias()`, `base_valida()`, `redondear_exacto()`, `agregar_trayectorias()`, `con_todo()`, `total_y_grupos()`, `panel_fijo()`, `filas_datos()`, `orden_gse()`, `unidades_futuras()`, `filas_referente()`, `referente_en_directorio()`, `olas_referente()`, `marcas_ola()`, `construir_datos_trayectorias()`, `datos_a_json()`, `fmt_entero()`, `fmt_decimal()`, `cambios_anuales()` y `cifras_notas()` |
-| Constantes que usa | `DEPE_MUNICIPAL`, `DECIMALES_PCT`, `ESCALA_PCT`, `NP_TODO`, `GSE_TOTAL`, `ID_REFERENTE`, `NOM_REFERENTE`, `ORDEN_SLEP`, `OLAS_FUTURAS`, `ORDEN_REGIONES`, `SEP_ID_FUTURO`, `SUFIJO_FUTURA`, `ARCHIVO_OLAS`, `HOJA_OLAS`, `COLUMNAS_OLAS`, `NP_NOTAS`, `UMBRAL_COMPOSICION` y las tres de la regla de filas |
+| Constantes que usa | `DEPE_MUNICIPAL`, `ANIO_ANCLA_REFERENTE`, `DECIMALES_PCT`, `ESCALA_PCT`, `NP_TODO`, `GSE_TOTAL`, `ID_REFERENTE`, `NOM_REFERENTE`, `ORDEN_SLEP`, `OLAS_FUTURAS`, `ORDEN_REGIONES`, `SEP_ID_FUTURO`, `SUFIJO_FUTURA`, `ARCHIVO_OLAS`, `HOJA_OLAS`, `COLUMNAS_OLAS`, `NP_NOTAS`, `UMBRAL_COMPOSICION` y las tres de la regla de filas |
 | Paso que lo corre | Lo cargan el paso 36 y la batería de la vista [30_procesamiento/36_generar_trayectorias.R; 30_procesamiento/36_verificar_trayectorias.R] |
 
 #### `leer_olas_directorio()`
@@ -567,7 +624,7 @@ No recibe nada. Devuelve en una lista los cuatro parquet y las olas, y quita del
 
 #### `base_valida()`
 
-Recibe los resultados. Devuelve las filas que cumplen la regla de inclusión de D36-1 y se detiene si una trae menos de 10 evaluados. La usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, base_valida()].
+Recibe los resultados. Devuelve las filas que cumplen la regla de inclusión de D36-1 y se detiene si una trae menos de 10 evaluados. Deja listo el numerador de cada una como número entero, que es lo que permite un solo redondeo al final, también en 2013 (D40-2). La usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, base_valida()].
 
 #### `redondear_exacto()`
 
@@ -587,7 +644,7 @@ Recibe los insumos y los años de traspaso vigentes. Devuelve una unidad por SLE
 
 #### `filas_referente()`
 
-Recibe las filas válidas y el catálogo de SLEP. Devuelve las de los establecimientos educacionales con resultado en el primer año de la serie, municipales y fuera del catálogo. Implementa D32-2 y la usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, filas_referente()].
+Recibe las filas válidas y el catálogo de SLEP. Devuelve las de los establecimientos educacionales con resultado en 2014 (`ANIO_ANCLA_REFERENTE`), municipales y fuera del catálogo. Implementa D32-2 y D40-2 y la usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, filas_referente()].
 
 #### `referente_en_directorio()` y `olas_referente()`
 
@@ -609,7 +666,7 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 
 | Campo | Contenido |
 |---|---|
-| Propósito | Batería de verificación del motor: 17 pruebas, cada una con su control positivo |
+| Propósito | Batería de verificación del motor: 18 pruebas, cada una con su control positivo |
 | Insumos | `40_salidas/motor_comparacion.html`, o la página cuya ruta se le entregue; las bases de `20_insumos/simce/`, la plantilla del motor, el fragmento del sitio, `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` y `10_utils/10_html.R` |
 | Salidas | Un informe en la consola; termina con código 1 si una prueba falla y no escribe en el repositorio |
 | Funciones que define | Solo funciones internas de la batería |
@@ -719,11 +776,11 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 
 | Campo | Contenido |
 |---|---|
-| Identificador, fecha, sesión y estado | D36-1, 2026-11-09, sesión 36. Enmendada: D37-7 precisa qué marca define la simbología adicional [libro de decisiones] |
+| Identificador, fecha, sesión y estado | D36-1, 2026-11-09, sesión 36. Enmendada: D37-7 precisa qué marca define la simbología adicional, y D40-3, qué motivo llevan los códigos de 2015 [libro de decisiones] |
 | Qué se decidió | Entra toda fila de establecimiento educacional y prueba cuyos tres porcentajes existen y suman entre 99 y 101, con o sin marca de la Agencia. El mínimo de 10 evaluados deja de filtrar: si una fila con resultado trae menos, el build se detiene [D36-1 §1] |
 | Alternativas descartadas | Quitar solo el filtro de la marca y conservar el mínimo como filtro, porque no excluye ningún resultado válido; conservar la regla y explicar la diferencia, porque el motor no replicaría las cifras de la Agencia; y usar solo una nota, o una nota y una columna, porque el titular eligió el signo con una casilla para excluir [D36-1, Alternativas descartadas] |
 | Justificación | El motor mostraba menos establecimientos educacionales y evaluados que la página de la Agencia, porque excluía toda fila con marca; con la regla nueva replica sus cifras [D36-1, Contexto; D36-1, Alternativas descartadas] |
-| Evidencia | En las 18 bases había 142.353 filas con resultado, y 2.008 de ellas traían marca; las 8.216 con los tres porcentajes en 0 no son resultados. En Costa Central, 4° básico, Lectura 2025, el motor mostraba 54 establecimientos educacionales y 1.184 evaluados donde la Agencia publica 55 y 1.194 [D36-1, Contexto]. Desde D37-7 las filas con simbología adicional son 1.699 [D37-7, Efectos medidos] |
+| Evidencia | En las 18 bases había 142.353 filas con resultado, y 2.008 de ellas traían marca; las 8.216 con los tres porcentajes en 0 no son resultados. En Costa Central, 4° básico, Lectura 2025, el motor mostraba 54 establecimientos educacionales y 1.184 evaluados donde la Agencia publica 55 y 1.194 [D36-1, Contexto]. Desde D37-7 las filas con simbología adicional son 1.699 [D37-7, Efectos medidos]. Con 2013 son 157.920 filas con resultado y 1.831 con simbología adicional [D40-2, Efectos medidos] |
 | Qué se acepta a cambio | **No registrado.** |
 | Dónde vive | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX` y `UMBRAL_EVALUADOS`, en `10_utils/10_configuracion.R`; la regla, en `fila_con_resultado()` para el motor y en `base_valida()` para la vista [10_utils/10_utils.R, fila_con_resultado(); 30_procesamiento/36_funciones_trayectorias.R, base_valida()] |
 | Cómo se ajusta | **No registrado.** En el código, el rango se cambia en dos constantes, y ese cambio alcanza a las dos páginas [10_utils/10_configuracion.R, SUMA_NIVELES_MIN] |
@@ -745,7 +802,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Qué se acepta a cambio | Las cifras de simbología de 2014 publicadas antes del cambio quedan reemplazadas [D37-7, Riesgos] |
 | Dónde vive | `extraer_prueba()`, en `30_procesamiento/31_leer_normalizar.R` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()] |
 | Cómo se ajusta | **No registrado.** Consta que una base futura con las dos marcas usaría la de estándares sin cambiar el código [D37-7, Riesgos] |
-| Cómo se verifica | La batería de la vista comprueba que las filas con simbología adicional sean 1.699 [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
+| Cómo se verifica | La batería de la vista comprueba que las filas con simbología adicional sean 1.831, que eran 1.699 antes de sumar 2013 [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
 | Qué no autoriza | **No registrado.** Consta que las filas que entran al cálculo no cambian, y que las cifras por defecto tampoco [D37-7, Efectos medidos] |
 | Antecedentes de la regla | Precisa el punto 2 de D36-1, que definió el resultado con simbología adicional sin distinguir las dos marcas de 2014 [D36-1 §2; D37-7] |
 | Presentación asociada | El signo «‡» de 2014 y lo que excluye la casilla en ese año; la nota metodológica del motor explica las dos marcas [D37-7, Efectos medidos; D37-8]. La nota de la vista pasó de 610 resultados con simbología adicional a 490 [D37-7, Efectos medidos] |
@@ -799,7 +856,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Evidencia | Sin el ancla, el referente pasaba a 1.612 establecimientos educacionales y la nube a 181 comunas. El único municipal de grupo alto fuera de los Servicios Locales no tiene resultado en 2014 |
 | Qué se acepta a cambio | **No registrado.** |
 | Dónde vive | `filas_referente()`, en `30_procesamiento/36_funciones_trayectorias.R` [30_procesamiento/36_funciones_trayectorias.R, filas_referente()] |
-| Cómo se ajusta | **No registrado.** En el código, el ancla es el primer año de la serie [30_procesamiento/36_funciones_trayectorias.R, filas_referente()] |
+| Cómo se ajusta | **No registrado.** En el código, el ancla es `ANIO_ANCLA_REFERENTE`; hasta D40-2 era el primer año de la serie [30_procesamiento/36_funciones_trayectorias.R, ANIO_ANCLA_REFERENTE] |
 | Cómo se verifica | La prueba D9 de la batería de la vista compara el total con la suma de todos los grupos dentro del universo anclado, con control positivo |
 | Qué no autoriza | **No registrado.** |
 | Antecedentes de la regla | Corrige un diagnóstico del traspaso v31, que atribuía la diferencia a la exclusión de un grupo socioeconómico |
@@ -1023,7 +1080,8 @@ La pantalla «Avances y alertas» admite el país, una región, un SLEP o una co
 
 - El histórico de Costa Central, `40_salidas/historico_pct_adecuado_costa_central.xlsx`, se versiona, no lo produce el orquestador y no forma parte del sitio [50_datos_versionados_autorizados.md; 00_build.R; esquema aprobado].
 - Los archivos intermedios de `40_salidas/intermedios/` no se versionan; sus columnas están en la sección 14.3 [gobernanza_datos.md, §4].
-- Ningún producto tiene un contrato de datos vigente con otro sistema en la rama `main` [esquema aprobado].
+- `slep_ficha_establecimiento` copia dos intermedios, `simce_rbd.parquet` y `simce_puntaje_rbd.parquet`, y comprueba su md5 al copiarlos: un cambio en sus columnas le llega en la copia siguiente [D40-1; D40-2].
+- Ningún producto tiene un contrato de datos escrito con otro sistema en la rama `main` [esquema aprobado].
 
 ## 11. Instalación, configuración y ejecución
 
@@ -1059,21 +1117,23 @@ El Simce 2026 se incorporará junto con el directorio oficial 2026, porque el ca
 
 ## 12. Validaciones y pruebas
 
-El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y tres funciones que se corren a mano [medido: git ls-files tests].
+El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y cuatro funciones que se corren a mano [medido: git ls-files tests].
 
 | Prueba | Qué comprueba | Cómo se corre | Última corrida con éxito registrada |
 |---|---|---|---|
-| Batería del motor, M1 a M17 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 17 de 17, el 2026-12-30 [D39-2, Comprobación] |
-| Batería de la vista, 36 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 36 de 36, el 2026-12-30 [D39-2, Comprobación] |
+| Batería del motor, M1 a M18 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que los motivos de 2015 digan que su significado no está publicado, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 18 de 18, en el encargo de D40-2 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
+| Batería de la vista, 38 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, que sumar 2013 no mueva ninguna cifra desde 2014, que las cifras de 2013 salgan del número de estudiantes, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 38 de 38, en el encargo de D40-2 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
 | `.tests_agregar_ponderado()` | La agregación ponderada y la regla de filas, con nueve casos [10_utils/10_utils.R, .tests_agregar_ponderado()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_utils.R` | 9 de 9, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_alertas()` | El percentil, la clasificación y el resumen, con 16 casos [10_utils/10_alertas.R, .tests_alertas()] | Desde la consola, después de cargar además `10_utils/10_alertas.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_postergaciones()` | La corrección de las comunas que postergaron su traspaso, con nueve casos [10_utils/10_postergaciones.R, .tests_postergaciones()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_postergaciones.R` | 9 de 9, el 2026-12-30 [D39-2, Comprobación] |
+| `.tests_puntajes()` | La lectura de las bases anteriores a 2014 y el armado de los puntajes, con 14 casos sobre bases inventadas [10_utils/10_puntajes.R, .tests_puntajes()] | Desde la consola, después de cargar `10_utils/10_configuracion.R`, `10_utils/10_bases_simce.R` y `10_utils/10_puntajes.R` | 14 de 14, en el encargo de D40-1 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
 | `validar_portabilidad_autotest()` | Que el validador de portabilidad detecte una violación plantada [10_utils/10_validar_portabilidad.R, validar_portabilidad_autotest()] | Desde la consola | No registrado en el traspaso vigente [traspaso v37 §3] |
 
 Además, el pipeline se detiene solo ante varios problemas:
 
 - Faltan años, sobran o no coinciden entre niveles [30_procesamiento/31_leer_normalizar.R].
-- Un resultado trae menos de 10 evaluados, o un código de simbología sin motivo declarado [10_utils/10_utils.R, afirmar_umbral_evaluados(); 30_procesamiento/31_leer_normalizar.R, leer_un_xlsx()].
+- Una base Simce de 1998 a 2013 falta, está dos veces o no es la que se midió [10_utils/10_bases_simce.R, bases_historicas_simce()].
+- Un resultado trae menos de 10 evaluados, o un código de simbología sin motivo declarado [10_utils/10_utils.R, afirmar_umbral_evaluados(); 30_procesamiento/31_leer_normalizar.R, leer_una_base()].
 - El catálogo de SLEP o el de olas no cuadra con lo declarado [30_procesamiento/36_funciones_trayectorias.R, construir_datos_trayectorias()].
 - React, ReactDOM, Babel o una de las fuentes no tiene la huella esperada; la de D3 y la de pako no se comprueban [30_procesamiento/33_generar_html.R, verificar_vendor(); 10_utils/10_html.R, css_fuentes_gobcl()].
 - Una página conserva un marcador sin reemplazar [10_utils/10_html.R, sustituir_anios(); 30_procesamiento/36_generar_trayectorias.R, PATRON_NOTA].
@@ -1220,6 +1280,9 @@ Mantenimiento periódico:
 | D39-1 | 2026-12-29 | arquitectura | vigente | 20261229_decision_directorio_canonico.md |
 | D39-2 | 2026-12-29 | metodológica | vigente | 20261229_decision_postergaciones_traspaso.md |
 | D39-3 | 2026-12-30 | metodológica | vigente | 20261230_decision_anio_en_curso_2027.md |
+| D40-1 | 2026-12-30 | arquitectura | vigente | 20261230_decision_puntajes_y_bases_historicas.md |
+| D40-2 | 2026-12-30 | metodológica | vigente | 20261230_decision_estandares_2013.md |
+| D40-3 | 2026-12-30 | metodológica | vigente | 20261230_decision_marcas_2015.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
@@ -1359,7 +1422,11 @@ Lo escribe el paso 31, con 17 columnas y una fila por establecimiento educaciona
 | `palu_eda_ade`, `palu_eda_ele` y `palu_eda_ins` | Porcentaje en Adecuado, Elemental e Insuficiente [README.md, Esquemas de datos] |
 | `marca` | Marca de la Agencia del resultado por estándar [README.md, Esquemas de datos] |
 | `preliminar` | Verdadero si la base es preliminar [README.md, Esquemas de datos] |
-| `simbologia` y `cod_simbologia` | Si el resultado lleva simbología adicional, y el código de su motivo, del 1 al 4 [README.md, Esquemas de datos] |
+| `simbologia` y `cod_simbologia` | Si el resultado lleva simbología adicional, y el código de la marca, del 1 al 4; el motivo depende también del año [README.md, Esquemas de datos; D40-3] |
+
+#### Archivo intermedio `simce_puntaje_rbd.parquet`
+
+Lo escribe el paso 35, con 15 columnas y una fila por establecimiento educacional, año, nivel y prueba, de 1998 a 2025. Lo copia `slep_ficha_establecimiento` y su esquema está en `README.md` [30_procesamiento/35_generar_puntajes.R; README.md, Esquemas de datos].
 
 #### Archivo intermedio `simce_comunal.parquet`
 

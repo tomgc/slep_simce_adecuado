@@ -12,6 +12,8 @@ redondeo D32-3.
 
 ## D35-1. El referente sigue siendo el grupo anclado en 2014 (opción A), con rótulo explícito y marca de ola
 
+> **Sigue vigente con la serie desde 2013** (D40-2, `20261230_decision_estandares_2013.md`): el año ancla queda fijo en `ANIO_ANCLA_REFERENTE` y deja de ser el primer año de la serie.
+
 **Contexto.** El titular esperaba que el referente bajara con cada ola de traspaso. La medición de la
 sesión 35 encontró tres cosas:
 

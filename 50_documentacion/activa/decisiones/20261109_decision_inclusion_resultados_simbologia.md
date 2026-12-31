@@ -8,6 +8,8 @@
 
 ## D36-1. Se incluye todo resultado por estándar que publica la Agencia
 
+> **El punto 2 cambia para 2015** (D40-3, `20261230_decision_marcas_2015.md`): la Agencia no publicó qué significan los códigos de ese año, y el motivo lo dice. Desde D40-2 (`20261230_decision_estandares_2013.md`) la regla se aplica también a 2013.
+
 **Contexto.** El titular comparó el CSV exportable de SLEP Costa Central con la página de la Agencia:
 4° básico 2025 publica 55 establecimientos y 1.194 estudiantes en Lectura; el motor mostraba 54 y 1.184.
 La diferencia es el RBD 1721, que la Agencia publica con simbología adicional (marca 2). La causa es

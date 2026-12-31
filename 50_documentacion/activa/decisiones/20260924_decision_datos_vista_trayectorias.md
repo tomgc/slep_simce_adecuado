@@ -6,6 +6,8 @@
 ## D32-2. El referente y la nube conservan el ancla de 2014
 
 > **Ampliada por D35-1** (`20260924_decision_referente_traspasos.md`, sesión 35): el universo se mantiene; el rótulo de la leyenda y la marca de ola se fijan allí.
+>
+> **Sigue vigente con la serie desde 2013** (D40-2, `20261230_decision_estandares_2013.md`): el ancla es 2014, que ya no es el primer año de la serie.
 
 **Contexto.** El traspaso v31 diagnosticó (B31-4) que el mockup de la sesión 30 excluía el grupo
 socioeconómico alto del total `T` de la nube y del referente, y fijó como criterio que Las Condes,

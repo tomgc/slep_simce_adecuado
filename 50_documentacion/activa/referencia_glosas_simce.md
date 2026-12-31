@@ -1,7 +1,8 @@
 # Referencia de glosas SIMCE — slep_simce_adecuado
 
 Fuente: `20_insumos/auxiliares/glosas_simce_consolidado_simce.xlsx`
-(18 hojas: 9 años × 2 niveles).
+(18 hojas: 9 años × 2 niveles). 2013 no está en ella: sus glosas son las que la
+Agencia entrega con cada base (D40-2).
 
 Documentos derivados (preprocesados, también en `20_insumos/auxiliares/`):
 
@@ -26,6 +27,7 @@ en 4° básico, `_lect4b_rbd` / `_mate4b_rbd`. Notación:
 
 | Año  | cod_grupo | nalu_lect | nalu_mate | palu_eda_ade_lect | palu_eda_ade_mate | marca_eda_lect | marca_eda_mate |
 |------|:---------:|:---------:|:---------:|:------------------:|:------------------:|:---------------:|:---------------:|
+| 2013 | ✓ | ✓ | ✓ | ⚠ | ⚠ | ✗ | ✗ |
 | 2014 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2015 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ |
 | 2016 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ |
@@ -40,6 +42,7 @@ en 4° básico, `_lect4b_rbd` / `_mate4b_rbd`. Notación:
 
 | Año  | cod_grupo | nalu_lect | nalu_mate | palu_eda_ade_lect | palu_eda_ade_mate | marca_eda_lect | marca_eda_mate |
 |------|:---------:|:---------:|:---------:|:------------------:|:------------------:|:---------------:|:---------------:|
+| 2013 | ✓ | ✓ | ✓ | ⚠ | ⚠ | ✗ | ✗ |
 | 2014 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2015 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ |
 | 2016 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ |
@@ -52,7 +55,7 @@ en 4° básico, `_lect4b_rbd` / `_mate4b_rbd`. Notación:
 
 ### Hallazgos clave
 
-- **`cod_grupo` (GSE)** está presente en los 18 años / niveles. Sin embargo,
+- **`cod_grupo` (GSE)** está presente en todos los años / niveles. Sin embargo,
   su valor para un mismo RBD **cambia entre años** — ver R1.
 - **`marca_eda_*`** (marca específica de estándares de aprendizaje) **solo
   existe en 2014** (ambos niveles). En 2015–2025 la glosa solo lista
@@ -61,6 +64,8 @@ en 4° básico, `_lect4b_rbd` / `_mate4b_rbd`. Notación:
   Anomalía A2.
 - **2018 / 4° básico** tiene los sufijos anómalos `_2m_` en lugar de
   `_4b_` — ver Anomalía A1.
+- **2013** trae los estándares con el sufijo `6b` en los dos niveles (ver
+  Anomalía A5).
 
 ---
 
@@ -133,13 +138,32 @@ glosa):
 (coincidencia con `simce4b2018_*`) y reescribir los sufijos `_2m_` a
 `_4b_` antes de proseguir con la normalización general.
 
-### A4 — `cod_com_rbd` pre-Ñuble en 2014, 2016, 2017
+### A5 — 2013: sufijo anómalo `6b` en los estándares
+
+En las dos bases de 2013, y en sus glosas, las seis columnas de estándares se
+llaman `palu_eda_<nivel de logro>_<prueba>6b_rbd`. Son del nivel de cada base y no
+de 6° básico: suman 100 (salvo un resultado de 2° medio en Matemática, que suma 98,39 y
+queda fuera por la regla de filas), parten en 10 evaluados y su relación con el promedio de la
+misma base es la de 2014. El paso 31 las lleva al sufijo del nivel (D40-2).
+
+Los porcentajes traen más de un decimal (los demás años, uno): cada uno es un número
+entero de estudiantes sobre los evaluados. Se guardan como vienen. La marca es una sola, la del puntaje, y es la que se usa (D37-7). Hay que
+leer el archivo de texto: en la planilla de 2013 esas seis columnas perdieron el
+punto decimal.
+
+### Códigos de marca de 2015: sin significado publicado
+
+Las bases de 2015 traen `marca` como código del 1 al 4 y la glosa de ese año no trae
+su tabla. La de 2025 no sirve: los datos la contradicen. El motor dice que el
+significado no está publicado (D40-3).
+
+### A4 — `cod_com_rbd` pre-Ñuble en 2013, 2014, 2016, 2017
 
 Antes de septiembre 2017 (Ley 21.033), las 21 comunas que hoy forman la
 Región de Ñuble (código 16) eran parte de la Región del Bío Bío (8) con
 códigos `8401-8421`. Desde 2018 se identifican como `16101-16207`.
 
-Los xlsx SIMCE 2014, 2016 y 2017 traen los códigos antiguos
+Las bases Simce de 2013, 2014, 2016 y 2017 traen los códigos antiguos
 `8401-8421`. Esto rompe el join con el directorio oficial 2025, donde
 solo existen los códigos `16xxx`.
 
@@ -150,7 +174,7 @@ series históricas sin saltos artificiales.
 
 **Implementación en `31_leer_normalizar.R`:** vector nombrado
 `mapa_pre_nuble` con los 21 pares (`8401→16101`, `8402→16102`, ...,
-`8421→16109`). Se aplica en `leer_un_xlsx()` después del fix A3.
+`8421→16109`). Se aplica en `leer_una_base()` después del fix A3.
 Importante: el indexing usa `as.character()` explícito sobre el
 cod_com_rbd antes de mirar el mapa nombrado (sino R indexa por
 posición y devuelve NA).
@@ -162,15 +186,17 @@ posición y devuelve NA).
 Por eso el mapping debe ser explícito por código, no por nombre.
 
 **RBDs afectados por archivo:**
+- `simce2m2013`: 80 RBDs (160 filas).
 - `simce2m2014`: 81 RBDs (162 filas).
 - `simce2m2016`: 89 RBDs (178 filas).
 - `simce2m2017`: 91 RBDs (182 filas).
+- `simce4b2013`: 335 RBDs (670 filas).
 - `simce4b2014`: 317 RBDs (634 filas).
 - `simce4b2016`: 314 RBDs (628 filas).
 - (`simce4b2017` no aparece porque entra primero a A3 — la corrección
   vía directorio ya entrega códigos canónicos `16xxx`.)
 
-Total: ~892 RBDs remapeados, ~1,784 filas afectadas.
+Total: 1.307 RBDs remapeados, 2.614 filas afectadas.
 
 ### A3 — `cod_com_rbd` con formato no canónico en 3 archivos
 
