@@ -151,6 +151,16 @@ entero de estudiantes sobre los evaluados. Se guardan como vienen. La marca es u
 leer el archivo de texto: en la planilla de 2013 esas seis columnas perdieron el
 punto decimal.
 
+### A6 — 2018 / 2° medio: sin marcas en los resultados
+
+`marca_lect2m_rbd` y `marca_mate2m_rbd` vienen vacías en todos los resultados con
+porcentaje, aunque la Agencia muestra 120 de ellos con «*» en la ficha o en el informe de cada
+establecimiento. Es la única base de la serie con este vacío. `marcadif_<prueba>2m_rbd` con el
+código 3 señala los que llevan marca ese año o en la medición anterior: son 246, y se leyeron
+uno por uno en la página de la Agencia. El paso 31 toma la marca de
+`20_insumos/auxiliares/20261231_marcas_simce_2m_2018.csv` (D40-7,
+`decisiones/20261231_decision_marcas_2018.md`).
+
 ### Códigos de marca de 2015: sin significado publicado
 
 Las bases de 2015 traen `marca` como código del 1 al 4 y la glosa de ese año no trae
@@ -254,4 +264,5 @@ resultado y marca es un resultado con simbología adicional, que el motor
 señala con «‡» y permite excluir. Decisión en
 `decisiones/20261109_decision_inclusion_resultados_simbologia.md`. En 2014 la marca es
 la que la Agencia muestra en sus informes, la que acompaña al puntaje (D40-6,
-`decisiones/20261231_decision_marcas_2014.md`).
+`decisiones/20261231_decision_marcas_2014.md`). En 2° medio de 2018 la base no la trae
+en ningún resultado: ver la Anomalía A6.

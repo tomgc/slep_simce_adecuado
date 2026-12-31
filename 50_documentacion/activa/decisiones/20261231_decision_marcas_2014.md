@@ -1,7 +1,7 @@
 # Decisión: las marcas de 2014 son las que muestra la Agencia
 
 - **Fecha:** 2026-12-31 (sesión 40).
-- **Decide:** la sesión, con la instrucción del titular de avanzar de forma autónoma. El titular la revisa antes de publicar el sitio.
+- **Decide:** la sesión, con la instrucción del titular de avanzar de forma autónoma. Publicada en el sitio el 2026-12-31 (`9925b1e`), con la autorización del titular.
 - **Estado:** vigente. Reemplaza a D37-7 (`20261217_decision_simbologia_2014.md`).
 
 ## Contexto
@@ -35,4 +35,4 @@ La auditoría contra la página de la Agencia (D40-5) mostró que la premisa era
 ## Cómo se verifica
 
 - **M22**, en la batería del motor, recuenta las marcas sobre las dos bases de 2014, sin pasar por el paso 31.
-- **D14**, en la batería de la vista, exige 2.140 filas con simbología.
+- **D14**, en la batería de la vista, exige 2.140 filas con simbología. Desde D40-7 son 2.260, con las de 2018 en 2° medio.

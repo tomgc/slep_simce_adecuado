@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-31 (sesión 40).
 - **Decide:** el titular, sobre recomendación de la sesión.
-- **Estado:** vigente. El sitio cambia cuando el titular lo revisa y autoriza la publicación.
+- **Estado:** vigente. Publicada en el sitio el 2026-12-31 (`9925b1e`), con la autorización del titular.
 - **Relación con decisiones anteriores:** reemplaza en D40-4 el origen del numerador, el Elemental calculado por resta y los rótulos sin decimal. Lo demás de D40-4 (un solo redondeo, en aritmética entera y con los empates hacia arriba) sigue vigente.
 
 ## Contexto
@@ -71,5 +71,5 @@ En las 157.920 filas con resultado de 2013 a 2025, los tres porcentajes son un n
 ## Qué más encontró la auditoría
 
 - **Marcas de 2014.** La Agencia sí marca los estándares de ese año. Lo corrige D40-6 (`20261231_decision_marcas_2014.md`).
-- **Marcas de 2018 en 2° medio.** La ficha marca resultados que la base no marca: la base de ese año no trae ninguna marca de no representatividad, así que no se pueden reconstruir. La nota metodológica lo dice.
-- **Total del país en 4° básico.** El del producto queda entre 0,2 y 0,9 puntos mejor que el oficial todos los años. No es redondeo: la explicación más probable es que el oficial incluye a los establecimientos con menos de 10 evaluados, cuyo porcentaje la base no trae. En 2° medio, donde casi no los hay, la diferencia máxima en Matemática es 0,1. No se corrige, porque los datos no están; la nota metodológica lo dice.
+- **Marcas de 2018 en 2° medio.** La ficha marca resultados que la base no marca. Esta decisión decía que no se podían recuperar, y era falso: lo corrige D40-7 (`20261231_decision_marcas_2018.md`), con los signos leídos en la página de la Agencia.
+- **Total del país en 4° básico.** El del producto queda entre 0,2 y 0,9 puntos mejor que el oficial todos los años. No es redondeo. El oficial parece incluir a los establecimientos con menos de 10 evaluados, cuyo porcentaje la base no trae: con ellos, el puntaje promedio calculado es el oficial en 13 de 16 casos, y sin ellos, en 6 de 16. En 2° medio, donde casi no los hay, la diferencia máxima es 0,1 en las dos pruebas. No se corrige, porque los datos no están; la nota metodológica lo dice.

@@ -60,7 +60,7 @@ desde 1998 (`simce_puntaje_rbd.parquet`), que copia el proyecto
 20_insumos/
   simce/4b/                      # xlsx por año (4° Básico)
   simce/2m/                      # xlsx por año (2° Medio)
-  auxiliares/                    # directorio de SLEP, caracterización, glosas, etc.
+  auxiliares/                    # directorio de SLEP, marcas de 2018, caracterización, glosas, etc.
 30_procesamiento/
   30_construir_auxiliares.R      # Insumos auxiliares -> parquets de catálogo
   31_leer_normalizar.R           # Bases Simce -> simce_rbd.parquet
@@ -181,7 +181,9 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
   - La `marca` es la que la Agencia muestra junto al resultado por estándar
     (D40-6, [`decisiones/20261231_decision_marcas_2014.md`](50_documentacion/activa/decisiones/20261231_decision_marcas_2014.md)):
     `marca_eda_<prueba><nivel>_rbd` si esa fila la trae (existe solo en 2014) y,
-    si no, `marca_<prueba><nivel>_rbd`.
+    si no, `marca_<prueba><nivel>_rbd`. La base de 2° medio de 2018 no la trae:
+    es el código del signo que muestra la Agencia, leído en su página (D40-7,
+    [`decisiones/20261231_decision_marcas_2018.md`](50_documentacion/activa/decisiones/20261231_decision_marcas_2018.md)).
   - Una fila con resultado y `marca` es un **resultado con simbología
     adicional**: entra al cálculo, el motor la señala con «‡» y la casilla
     «Excluir resultados con simbología adicional» la quita y muestra su motivo
@@ -305,7 +307,7 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
 | palu_eda_ade  | double    | % en estándar adecuado               |
 | palu_eda_ele  | double    | % en estándar elemental              |
 | palu_eda_ins  | double    | % en estándar insuficiente           |
-| marca         | character | Marca de la Agencia del resultado por estándar (D40-6; NA sin marca); con resultado, simbología adicional (D36-1) |
+| marca         | character | Marca de la Agencia del resultado por estándar (D40-6 y, en 2° medio de 2018, D40-7; NA sin marca); con resultado, simbología adicional (D36-1) |
 | preliminar    | logical   | TRUE si viene de un `_preliminar`    |
 | simbologia    | logical   | TRUE si la fila tiene resultado y marca (D36-1) |
 | cod_simbologia | character | Código de la marca, "1".."4", o NA; su motivo depende también del año (D40-3) |

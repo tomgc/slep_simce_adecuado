@@ -159,13 +159,13 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Otras formas correctas que se descartaron.* Quitar solo el filtro de la marca y conservar un mínimo de 10 evaluados no servía, porque ese mínimo no excluía ningún resultado válido. Mantener la regla anterior y explicar la diferencia no replicaba las cifras de la Agencia. Mostrar solo una nota se dejó de lado, porque se prefirió un signo con una casilla. <!-- G-061 -->
 
-*Qué significa al leer una cifra.* El signo «‡» indica que la cifra incluye uno o más de esos resultados. En el motor, una casilla los excluye y muestra cuáles son y por qué llevan la marca. En 2015 la Agencia no publicó qué significan sus marcas, y el motor lo dice. <!-- G-062 -->
+*Qué significa al leer una cifra.* El signo «‡» indica que la cifra incluye uno o más de esos resultados. En el motor, una casilla los excluye y muestra cuáles son y por qué llevan la marca. En 2015 la Agencia no publicó qué significan sus marcas, y el motor lo dice. En 2018, la base de 2° medio no trae las marcas: se tomaron de lo que la Agencia publica de cada establecimiento educacional. <!-- G-062 -->
 
 *Qué cambia con la otra opción.* En Costa Central, en 4° básico, Lectura 2025, la cifra reúne 55 establecimientos educacionales y 1.194 evaluados. Con la casilla marcada reúne 54 y 1.184. <!-- G-063 -->
 
 *Lo que no está resuelto.* No está registrado qué costo se aceptó al incluir estos resultados, ni si hay usos que la regla no permita. La vista de trayectorias todavía no tiene la casilla. <!-- G-064 -->
 
-*Detalle técnico.* Documentación técnica, sección 9, decisión D36-1, y decisión D40-3 para 2015. <!-- G-065 -->
+*Detalle técnico.* Documentación técnica, sección 9, decisión D36-1, y decisiones D40-3 para 2015 y D40-7 para 2018. <!-- G-065 -->
 
 ### ¿Qué advertencia de la Agencia se usa en 2014?
 
