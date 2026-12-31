@@ -1,6 +1,6 @@
 # Backlog histórico acumulativo — slep_simce_adecuado
 
-- **Cobertura:** sesiones 1–39 (traspasos v01–v39). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s39 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
+- **Cobertura:** sesiones 1–40 (traspasos v01–v40). Consolidado v01–v10 el 2026-06-09 (sesión 11); deltas s11–s40 anexados por su traspaso respectivo (s14–s19 reconstruidos en la sesión 20).
 - **Propósito:** registro acumulativo único de los cambios del proyecto, numerados correlativamente. Resuelve de forma definitiva la nota de continuidad heredada de v09 ("consolidar backlog v01–v08").
 - **Regla de mantenimiento:** este es un documento **vivo**. Cada traspaso de cierre futuro documenta solo su delta y **agrega aquí** sus ítems continuando la numeración. Los traspasos (inmutables) referencian este archivo en su sección 5 en lugar de duplicar el histórico.
 
@@ -48,14 +48,14 @@ detalle.
 
 | Código | Categoría | N° | % | Descripción y ejemplos |
 |--------|-----------|----|---|------------------------|
-| P | Pipeline R | 30 | 10,0% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
-| UI | Motor HTML / React / D3 | 104 | 34,6% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
-| D | Datos / Insumos | 14 | 4,7% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
-| DOC | Documentación | 74 | 24,6% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
-| REPO | Gobernanza del repo / Despliegue | 47 | 15,6% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
-| Infra | Infraestructura (escáner, orquestador, CI) | 16 | 5,3% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
-| DT | Deuda técnica | 16 | 5,3% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
-| **Total** | | **301** | **100,0%** | |
+| P | Pipeline R | 33 | 10,5% | scripts de lectura, normalización, agregación y salidas intermedias. Ej.: entrada 2 (pipeline completo, 185.378 filas brutas a 32.134 agregaciones comunales) y entrada 131 (histórico ponderado de % Adecuado). |
+| UI | Motor HTML / React / D3 | 106 | 33,7% | todo lo que el usuario ve o manipula en el motor. Ej.: entrada 3 (motor de comparación como HTML autocontenido) y entrada 144 (tope de comparación elevado a cinco territorios). |
+| D | Datos / Insumos | 17 | 5,4% | anomalías del insumo y auditorías del universo de datos. Ej.: entrada 4 (cuatro anomalías A1-A4 en datos crudos de la Agencia) y entrada 94 (auditoría del universo `depe=4`). |
+| DOC | Documentación | 77 | 24,4% | traspasos, decisiones, glosas, suite documental y este backlog. Ej.: entrada 21 (nota metodológica sobre Estándares de Aprendizaje) y entrada 146 (criterios de diseño de ramas de detención). |
+| REPO | Gobernanza del repo / Despliegue | 49 | 15,6% | estructura del repositorio, versionado, gobernanza de datos y publicación. Ej.: entrada 1 (creación del repositorio y scaffold) y entrada 152 (despliegues a GitHub Pages). |
+| Infra | Infraestructura (escáner, orquestador, CI) | 17 | 5,4% | herramental que sostiene el trabajo sin ser el producto. Ej.: entrada 13 (orquestador `00_build.R`) y entrada 20 (escáner con cuatro salidas). |
+| DT | Deuda técnica | 16 | 5,1% | limpieza y refactor sin cambio funcional observable. Ej.: entrada 19 (estado sin uso en el tab de comunas) y entrada 147 (escala tipográfica del SVG a constantes JS con valores preservados). |
+| **Total** | | **315** | **100,0%** | |
 
 ## Resumen estadístico por sesión
 
@@ -101,7 +101,8 @@ detalle.
 | 37 | v37 | 19 | no registrado | SLEP 2027 en el motor y olas de la vista desde el directorio de SLEP, simbología de 2014 corregida y pestaña «Avances y alertas» con reglas en R |
 | 38 | v38 | 5 | no registrado | Triaje de auditorías externas, diseño de la ordenación y revisión de los traspasos 2027 |
 | 39 | v39 | 11 | no registrado | Directorio desde el espacio común de bases, cinco comunas postergadas fuera de sus SLEP y publicación conjunta de los tres productos |
-| **Total** | | **301** | | |
+| 40 | v40 | 14 | no registrado | Puntajes desde 1998 para la ficha, estándares de 2013 en el sitio y cifras y marcas iguales a las de la Agencia tras auditarlas contra su página |
+| **Total** | | **315** | | |
 
 ## Detalle cronológico
 
@@ -595,3 +596,22 @@ detalle.
 301. [DOC] Repaso de la sesión: guía de uso y documentación técnica al día (655, 1.263 y 53 establecimientos, y el límite en 2027), decisiones con su publicación, y notas y errores de la sesión en `50_documentacion/andamios/`.
 
 **Delta del backlog:** 11 entradas nuevas (291–301). Sin cambios de taxonomía. Total acumulado: 301. Crece Pipeline R, con tres cambios de datos de referencia (directorio, postergaciones y límite del catálogo), y Documentación, por las decisiones y el repaso. Sin cambios de interfaz.
+
+### Sesión 40 — 2026-12-31
+
+302. [P] El paso 35 escribe los puntajes promedio Simce por establecimiento desde 1998 (`simce_puntaje_rbd.parquet`, 387.496 filas de 37 bases) para `slep_ficha_establecimiento`; las 19 bases de 1998 a 2013 se leen de su carpeta de datos, comprobadas con md5, hasta que estén en el espacio común (D40-1). Commit `e2420b7`.
+303. [UI] La lista de excluidos dice que el significado de las marcas de 2015 no está publicado, en vez de usar la tabla de 2025, que los datos contradicen (D40-3). Commit `f6a69a6`.
+304. [P] Los estándares de 2013 entran al motor y a la vista, con 15.567 resultados y el referente municipal anclado en 2014; ninguna cifra desde 2014 cambia con todos los establecimientos (D40-2). Commit `dab4f55`.
+305. [DOC] Encargo `20261230_puntajes_y_2013` con su log y su evaluación, decisiones D40-1 a D40-3 y documentos al día. Commits `129a49b`, `0dedf2e`, `2c0a9f6` y `85d7868`.
+306. [P] El motor suma numeradores enteros y redondea una sola vez, como la vista (D40-4, vigente en parte). Commit `91a3469`.
+307. [D] Auditoría de las cifras publicadas contra la página de la Agencia: 50 establecimientos y 640 resultados; los rótulos sin decimal se corrían un punto y Elemental quedaba a 0,1 del oficial en 158 resultados.
+308. [UI] Todo porcentaje por estándar se muestra con un decimal y cada nivel sale del número de estudiantes; la línea histórica dibuja más angosto el tramo de 2019 a 2021 (D40-5). Los tres niveles coinciden con la Agencia en 640 de 640. Commit `f41b876`.
+309. [D] Las marcas de 2014 son las que muestra la Agencia: 309 resultados recuperan su simbología (D40-6). Corrige la entrada 274, cuya premisa era falsa. Commit `f41b876`.
+310. [D] Las marcas de 2018 en 2° medio, que la base no trae, se leyeron una por una en lo que publica la Agencia: 246 resultados, 120 con «*» (D40-7). Commit `fb48a47`.
+311. [Infra] Baterías con las pruebas nuevas: el motor pasa de 17 a 23 (M18 a M23: marcas de 2015, 2014 y 2018, redondeo, cifras de cada establecimiento y rótulos) y la vista, de 36 a 38 (D15 y D16). Commits `f6a69a6`, `dab4f55`, `91a3469`, `f41b876` y `fb48a47`.
+312. [DOC] Decisiones D40-4 a D40-7, documentación técnica, guía de uso, glosas, manifiesto y README al día. Commits `acc94da`, `51aa6cd` y `19208f1`.
+313. [REPO] El archivo de marcas de 2018 entra a los datos versionados autorizados, con su excepción en `.gitignore` y su sección en el manifiesto. Commit `fb48a47`.
+314. [REPO] Cuatro publicaciones en GitHub Pages, cada una con la revisión del titular y las páginas servidas iguales a `docs/`. Commits `3be993d`, `4850f37`, `9925b1e` y `12ddc12`.
+315. [DOC] Repasos de la sesión: el motor y la vista coinciden en las 1.800 combinaciones de Servicio Local, una comuna sumada desde la ficha da lo que muestra el motor, y pendientes y errores en `50_documentacion/andamios/`.
+
+**Delta del backlog:** 14 entradas nuevas (302–315). Sin cambios de taxonomía. Total acumulado: 315. Crece Datos, por la auditoría contra la fuente oficial y las marcas de dos años que el motor no mostraba. Pipeline R suma un producto nuevo y un año a la serie. Infra acompaña cada corrección con una prueba que la cuida.
