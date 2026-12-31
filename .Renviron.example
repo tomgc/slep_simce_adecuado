@@ -17,9 +17,13 @@
 LANG=es_ES.UTF-8
 
 # =============================================================================
-# Espacio comun de datos (directorio oficial del Mineduc, decision D39-1)
+# Espacio comun de datos (directorio oficial del Mineduc, decision D39-1) y
+# bases Simce de 1998 a 2013 (decision D40-1)
 # =============================================================================
 # Carpeta que contiene _canonico, con barras / tambien en Windows. Si esta
 # estacion ya la declara para otro proyecto, no se repite. En su lugar se puede
-# declarar CANONICO_DATA_ROOT, con la ruta de la propia carpeta _canonico.
+# declarar CANONICO_DATA_ROOT, con la ruta de la propia carpeta _canonico. De la
+# misma carpeta se leen, mientras no esten en _canonico, las bases Simce de
+# slep_ficha_establecimiento; si esas viven en otra parte, o si solo se declaro
+# CANONICO_DATA_ROOT, se declara SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT.
 WORKSPACE_DATA_ROOT=<carpeta que contiene _canonico>

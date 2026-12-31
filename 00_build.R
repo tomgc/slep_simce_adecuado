@@ -10,7 +10,9 @@
 #
 # Ejecuta en orden los pasos de 30_procesamiento/ y produce los artefactos
 # finales 40_salidas/motor_comparacion.html y
-# 40_salidas/trayectorias_traspasos.html (paso 36, sesión 32).
+# 40_salidas/trayectorias_traspasos.html (paso 36, sesión 32). El paso 35
+# produce además los puntajes promedio que copia slep_ficha_establecimiento
+# (D40-1); no van al sitio.
 #
 # Uso:
 #   source("00_build.R")
@@ -44,6 +46,8 @@ message("")
 source(here::here("30_procesamiento", "33_generar_html.R"))
 message("")
 source(here::here("30_procesamiento", "36_generar_trayectorias.R"))
+message("")
+source(here::here("30_procesamiento", "35_generar_puntajes.R"))
 message("")
 
 elapsed <- round((proc.time() - t0)[["elapsed"]])
