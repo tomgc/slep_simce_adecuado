@@ -1574,3 +1574,134 @@ detectada por git como rename 85%).
 - Las cifras que el traspaso y las entradas declaran como autoría (baterías, md5 del sitio, conteos de establecimientos y censo): se distribuyen byte a byte, no se recuentan aquí.
 
 **Estado del push:** por publicar (push_autorizado: si).
+
+## v40 — 2026-12-31
+
+**Instrumento:** `cierre_sesion_autonomo_cc_v21.md` | kit `bb43131`
+**kit:** sincronizado (`fetch` + `merge --ff-only`, sin divergencia: `0 0`; ningún archivo versionado con cambios)
+**normativos:** al día (POLITICA «Versión 6.9 — vigente.» y SETTINGS «Versión 57.», idénticos byte a byte a los del kit)
+
+### Tabla de severidades
+
+| condicion | severidad | resultado |
+|---|---|---|
+| F0.0.a kit sincronizado y sin cambios fuera de su documentación | BLOQUEA | pasa |
+| F0.0.a kit con documentación a medio editar | ADVIERTE | pasa (0 archivos versionados con cambios) |
+| F0.0.b normativos vs kit | REPARA | pasa (iguales) |
+| F0.1 `.git` y `traspasos/` existen | BLOQUEA | pasa |
+| F0.1 alias de estación no vacío (`estacion_windows`) | BLOQUEA | pasa |
+| F0.2 paquete único, front matter completo, cuatro delimitadores, cero placeholders | BLOQUEA | pasa |
+| F0.2 campo derivado con valor o `raiz_proyecto` | ADVIERTE | pasa (ninguno) |
+| F0.3 guardia de repo (raíz del repositorio; `proyecto` = remoto `origin` = `slep_simce_adecuado`) | BLOQUEA | pasa |
+| F0.4 correlativo triple (v40 = paquete = máx(v39)+1) | BLOQUEA | pasa |
+| F0.5 `n` = `backlog_entradas_nuevas` (14 = 14) | BLOQUEA | pasa |
+| F0.5 numeración provisional contigua (302→315) | BLOQUEA | pasa |
+| F0.5 desplazamiento `k` | REPARA | pasa (k = 0) |
+| F0.5 `sesion_nueva` = último + 1 (39+1=40) | ADVIERTE | pasa |
+| F0.5 `fecha_cierre` = fecha de máquina (2026-12-31) | ADVIERTE | pasa |
+| F0.5bis reparto contra disco, control positivo | BLOQUEA | pasa (14 líneas, números iguales a los del bloque, 6 códigos, todos existentes en disco) |
+| F0.5ter `recuento_tematico` | REPARA | pasa (`vigente`) |
+| F0.6 `settings_version` = línea del kit sincronizado | BLOQUEA | pasa |
+| F0.6 `compuerta_dudas`: sección presente | BLOQUEA | pasa |
+| F0.6 `compuerta_dudas`: N coincide (4 = 4) | ADVIERTE | pasa |
+| F0.6 `fuera_del_repositorio`: campo y sección presentes | BLOQUEA | pasa |
+| F0.6 `fuera_del_repositorio`: N coincide con las filas (4 = 4) | ADVIERTE | pasa |
+| F0.7 árbol limpio en rutas que el cierre escribe | BLOQUEA | pasa |
+| F0.7bis árbol fuera de esas rutas: > 50 MB o dato sensible | BLOQUEA | pasa (4 rutas) |
+| F0.8 marcadores ESTADO literalmente `<<EJECUTOR>>` | BLOQUEA | pasa |
+| F2 encabezados estructurales únicos y presentes | BLOQUEA | pasa |
+| F2 encabezado de sesión reconocible en el Detalle | BLOQUEA | pasa |
+| F2 fila del paquete normalizada al formato de la tabla | REPARA | pasa (paquete sin fila propia; resumen y delta compuestos por el ejecutor) |
+| F3 rótulo del catálogo aplicable sin disparo | ADVIERTE | pasa (R3 y R12 dispararon) |
+| F3 cifras sin rótulo en zonas declarativas | ADVIERTE | pasa (ninguna nueva) |
+| I1 numeración 1→N contigua | BLOQUEA | pasa |
+| I2 cuadratura del resumen (suma = 315) | BLOQUEA | pasa |
+| I2bis cuadratura temática | BLOQUEA | pasa |
+| I3 filas del resumen (40+1=41) | BLOQUEA | pasa |
+| I4 sin magnitudes viejas sobrevivientes | ADVIERTE | pasa (apariciones listadas abajo, todas históricas) |
+| I5 sin autorreferencias de cifras | ADVIERTE | pasa |
+| I6 gobernanza (RUT, OneDrive, credenciales, atribución, placeholders) | BLOQUEA | pasa |
+| I7 traspaso: exactamente 1 vigente tras archivado | BLOQUEA | pasa |
+| IE1 ningún archivo de encargo fuera de un expediente | ADVIERTE | pasa (0 rutas; `migrado`: sí) |
+| IE2 fichas válidas | ADVIERTE | pasa (fichas: 16, válidas: 16, inválidas: 0, interrumpidas: 0) |
+| IE3 índice de encargos idéntico al regenerado | REPARA | pasa (0 filas cambiadas) |
+| IE4 raíz de `andamios/` sin archivos de encargo | ADVIERTE | pasa (0 rutas) |
+| F7.1 staging por rutas explícitas, sin disparo de I6 | BLOQUEA | pasa (4 rutas) |
+| F7.2 script del índice con código 0 | ADVIERTE | pasa |
+| F7.2 expediente de la sesión en el índice | — | informativo: `20261230_puntajes_y_2013` queda `auditado` y no `cerrado`, porque el traspaso v40 lo nombra sin la ruta completa del expediente |
+| F8 diff de distribución de los tres bloques de autoría | BLOQUEA | pasa |
+
+**renumeracion:** sin desplazamiento (k = 0). Patrón de entrada: `^[0-9]+\. ` (la última en disco abría con `301. `).
+
+### F3 — Rótulos
+
+**Catálogo aplicable (de la tabla v39): R3, R12.**
+
+| ID | Rótulo | Disparos | Texto resultante |
+|---|---|---:|---|
+| R3 | Cobertura "sesiones 1 a N" | 2 | `sesiones 1–39 (traspasos v01–v39)` → `sesiones 1–40 (traspasos v01–v40)`; `deltas s11–s39` → `deltas s11–s40` |
+| R12 | Recuento temático: columna N, denominador y porcentajes | 8 | siete filas recalculadas sobre 315 y fila Total 301 → 315 (tabla resultante abajo) |
+
+`catalogo no aplicable: R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R13 (11 de 13)`.
+
+**Cifras sin rótulo** en zonas declarativas: ninguna nueva (fuera de R3, R12 y las filas del resumen, el texto de esas zonas no cambió).
+
+**Columna Modelo** de la fila 40: `no registrado`, porque el paquete no lo declara.
+
+### F4 — Invariantes
+
+| # | Invariante | Resultado |
+|---|---|---|
+| I1 | Numeración contigua | verde: 1…315 sin huecos ni duplicados, solo sobre el Detalle cronológico |
+| I2 | Cuadratura | verde: las 41 filas del resumen suman 315 |
+| I2bis | Cuadratura temática | verde: la columna N suma 315; los % suman 100,1 por redondeo; cada una de las 14 entradas del tramo aparece una vez en `reparto`; ninguna categoría con N < 0 |
+| I3 | Filas del resumen | verde: 40 + 1 = 41 (40 de sesión y la fila «—» entre las sesiones 26 y 27) |
+| I4 | Sin magnitudes viejas | verde: `301` sobrevive en la entrada 301 y en la línea de delta de la Sesión 39 (Detalle cronológico); `v39`, en la fila de la sesión 39 del resumen. Todas históricas |
+| I5 | Sin autorreferencias | verde: las entradas no declaran cuántas son |
+| I6 | Gobernanza | verde: 0 RUT, 0 rutas absolutas de OneDrive, 0 credenciales, 0 líneas de atribución y 0 marcadores fuera de `ESTADO.md` en la copia y en lo staged |
+| I7 | Traspaso vigente | verde: v39 archivado con `git mv`, exactamente 1 vigente (v40) |
+
+### Clasificación temática resultante
+
+| Código | N° previo | Asignadas | N° | % |
+|---|---:|---:|---:|---:|
+| P | 30 | 3 | 33 | 10,5% |
+| UI | 104 | 2 | 106 | 33,7% |
+| D | 14 | 3 | 17 | 5,4% |
+| DOC | 74 | 3 | 77 | 24,4% |
+| REPO | 47 | 2 | 49 | 15,6% |
+| Infra | 16 | 1 | 17 | 5,4% |
+| DT | 16 | 0 | 16 | 5,1% |
+| Total | 301 | 14 | 315 | |
+
+### F4.1 y F7.2 — Expediente de encargo
+
+`adopto`: sí (16 expedientes). `migrado`: sí. `script`: sí. Fuera de `encargos/`: 0.
+`indice: al dia`.
+
+### F6 — Escáner
+
+`00_escanear_proyecto.R`: 81 carpetas, 479 archivos; snapshot `20261231_123430`; poda de 2 archivos del sello `20261229_170028`.
+
+### F7 — Commits
+
+**Hash de trabajo (F7.1):** `6cf71bb`, 4 rutas: tres decisiones de `activa/decisiones/` (`20261230_decision_estandares_2013.md`, `20261230_decision_marcas_2015.md`, `20261231_decision_marcas_2018.md`) y `andamios/20261231_pendientes_sesion40.md`.
+
+**Hash de documentación (F7.2):** `d86fbb6`: traspaso v40 (nuevo), traspaso v39 (archivado), backlog y seis salidas del escáner (2 alias modificados, 2 snapshots nuevos, 2 podados).
+
+### F8 — Distribución
+
+| Bloque | Destino | Resultado |
+|---|---|---|
+| TRASPASO | `traspasos/traspaso_cierre_v40.md` | idéntico |
+| BACKLOG_ENTRADAS | bloque `### Sesión 40` del backlog | idéntico (14 líneas) |
+| ESTADO | `activa/ESTADO.md` | idéntico (con marcadores) |
+
+`rm` del paquete ejecutado: única eliminación sancionada.
+
+### Lo que este cierre no verificó
+
+- Las cuatro dudas de la compuerta del traspaso v40 (copia de la máquina con macOS; apelaciones de Calbuco y Requínoa; aviso de `renv`; universo del total del país): registradas, ninguna ejecutada por este cierre.
+- Las cifras que el traspaso y las entradas declaran como autoría (baterías, md5 del sitio y de los parquet, auditoría contra la Agencia y censo): se distribuyen byte a byte, no se recuentan aquí.
+
+**Estado del push:** por publicar (push_autorizado: si).
