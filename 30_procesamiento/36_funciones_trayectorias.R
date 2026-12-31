@@ -86,6 +86,7 @@
 
 # aplicar_postergaciones(), que usa leer_olas_directorio() (D39-2).
 source(here::here("10_utils", "10_postergaciones.R"))
+source(here::here("10_utils", "10_utils.R"))           # numerador_pct(), afirmar_estudiantes_enteros() (D40-5)
 
 # ---- Constantes ------------------------------------------------------------
 
@@ -111,7 +112,7 @@ DECIMALES_PCT <- 1L
 # (D40-4). Los empates (un valor exactamente a la mitad de un décimo) se resuelven
 # hacia arriba, como REDONDEAR de Excel (sesión 32, duda D1 del encargo del
 # traslado: en coma flotante, 655 de 68.840 cifras eran empates que cada
-# plataforma resolvía distinto). Lo comprueba D16 para 2013.
+# plataforma resolvía distinto). Lo comprueba D16.
 
 # Clave de la serie consolidada de niveles y pruebas.
 NP_TODO <- "todo"
@@ -258,8 +259,8 @@ leer_insumos_trayectorias <- function() {
 # Filas con resultado por estándar (D36-1): los tres niveles publicados y una
 # suma de niveles coherente, con o sin marca de la Agencia. Una fila así sin
 # evaluados o con menos de UMBRAL_EVALUADOS detiene (aserción, no filtro).
-# Agrega la clave nivel_prueba y los numeradores crudos de Adecuado e
-# Insuficiente.
+# Agrega la clave nivel_prueba y los numeradores de Adecuado e Insuficiente, que
+# parten del número de estudiantes (numerador_pct(), 10_utils.R; D40-5).
 base_valida <- function(simce) {
   base <- simce |>
     dplyr::filter(
@@ -273,13 +274,15 @@ base_valida <- function(simce) {
     stop("base_valida(): ", sum(bajo_umbral), " fila(s) con resultado por estándar y menos de ",
          UMBRAL_EVALUADOS, " evaluados (D36-1: el umbral es aserción).", call. = FALSE)
   }
+  afirmar_estudiantes_enteros(base$nalu, base$palu_eda_ade, base$palu_eda_ele,
+                              base$palu_eda_ins, "base_valida()")
   base |>
     dplyr::mutate(
       rbd     = as.character(rbd),
       anio    = as.integer(anio),
       np      = paste0(nivel, "_", prueba),
-      num_ade = round(nalu * palu_eda_ade * ESCALA_PCT),
-      num_ins = round(nalu * palu_eda_ins * ESCALA_PCT)
+      num_ade = numerador_pct(nalu, palu_eda_ade),
+      num_ins = numerador_pct(nalu, palu_eda_ins)
     )
 }
 

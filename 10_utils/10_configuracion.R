@@ -69,14 +69,18 @@ SUMA_NIVELES_MIN <- 99
 SUMA_NIVELES_MAX <- 101
 UMBRAL_EVALUADOS <- 10
 
-# Escala de los numeradores de las dos páginas (D32-3 y D40-4). La Agencia publica
-# los porcentajes por nivel con un decimal y los evaluados como enteros: nalu ×
-# porcentaje × 10 es un entero exacto, y el redondeo se decide una sola vez, en
-# aritmética entera, igual en toda estación y en todo orden de suma. En 2013 los
-# porcentajes traen más decimales, pero cada uno es un número entero de
-# estudiantes sobre los evaluados: el numerador también es entero, y se recupera
-# redondeando el producto y no el porcentaje (D40-2).
+# Escala de los numeradores de las dos páginas (D32-3, D40-4 y D40-5). Cada
+# porcentaje que publica la Agencia es un número entero de estudiantes sobre los
+# evaluados, redondeado a un decimal (en 2013, con más decimales). El numerador se
+# arma con ese número de estudiantes y no con el porcentaje: así el redondeo se
+# decide una sola vez, en aritmética entera, igual en toda estación y en todo
+# orden de suma, y da la cifra de la Agencia. Un estudiante vale 100 × ESCALA_PCT,
+# de modo que numerador / evaluados = porcentaje × ESCALA_PCT.
 ESCALA_PCT <- 10L
+# Lo más que el redondeo a un decimal aleja un porcentaje publicado del exacto. Con
+# él, afirmar_estudiantes_enteros() comprueba que cada porcentaje corresponda a un
+# número entero de estudiantes (D40-5).
+MEDIO_DECIMO_PCT <- 0.05
 
 # Simbología adicional (D36-1 punto 2): una fila válida con marca es un resultado
 # con simbología adicional, y su motivo es el texto de su código. Código "2": el
@@ -111,3 +115,7 @@ CODIGOS_LITERALES_SIMBOLOGIA <- c(
   "Ajenas a la Agencia: Resultados no representativos" = "2",
   "Ajenas al Establecimiento: Resultados no representativos" = "3"
 )
+# En 2014, la base escribe «Alumnos insuficientes» en resultados con porcentaje y
+# con 13 a 296 evaluados. La Agencia los muestra con «**», el signo de las causas
+# ajenas al establecimiento: es el código 3 y no el 1 (D40-6).
+CODIGOS_LITERALES_2014 <- c("Alumnos insuficientes" = "3")

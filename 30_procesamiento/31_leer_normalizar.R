@@ -28,9 +28,9 @@
 #   palu_eda_ele  double     % en estándar elemental
 #   palu_eda_ins  double     % en estándar insuficiente
 #   marca         character  marca de la Agencia sobre el resultado por estándar,
-#                            tal como viene en la base: marca_eda_<prueba><nivel>_rbd
-#                            si la base la trae (solo 2014), si no
-#                            marca_<prueba><nivel>_rbd (D37-7)
+#                            tal como viene en la base: marca_<prueba><nivel>_rbd o,
+#                            si esa fila la trae, marca_eda_<prueba><nivel>_rbd,
+#                            que existe solo en 2014 (D40-6)
 #   preliminar    logical    TRUE si el año se leyó de un *_preliminar.xlsx (regla R3)
 #   simbologia    logical    TRUE si la fila tiene resultado por estándar
 #                            (fila_con_resultado()) y marca no vacía: resultado
@@ -241,10 +241,11 @@ message(sprintf("    OK: %d archivos detectados (%d por nivel), años %s.",
 # ============================================================================
 
 # Extrae las columnas base (rbd, nom_rbd, comuna y GSE) y las de la prueba, y asigna prueba="lect" o "mate".
-# La marca es la del resultado por estándar (D37-7): en 2014 la Agencia publicó
-# dos, marca_<prueba><nivel>_rbd para el puntaje promedio y
-# marca_eda_<prueba><nivel>_rbd para los estándares; desde 2015 publica solo la
-# primera. Si la base trae la de estándares, se usa esa.
+# La marca es la que la Agencia muestra junto al resultado por estándar (D40-6). En
+# 2014 la base trae dos columnas: marca_eda_<prueba><nivel>_rbd, que solo dice por
+# qué falta un resultado, y marca_<prueba><nivel>_rbd, que en los informes de la
+# Agencia acompaña al puntaje y también a los estándares. Se usa la primera si la
+# fila la trae y, si no, la segunda, que es la única desde 2015.
 extraer_prueba <- function(df_raw, nivel, prueba) {
   sufijo <- paste0(prueba, nivel)  # p. ej. "lect2m" o "mate4b"
 
@@ -254,7 +255,10 @@ extraer_prueba <- function(df_raw, nivel, prueba) {
   col_ins   <- paste0("palu_eda_ins_", sufijo, "_rbd")
   col_marca <- paste0("marca_",        sufijo, "_rbd")
   col_marca_eda <- paste0("marca_eda_", sufijo, "_rbd")
-  if (col_marca_eda %in% names(df_raw)) col_marca <- col_marca_eda
+  marca <- as.character(df_raw[[col_marca]])
+  if (col_marca_eda %in% names(df_raw)) {
+    marca <- dplyr::coalesce(as.character(df_raw[[col_marca_eda]]), marca)
+  }
 
   # Coerción defensiva: si el valor viene con coma decimal, normalizar
   # antes de as.numeric/as.integer.
@@ -272,7 +276,7 @@ extraer_prueba <- function(df_raw, nivel, prueba) {
     palu_eda_ade = to_num(df_raw[[col_ade]]),
     palu_eda_ele = to_num(df_raw[[col_ele]]),
     palu_eda_ins = to_num(df_raw[[col_ins]]),
-    marca        = as.character(df_raw[[col_marca]]),
+    marca        = marca,
     prueba       = prueba
   )
 }
@@ -280,10 +284,13 @@ extraer_prueba <- function(df_raw, nivel, prueba) {
 
 # Código del motivo de simbología a partir de la marca (D36-1 punto 2). Un
 # código numérico leído como "2.0" pasa a "2"; los textos literales de las
-# bases antiguas pasan a su código con CODIGOS_LITERALES_SIMBOLOGIA.
-codigo_simbologia <- function(marca) {
+# bases antiguas pasan a su código con CODIGOS_LITERALES_SIMBOLOGIA y, en 2014,
+# con lo que cambia CODIGOS_LITERALES_2014 (D40-6).
+codigo_simbologia <- function(marca, anio) {
   m <- sub("^([0-9]+)\\.0+$", "\\1", trimws(as.character(marca)))
-  literal <- unname(CODIGOS_LITERALES_SIMBOLOGIA[m])
+  literales <- CODIGOS_LITERALES_SIMBOLOGIA
+  if (anio == 2014L) literales[names(CODIGOS_LITERALES_2014)] <- CODIGOS_LITERALES_2014
+  literal <- unname(literales[m])
   ifelse(is.na(literal), m, literal)
 }
 
@@ -422,7 +429,7 @@ leer_una_base <- function(path, nivel, anio, estado, archivo) {
     df_largo$palu_eda_ade, df_largo$palu_eda_ele, df_largo$palu_eda_ins
   ) & marca_presente(df_largo$marca)
   df_largo$cod_simbologia <- ifelse(
-    df_largo$simbologia, codigo_simbologia(df_largo$marca), NA_character_
+    df_largo$simbologia, codigo_simbologia(df_largo$marca, anio), NA_character_
   )
   sin_motivo <- setdiff(
     unique(clave_motivo_simbologia(df_largo$cod_simbologia, anio)[df_largo$simbologia]),

@@ -253,8 +253,8 @@ datos_lst <- list(
   cod_grupo   = df_ord$cod_grupo,
   cod_depe2   = df_ord$cod_depe2,
   anio        = as.integer(df_ord$anio),
-  # Numeradores enteros (evaluados × porcentaje × ESCALA_PCT), sin redondear el
-  # porcentaje: el motor los suma y redondea una sola vez, al mostrar (D40-4).
+  # Numeradores enteros (estudiantes del nivel × 100 × ESCALA_PCT): el motor los
+  # suma y redondea una sola vez, al mostrar (D40-4 y D40-5).
   num_ade     = numerador_pct(df_ord$n_evaluados, df_ord$pct_adecuado),
   num_ele     = numerador_pct(df_ord$n_evaluados, df_ord$pct_elemental),
   num_ins     = numerador_pct(df_ord$n_evaluados, df_ord$pct_insuficiente),
@@ -293,7 +293,10 @@ leer_simce_con_resultado <- function() {
   valida <- fila_con_resultado(simce$palu_eda_ade, simce$palu_eda_ele,
                                simce$palu_eda_ins)
   afirmar_umbral_evaluados(simce$nalu, valida, "33_generar_html.R")
-  simce[valida, , drop = FALSE]
+  simce <- simce[valida, , drop = FALSE]
+  afirmar_estudiantes_enteros(simce$nalu, simce$palu_eda_ade, simce$palu_eda_ele,
+                              simce$palu_eda_ins, "33_generar_html.R")
+  simce
 }
 df_simce_valido <- leer_simce_con_resultado()
 

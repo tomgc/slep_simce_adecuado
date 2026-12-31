@@ -63,18 +63,25 @@
 #   M18 Los resultados con simbología de 2015 dicen que el significado de su
 #       código no está publicado, son los de las bases de ese año, y ningún otro
 #       año lo dice (D40-3).
-#   M19 Los porcentajes se redondean una sola vez, desde numeradores enteros: los
-#       de los Servicios Locales, las comunas y el país son los del cálculo hecho
-#       aquí desde simce_rbd.parquet, con un decimal y en puntos enteros (D40-4).
+#   M19 Los porcentajes se redondean una sola vez, desde el número de estudiantes:
+#       los tres niveles de los Servicios Locales, las comunas y el país son los del
+#       cálculo hecho aquí desde simce_rbd.parquet (D40-4 y D40-5).
+#   M20 El motor muestra, para cada establecimiento, los tres porcentajes que
+#       publica la Agencia de Calidad de la Educación, con su decimal (D40-5).
+#   M21 Todo porcentaje de los gráficos lleva un decimal, ninguno es más ancho que
+#       la barra que lo contiene y ninguno se oculta, a 1280 y 375 px (D40-5).
+#   M22 Los resultados con simbología de 2014 son los que la base de la Agencia
+#       marca junto al puntaje, y su motivo es el del signo con que la Agencia los
+#       muestra (D40-6).
 #
 # Insumos:  40_salidas/motor_comparacion.html (correr antes el paso 33), o la
 #           ruta que se pase como primer argumento;
-#           20_insumos/simce/{2m,4b}/ (M3 y M18);
+#           20_insumos/simce/{2m,4b}/ (M3, M18 y M22);
 #           20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv (M17);
-#           40_salidas/intermedios/simce_rbd.parquet y sleps_chile.parquet (M19);
+#           40_salidas/intermedios/simce_rbd.parquet y sleps_chile.parquet (M19 y M20);
 #           30_procesamiento/33_motor_template.html, 33_fragmento_sitio.html y
 #           10_utils/10_html.R (M2).
-# Requiere: chromote y Chrome (M4 a M16 y M19 leen el motor en el navegador).
+# Requiere: chromote y Chrome (M4 a M16 y M19 a M21 leen el motor en el navegador).
 # Salida:   el informe en consola, una línea por prueba. No escribe archivos en
 #           el árbol; M7 y M8 escriben un HTML de control en tempdir() y lo
 #           borran al leerlo.
@@ -1381,16 +1388,16 @@ comprobar(
     if (m18_ctl_detecta) "detectado" else "no detectado")
 )
 
-# ---- M19. Cada porcentaje se redondea una sola vez (D40-4) ----
+# ---- M19. Cada porcentaje se redondea una sola vez (D40-4 y D40-5) ----
 
 # Para cada Servicio Local, cada comuna y el país, en cada nivel, prueba y año,
-# con la casilla de simbología desmarcada y marcada: el Adecuado y el Insuficiente
-# con un decimal y en puntos enteros, y los estudiantes evaluados, que entrega el
-# motor, contra el cálculo hecho aquí desde simce_rbd.parquet, sin pasar por
-# 10_utils.R. Los tres niveles suman 100: si no hay Elemental y los otros dos
-# redondean hacia arriba, Insuficiente cede el décimo. Control: con el cálculo de aquí
-# redondeado dos veces, como hacía el motor antes de D40-4, tiene que haber
-# diferencias en el decimal y en el entero.
+# con la casilla de simbología desmarcada y marcada: los tres porcentajes y los
+# estudiantes evaluados que entrega el motor, contra el cálculo hecho aquí desde
+# simce_rbd.parquet, sin pasar por 10_utils.R. Los tres niveles suman entre 99,9 y
+# 100,1. Controles: con el porcentaje publicado en lugar de los estudiantes, y con
+# Elemental calculado por resta (las dos reglas de D40-4 que reemplaza D40-5),
+# tiene que haber diferencias.
+HOLGURA_SUMA_NIVELES <- 0.1
 JS_M19 <- "(() => { const antes = SimceData.getExcluirSimb(); const filas = [];
   const T = SimceData.SLEPS.map(e => ['S' + e.cod_slep, { kind: 'slep', rbds: e.rbds }])
     .concat(DATA.comunas.map(c => ['C' + c.cod, { kind: 'comuna', comunas: [String(c.cod)] }]))
@@ -1398,47 +1405,166 @@ JS_M19 <- "(() => { const antes = SimceData.getExcluirSimb(); const filas = [];
   for (const ex of [false, true]) { SimceData.setExcluirSimb(ex);
     for (const [id, t] of T) for (const nv of ['4b', '2m']) for (const pr of ['lect', 'mate'])
       for (const p of SimceData.generateSeriesGseCombinado(t, DATA.meta.niveles[nv], DATA.meta.pruebas[pr]))
-        if (p.pct != null) filas.push([id, +ex, nv, pr, p.year, p.n_eval, p.pct, p.pct_ele, p.pct_ins, p.ent_ade, p.ent_ins].join(','));
+        if (p.pct != null) filas.push([id, +ex, nv, pr, p.year, p.n_eval, p.pct, p.pct_ele, p.pct_ins].join(','));
   }
   SimceData.setExcluirSimb(antes); return filas.join('\\n'); })()"
-m19 <- intentar({
+# Filas con resultado por estándar (D36-1), escritas aquí por cuenta propia.
+filas_con_resultado_propias <- function() {
   d <- as.data.frame(arrow::read_parquet(here::here("40_salidas", "intermedios", "simce_rbd.parquet")))
   suma <- d$palu_eda_ade + d$palu_eda_ele + d$palu_eda_ins
-  d <- d[!is.na(suma) & suma >= SUMA_NIVELES_MIN & suma <= SUMA_NIVELES_MAX & !is.na(d$cod_grupo), ]
-  d$a <- round(d$nalu * d$palu_eda_ade * 10); d$i <- round(d$nalu * d$palu_eda_ins * 10)
+  d[!is.na(suma) & suma >= SUMA_NIVELES_MIN & suma <= SUMA_NIVELES_MAX & !is.na(d$cod_grupo), ]
+}
+# Décimos de punto de `parte` sobre `total`, enteros, con los empates hacia arriba.
+decimos <- function(parte, total) floor((2000 * parte + total) / (2 * total))
+distinto <- function(v, w) sum(is.na(v) | abs(v - w) > 1e-6)
+m19 <- intentar({
+  d <- filas_con_resultado_propias()
+  d$a <- round(d$nalu * d$palu_eda_ade / 100)
+  d$e <- round(d$nalu * d$palu_eda_ele / 100)
+  d$i <- round(d$nalu * d$palu_eda_ins / 100)
+  d$a_publicado <- round(d$nalu * d$palu_eda_ade * 10)   # milésimos de estudiante
   sl <- as.data.frame(arrow::read_parquet(here::here("40_salidas", "intermedios", "sleps_chile.parquet")))
   d$slep <- sl$cod_slep[match(as.character(d$rbd), as.character(sl$rbd))]
   unidades <- rbind(cbind(d, id = paste0("C", d$cod_com_rbd)), cbind(d, id = "N"),
                     cbind(d[!is.na(d$slep), ], id = paste0("S", d$slep[!is.na(d$slep)])))
   propio <- do.call(rbind, lapply(0:1, function(ex) {
     u <- if (ex == 1L) unidades[!unidades$simbologia, ] else unidades
-    g <- stats::aggregate(u[c("nalu", "a", "i")], u[c("id", "nivel", "prueba", "anio")], sum)
+    g <- stats::aggregate(u[c("nalu", "a", "e", "i", "a_publicado")], u[c("id", "nivel", "prueba", "anio")], sum)
     g$ex <- ex; g
   }))
-  una_vez <- function(num, den, k) floor((2 * num + den * k) / (2 * den * k))   # k = 1, décimos; k = 10, enteros
   propio$llave <- paste(propio$id, propio$ex, propio$nivel, propio$prueba, propio$anio)
   motor <- utils::read.csv(text = con_motor(RUTA_MOTOR, ANCHO_PNG, ALTO_VENTANA, function(s) js(s, JS_M19)), header = FALSE,
-                           col.names = c("id", "ex", "nivel", "prueba", "anio", "n", "ade", "ele", "ins", "e_ade", "e_ins"),
-                           colClasses = c("character", "integer", "character", "character", rep("numeric", 7)))
-  x <- merge(transform(motor, llave = paste(id, ex, nivel, prueba, anio))[c("llave", "n", "ade", "ele", "ins", "e_ade", "e_ins")],
-             propio[c("llave", "nalu", "a", "i")], by = "llave")
-  distinto <- function(v, w) sum(is.na(v) | abs(v - w) > 1e-6)
-  dos <- function(num, k) floor(round(num / x$nalu / 10, 2) * 10 / k + 0.5 + 1e-9)
-  uno_dec <- floor(x$a / x$nalu + 0.5 + 1e-9)
-  list(filas = nrow(x), motor = nrow(motor), propio = nrow(propio),
-       n = distinto(x$n, x$nalu), suma = sum(abs(x$ade + x$ele + x$ins - 100) > 1e-6 | x$ele < 0),
-       decimo = distinto(x$ade * 10, una_vez(x$a, x$nalu, 1)) + distinto(x$ins * 10, pmin(una_vez(x$i, x$nalu, 1), 1000 - una_vez(x$a, x$nalu, 1))),
-       entero = distinto(x$e_ade, una_vez(x$a, x$nalu, 10)) + distinto(x$e_ins, una_vez(x$i, x$nalu, 10)),
-       ctl_decimo = distinto(dos(x$a, 1), una_vez(x$a, x$nalu, 1)),
-       ctl_entero = distinto(floor(uno_dec / 10 + 0.5), una_vez(x$a, x$nalu, 10)))
+                           col.names = c("id", "ex", "nivel", "prueba", "anio", "n", "ade", "ele", "ins"),
+                           colClasses = c("character", "integer", "character", "character", rep("numeric", 5)))
+  x <- merge(transform(motor, llave = paste(id, ex, nivel, prueba, anio))[c("llave", "n", "ade", "ele", "ins")],
+             propio[c("llave", "nalu", "a", "e", "i", "a_publicado")], by = "llave")
+  suma <- x$ade + x$ele + x$ins
+  list(filas = nrow(x), motor = nrow(motor), propio = nrow(propio), n = distinto(x$n, x$nalu),
+       ade = distinto(x$ade * 10, decimos(x$a, x$nalu)), ele = distinto(x$ele * 10, decimos(x$e, x$nalu)),
+       ins = distinto(x$ins * 10, decimos(x$i, x$nalu)),
+       suma = sum(abs(suma - 100) > HOLGURA_SUMA_NIVELES + 1e-6), no_cien = sum(abs(suma - 100) > 1e-6),
+       ctl_publicado = distinto(decimos(x$a_publicado / 1000, x$nalu), decimos(x$a, x$nalu)),
+       ctl_resta = distinto(1000 - decimos(x$a, x$nalu) - decimos(x$i, x$nalu), decimos(x$e, x$nalu)))
 })
 comprobar(
-  "M19", "Adecuado e Insuficiente se redondean una sola vez en los Servicios Locales, las comunas y el país, con un decimal y sin él, y los tres niveles suman 100",
-  !es_error(m19) && m19$filas > 0 && m19$filas == m19$motor && m19$filas == m19$propio &&
-    m19$n == 0 && m19$suma == 0 && m19$decimo == 0 && m19$entero == 0 && m19$ctl_decimo > 0 && m19$ctl_entero > 0,
+  "M19", "Los tres niveles se redondean una sola vez, desde el número de estudiantes, en los Servicios Locales, las comunas y el país",
+  !es_error(m19) && m19$filas > 0 && m19$filas == m19$motor && m19$filas == m19$propio && m19$n == 0 &&
+    m19$ade == 0 && m19$ele == 0 && m19$ins == 0 && m19$suma == 0 && m19$ctl_publicado > 0 && m19$ctl_resta > 0,
   if (es_error(m19)) mensaje(m19) else sprintf(
-    "%d puntos (motor %d, cálculo propio %d); distintos: evaluados %d, decimal %d, entero %d; no suman 100: %d; control con doble redondeo: decimal %d, entero %d",
-    m19$filas, m19$motor, m19$propio, m19$n, m19$decimo, m19$entero, m19$suma, m19$ctl_decimo, m19$ctl_entero)
+    "%d puntos (motor %d, cálculo propio %d); distintos: evaluados %d, Adecuado %d, Elemental %d, Insuficiente %d; suman 99,9 o 100,1: %d, fuera de eso: %d; controles: con el porcentaje publicado %d, con Elemental por resta %d",
+    m19$filas, m19$motor, m19$propio, m19$n, m19$ade, m19$ele, m19$ins, m19$no_cien, m19$suma, m19$ctl_publicado, m19$ctl_resta)
+)
+
+# ---- M20. Cada establecimiento muestra las cifras de la Agencia (D40-5) ----
+
+# En el motor se leen los establecimientos del Servicio Local Costa Central y una
+# muestra fija del país (leerlos todos recorrería la tabla miles de veces): los
+# tres porcentajes de generateSeriesByEstab() contra los de la base de la Agencia,
+# con un decimal. En R se cubren todas las filas: redondear una vez desde el número
+# de estudiantes devuelve el porcentaje publicado. Ningún RBD va al informe.
+# Control: con Elemental calculado por resta tiene que haber diferencias.
+SEMILLA_M20    <- 20261231L
+N_MUESTRA_M20  <- 200L   # establecimientos del resto del país
+COD_SLEP_M20   <- 503L   # SLEP Costa Central
+m20 <- intentar({
+  d <- filas_con_resultado_propias()
+  pub <- function(x) floor(x * 10 + 0.5 + 1e-6)   # la base trae un decimal; 2013, más
+  todas <- c(ade = distinto(decimos(round(d$nalu * d$palu_eda_ade / 100), d$nalu), pub(d$palu_eda_ade)),
+             ele = distinto(decimos(round(d$nalu * d$palu_eda_ele / 100), d$nalu), pub(d$palu_eda_ele)),
+             ins = distinto(decimos(round(d$nalu * d$palu_eda_ins / 100), d$nalu), pub(d$palu_eda_ins)))
+  sl <- as.data.frame(arrow::read_parquet(here::here("40_salidas", "intermedios", "sleps_chile.parquet")))
+  propios <- intersect(as.character(sl$rbd[as.integer(sl$cod_slep) == COD_SLEP_M20]), as.character(d$rbd))
+  otros <- sort(setdiff(unique(as.character(d$rbd)), propios))
+  set.seed(SEMILLA_M20); elegidos <- c(propios, sample(otros, N_MUESTRA_M20))
+  expr <- sprintf("(() => { const o = []; for (const rbd of %s) for (const nv of ['4b', '2m']) for (const pr of ['lect', 'mate'])
+    for (const p of SimceData.generateSeriesByEstab({ rbd, nivel: DATA.meta.niveles[nv], prueba: DATA.meta.pruebas[pr] }))
+      if (p.pct != null) o.push([rbd, nv, pr, p.year, p.pct, p.pct_ele, p.pct_ins].join(',')); return o.join('\\n'); })()",
+    jsonlite::toJSON(elegidos))
+  motor <- utils::read.csv(text = con_motor(RUTA_MOTOR, ANCHO_PNG, ALTO_VENTANA, function(s) js(s, expr)), header = FALSE,
+                           col.names = c("rbd", "nivel", "prueba", "anio", "m_ade", "m_ele", "m_ins"),
+                           colClasses = c("character", "character", "character", rep("numeric", 4)))
+  d$rbd <- as.character(d$rbd)
+  base <- d[d$rbd %in% elegidos, ]
+  x <- merge(motor, base, by = c("rbd", "nivel", "prueba", "anio"))
+  list(propios = length(propios), filas = nrow(x), motor = nrow(motor), base = nrow(base), total = nrow(d), todas = sum(todas),
+       ade = distinto(x$m_ade * 10, pub(x$palu_eda_ade)), ele = distinto(x$m_ele * 10, pub(x$palu_eda_ele)),
+       ins = distinto(x$m_ins * 10, pub(x$palu_eda_ins)),
+       ctl = distinto(1000 - pub(x$palu_eda_ade) - pub(x$palu_eda_ins), pub(x$palu_eda_ele)))
+})
+comprobar(
+  "M20", "Cada establecimiento muestra los tres porcentajes que publica la Agencia de Calidad de la Educación, con su decimal",
+  !es_error(m20) && m20$propios > 0 && m20$filas > 0 && m20$filas == m20$motor && m20$filas == m20$base && m20$todas == 0 &&
+    m20$ade == 0 && m20$ele == 0 && m20$ins == 0 && m20$ctl > 0,
+  if (es_error(m20)) mensaje(m20) else sprintf(
+    "%d resultados de %d establecimientos en el motor; distintos: Adecuado %d, Elemental %d, Insuficiente %d; en las %d filas de la base, distintos %d; control con Elemental por resta: %d",
+    m20$filas, m20$propios + N_MUESTRA_M20, m20$ade, m20$ele, m20$ins, m20$total, m20$todas, m20$ctl)
+)
+
+# ---- M21. Los porcentajes de los gráficos llevan un decimal y caben (D40-5) ----
+
+# Lee los rótulos de la comparación (con los tres niveles a la vista) y del
+# panorama. Los de los ejes quedan fuera: son las marcas de 0 a 100. Control: un
+# rótulo sin decimal plantado tiene que contarse.
+ANCHOS_M21 <- c(1280L, 375L)
+JS_M21 <- "(() => { const r = { n: 0, sin_decimal: 0, anchos: 0, ocultos: document.querySelectorAll('svg [data-oculta]').length };
+  document.querySelectorAll('svg.sparkline-svg, svg.bars-svg, svg.panorama-svg').forEach(s => {
+    const cajas = [...s.querySelectorAll('rect')].map(q => q.getBBox());
+    [...s.querySelectorAll('text')].filter(t => /%/.test(t.textContent) && !t.closest('.tick')).forEach(t => {
+      r.n++; if (!/^([AEI] )?\\d{1,3},\\d%[^\\d%]*$/.test(t.textContent)) r.sin_decimal++;
+      const b = t.getBBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      const q = cajas.find(c => cx > c.x && cx < c.x + c.width && cy > c.y && cy < c.y + c.height);
+      if (q && !s.classList.contains('sparkline-svg') && b.width > q.width) r.anchos++;
+    }); }); return JSON.stringify(r); })()"
+JS_TRES_NIVELES <- "[...document.querySelectorAll('button')].find(b => b.innerText.trim().startsWith('Mostrar niveles')).click()"
+JS_PLANTAR_ENTERO <- "(() => { const t = [...document.querySelectorAll('svg.sparkline-svg text')].find(x => /%/.test(x.textContent)); t.dataset.antes = t.textContent; t.textContent = '35%'; })()"
+m21 <- intentar(do.call(rbind, lapply(ANCHOS_M21, function(ancho) {
+  comp <- con_motor(RUTA_MOTOR, ancho, ALTO_VENTANA, function(s) {
+    js(s, JS_TRES_NIVELES); Sys.sleep(ESPERA_CLIC_S); cuadro(s)
+    m <- js_json(s, JS_M21); js(s, JS_PLANTAR_ENTERO)
+    c(m, ctl = js_json(s, JS_M21)$sin_decimal - m$sin_decimal)
+  })
+  pano <- con_motor(RUTA_MOTOR, ancho, ALTO_VENTANA, function(s) c(js_json(s, JS_M21), ctl = 1),
+                    hash = "#panorama", esperar_js = JS_ESPERA_PANORAMA)
+  rbind(data.frame(vista = "comparación", ancho = ancho, comp), data.frame(vista = "panorama", ancho = ancho, pano))
+})))
+comprobar(
+  "M21", "Todo porcentaje de los gráficos lleva un decimal, cabe en su barra y ninguno se oculta, a 1280 y 375 px",
+  !es_error(m21) && all(m21$n > 0) && all(m21$sin_decimal == 0) && all(m21$anchos == 0) && all(m21$ocultos == 0) && all(m21$ctl == 1),
+  if (es_error(m21)) mensaje(m21) else paste(sprintf("%s %d: %d rótulos, sin decimal %d, más anchos que su barra %d, ocultos %d, control %d",
+    m21$vista, m21$ancho, m21$n, m21$sin_decimal, m21$anchos, m21$ocultos, m21$ctl), collapse = "; ")
+)
+
+# ---- M22. Las marcas de 2014 son las que muestra la Agencia (D40-6) ----
+
+# Sobre el JSON del motor y las dos bases de 2014, sin pasar por el paso 31: los
+# resultados con simbología de ese año son los que traen porcentaje y marca junto
+# al puntaje. El texto de la base decide el código: 2 para las causas ajenas a la
+# Agencia (que ella muestra con «*») y 3 para «Alumnos insuficientes» (con «**»).
+# Control: con el código 1 para «Alumnos insuficientes» tiene que haber diferencia.
+SIGNO_2014 <- c("Ajenas a la Agencia: Resultados no representativos" = "2", "Alumnos insuficientes" = "3")
+m22 <- intentar({
+  j <- extraer_json_motor(html)
+  cod <- as.character(unlist(j$simbologia$cod))[as.integer(unlist(j$simbologia$anio)) == 2014L]
+  marcas <- unlist(lapply(c("2m", "4b"), function(nv) {
+    d <- readxl::read_excel(file.path(CARPETA_SIMCE, nv, sprintf("simce%s2014_rbd_final.xlsx", nv)), col_types = "text")
+    names(d) <- tolower(names(d))
+    unlist(lapply(c("lect", "mate"), function(p) {
+      s <- rowSums(sapply(c("ade", "ele", "ins"), function(z) as.numeric(d[[sprintf("palu_eda_%s_%s%s_rbd", z, p, nv)]])))
+      m <- trimws(d[[sprintf("marca_%s%s_rbd", p, nv)]])
+      m[!is.na(s) & s >= SUMA_NIVELES_MIN & s <= SUMA_NIVELES_MAX & !is.na(m) & nzchar(m)]
+    }))
+  }))
+  con_uno <- replace(SIGNO_2014, "Alumnos insuficientes", "1")
+  list(motor = c(table(cod)), base = c(table(unname(SIGNO_2014[marcas]), useNA = "ifany")),
+       ctl = c(table(unname(con_uno[marcas]), useNA = "ifany")))
+})
+comprobar(
+  "M22", "Los resultados con simbología de 2014 son los que la Agencia marca, con el motivo del signo que muestra",
+  !es_error(m22) && length(m22$motor) > 0 && identical(m22$motor, m22$base) && !identical(m22$motor, m22$ctl),
+  if (es_error(m22)) mensaje(m22) else sprintf(
+    "por código en el motor %s y en las bases %s; control con el código 1: %s",
+    paste(names(m22$motor), m22$motor, sep = ": ", collapse = ", "), paste(names(m22$base), m22$base, sep = ": ", collapse = ", "),
+    if (!identical(m22$motor, m22$ctl)) "detectado" else "no detectado")
 )
 
 # ---- Salida ----------------------------------------------------------------

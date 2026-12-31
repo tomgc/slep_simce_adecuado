@@ -14,8 +14,8 @@
 # generador y el HTML escrito, y D14, que comprueba la regla de filas del motor
 # de D36-1 (todo resultado por estándar, con o sin simbología adicional de la
 # Agencia; las filas en ceros quedan fuera). D15 (D40-2) comprueba que sumar 2013
-# a la serie no mueve ninguna cifra desde 2014, y D16, que las de 2013 salen del
-# número de estudiantes, sin redondear dos veces.
+# a la serie no mueve ninguna cifra desde 2014, y D16 (D40-5), que las de todos los
+# años salen del número de estudiantes, sin redondear dos veces.
 # C1 a C5 (sesión 35) comprueban las cohortes por traspasar de la decisión
 # D35-2 (20260924_decision_referente_traspasos.md), R1 a R4, el rótulo y la
 # marca de ola del referente de la decisión D35-1 (misma decisión), y R5 y R6
@@ -381,7 +381,16 @@ comprobar(
 # referente: el cotejo se hace sin las unidades futuras (incluir_futuras =
 # FALSE, sesión 35), sobre el mismo universo de siempre; C3 comprueba que
 # agregarlas no cambia esas filas. También trae la serie desde 2014: el cotejo se
-# hace sin 2013, y D15 comprueba que agregarlo no cambia las demás cifras.
+# hace sin 2013, y D15 comprueba que agregarlo no cambia las demás cifras. Y el
+# mockup multiplicaba los evaluados por el porcentaje publicado, sin pasar por el
+# número de estudiantes (D40-5): el DATA del cotejo se arma con esa regla, para
+# comprobar universos, claves y agregación. Las cifras de la vista las comprueba D16.
+con_numerador_del_mockup <- function(expr) {
+  vigente <- numerador_pct
+  on.exit(assign("numerador_pct", vigente, envir = globalenv()), add = TRUE)
+  assign("numerador_pct", function(nalu, pct) round(nalu * pct * ESCALA_PCT), envir = globalenv())
+  force(expr)
+}
 
 M <- jsonlite::fromJSON(extraer_data(RUTA_MOCKUP), simplifyVector = TRUE)
 a_df <- function(m, columnas) {
@@ -410,14 +419,14 @@ cotejar <- function(gen, mock, claves) {
 }
 insumos_14 <- insumos
 insumos_14$simce <- filter(insumos$simce, anio >= min(M$anios))
-DATA_M  <- construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE,
-                                        incluir_futuras = FALSE)
+DATA_M  <- con_numerador_del_mockup(
+  construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE, incluir_futuras = FALSE))
 c_datos <- cotejar(DATA_M$datos, mock_datos, c("id", "anio", "np", "g", "panel"))
 c_nube  <- cotejar(DATA_M$nube, mock_nube, c("com", "anio", "np", "g"))
 
 ctx <- V8::v8()
 ctx$assign("a", extraer_data(RUTA_MOCKUP))
-ctx$assign("b", datos_a_json(construir_datos_trayectorias(insumos_14, incluir_futuras = FALSE)))
+ctx$assign("b", datos_a_json(con_numerador_del_mockup(construir_datos_trayectorias(insumos_14, incluir_futuras = FALSE))))
 ctx$assign("r", datos_a_json(construir_datos_trayectorias(insumos)))
 ctx$eval("var A=JSON.parse(a), B=JSON.parse(b), R=JSON.parse(r);")
 iguales_js <- vapply(c("anios", "meta", "nac", "comunas"), function(k) {
@@ -425,7 +434,7 @@ iguales_js <- vapply(c("anios", "meta", "nac", "comunas"), function(k) {
 }, logical(1))
 
 comprobar(
-  "D10", "Fidelidad al mockup de la sesión 30: mismas filas; solo difieren empates de redondeo",
+  "D10", "Fidelidad al mockup de la sesión 30, con su numerador: mismas filas; solo difieren empates de redondeo",
   all(iguales_js) && c_datos$faltan == 0 && c_nube$faltan == 0 &&
     c_datos$n_dif == 0 && c_nube$n_dif == 0 &&
     c_datos$no_empate == 0 && c_nube$no_empate == 0,
@@ -528,16 +537,14 @@ comprobar(
 # exactamente las filas con resultado y marca de la Agencia (simbología
 # adicional) del recuento independiente: la sonda S1 del encargo
 # 20261109_inclusion_resultados_simbologia, que cuenta sobre los 18 xlsx sin
-# pasar por el pipeline, y el recuento de esta batería sobre el parquet. Desde
-# D37-7 (encargo 20261218_simbologia_2014), la marca de 2014 es la de los
-# estándares (marca_eda_*), que ninguna fila con resultado trae: la sonda
-# 50_sonda_marcas.R de ese encargo cuenta 1.699 filas con simbología, las 2.008
-# de la sonda S1 menos las 309 de 2014 con la marca del puntaje. Desde D40-2 se
+# pasar por el pipeline, y el recuento de esta batería sobre el parquet. Entre
+# D37-7 y D40-6 las 309 de 2014 no contaban; desde D40-6 vuelven a contar, porque la
+# Agencia las muestra marcadas, y el total es el de la sonda S1, 2.008. Desde D40-2 se
 # suman las 15.567 filas válidas de las dos bases de 2013, 132 con simbología,
 # contadas sobre los archivos de texto sin pasar por el pipeline (sonda
 # 50_sonda_2013.R del encargo 20261230_puntajes_y_2013).
 ESPERADO_FILAS_VALIDAS <- 142353L + 15567L
-ESPERADO_FILAS_SIMB    <- 1699L + 132L
+ESPERADO_FILAS_SIMB    <- 2008L + 132L
 
 ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
 simb_base  <- sum(!is.na(base_g$marca))
@@ -596,43 +603,42 @@ comprobar(
           identical(con_2013, sin_2013), !identical(plantado_15, sin_2013))
 )
 
-# ---- D16. Las cifras de 2013 salen del número de estudiantes (D40-2) ---------
-# En 2013 los porcentajes traen más de un decimal: cada uno es un número entero de
-# estudiantes sobre los evaluados. Aquí se recuentan esos estudiantes por cuenta
-# propia, se suman por unidad y por comuna, y el porcentaje se redondea una sola
-# vez. Control positivo: con el porcentaje de cada establecimiento redondeado
-# antes de sumar, varias cifras se corren un décimo.
+# ---- D16. Las cifras salen del número de estudiantes (D40-2 y D40-5) --------
+# Cada porcentaje de la Agencia es un número entero de estudiantes sobre los
+# evaluados, publicado con un decimal (2013 trae más). Aquí se recuentan esos
+# estudiantes por cuenta propia en todos los años, se suman por unidad y por
+# comuna, y el porcentaje se redondea una sola vez. Control positivo: con el
+# porcentaje publicado, redondeado a un decimal, en lugar de los estudiantes,
+# varias cifras se corren un décimo.
 
-pct_2013 <- function(d, claves, redondeado = FALSE) {
-  p <- function(x) if (redondeado) round(x, 1) else x
+pct_propio <- function(d, claves, publicado = FALSE) {
   un_decimal <- function(parte, total) floor((2000 * parte + total) / (2 * total)) / 10
+  parte <- function(n, x) if (publicado) n * round(x, 1) / 100 else round(n * x / 100)
   d |>
-    filter(anio == 2013L) |>
     summarise(.by = all_of(claves),
-              a = if (redondeado) sum(nalu * p(palu_eda_ade)) / 100 else sum(round(nalu * palu_eda_ade / 100)),
-              i = if (redondeado) sum(nalu * p(palu_eda_ins)) / 100 else sum(round(nalu * palu_eda_ins / 100)),
+              a = sum(parte(nalu, palu_eda_ade)), i = sum(parte(nalu, palu_eda_ins)),
               t = sum(nalu)) |>
     mutate(a = un_decimal(a, t), i = un_decimal(i, t))
 }
-distintas_2013 <- function(redondeado) {
+distintas_propias <- function(publicado) {
   propias <- bind_rows(
     base_g |> inner_join(mutate(catalogo, rbd = as.character(rbd)), by = "rbd") |>
-      rename(id = cod_slep) |> pct_2013(c("id", "anio", "np"), redondeado),
-    municipal_ind |> mutate(id = ID_REFERENTE) |> pct_2013(c("id", "anio", "np"), redondeado),
-    base_g |> inner_join(rbd_fut_ind, by = "rbd") |> pct_2013(c("id", "anio", "np"), redondeado)
+      rename(id = cod_slep) |> pct_propio(c("id", "anio", "np"), publicado),
+    municipal_ind |> mutate(id = ID_REFERENTE) |> pct_propio(c("id", "anio", "np"), publicado),
+    base_g |> inner_join(rbd_fut_ind, by = "rbd") |> pct_propio(c("id", "anio", "np"), publicado)
   )
-  nube <- municipal_ind |> rename(com = cod_com_rbd) |> pct_2013(c("com", "anio", "np"), redondeado)
+  nube <- municipal_ind |> rename(com = cod_com_rbd) |> pct_propio(c("com", "anio", "np"), publicado)
   x <- inner_join(filas_t, propias, by = c("id", "anio", "np"))
   y <- inner_join(filter(DATA$nube, g == GSE_TOTAL, np != NP_TODO), nube, by = c("com", "anio", "np"))
   c(comparadas = nrow(x) + nrow(y), esperadas = nrow(propias) + nrow(nube),
     distintas = sum(abs(x$ade - x$a) > PASO_PCT / 2 | abs(x$ins - x$i) > PASO_PCT / 2) +
       sum(abs(y$ade - y$a) > PASO_PCT / 2 | abs(y$ins - y$i) > PASO_PCT / 2))
 }
-d16 <- distintas_2013(FALSE); d16_ctl <- distintas_2013(TRUE)
+d16 <- distintas_propias(FALSE); d16_ctl <- distintas_propias(TRUE)
 comprobar(
-  "D16", "Las cifras de 2013 salen del número de estudiantes de cada establecimiento, con un solo redondeo",
+  "D16", "Las cifras de todos los años salen del número de estudiantes de cada establecimiento, con un solo redondeo",
   d16[["comparadas"]] > 0 && d16[["comparadas"]] == d16[["esperadas"]] && d16[["distintas"]] == 0 && d16_ctl[["distintas"]] > 0,
-  sprintf("%d de %d cifras de unidades y comunas comparadas; distintas %d; control con doble redondeo: %d distintas",
+  sprintf("%d de %d cifras de unidades y comunas comparadas; distintas %d; control con el porcentaje publicado: %d distintas",
           d16[["comparadas"]], d16[["esperadas"]], d16[["distintas"]], d16_ctl[["distintas"]])
 )
 
@@ -833,8 +839,7 @@ comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrit
 # contaban por la comuna de la fila más reciente en simce_rbd (479, 407 y 408,
 # con 12 de los 17 cerrados dentro). Con la regla de filas de D36-1 (encargo
 # 20261109_inclusion_resultados_simbologia) el referente gana los 34
-# establecimientos cuyo único resultado de 2014 traía la marca del puntaje (que
-# desde D37-7 no cuenta como simbología adicional; siguen en el referente): los
+# establecimientos cuyo único resultado de 2014 traía marca de la Agencia: los
 # valores pasan de 1.299, 1.282 y 475/406/401 a 1.333, 1.316 y 491/417/408,
 # según un recuento independiente sobre los xlsx, el directorio, el listado de
 # Servicios Locales y el catálogo de olas (log del encargo, FASE T2). Desde

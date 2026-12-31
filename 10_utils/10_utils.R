@@ -8,6 +8,9 @@
 #     SUMA_NIVELES_MAX; D36-1). La regla única de filas del motor y la vista.
 #   - marca_presente(marca): TRUE si la Agencia puso marca en la fila. Una fila
 #     con resultado y marca es un resultado con simbología adicional (D36-1).
+#   - estudiantes_nivel(nalu, pct): el número de estudiantes de un nivel (D40-5).
+#   - afirmar_estudiantes_enteros(...): detiene si un porcentaje no es un número
+#     entero de estudiantes (D40-5).
 #   - clave_motivo_simbologia(cod, anio): el nombre, en MOTIVOS_SIMBOLOGIA, del
 #     motivo de un código; en 2015 es otro, porque la Agencia no publicó el
 #     significado de sus códigos (D40-3).
@@ -20,12 +23,12 @@
 #     insuficiente ponderado por número de evaluados sobre las filas con
 #     resultado, con o sin marca, y suma los subtotales de las filas con
 #     simbología adicional (n_estab_simb, n_evaluados_simb, num_*_simb).
-#   - .tests_agregar_ponderado(): pruebas inline de agregar_ponderado() (nueve
+#   - .tests_agregar_ponderado(): pruebas inline de agregar_ponderado() (diez
 #     casos), que se corren a mano desde la consola.
 #
 # Requiere las constantes de 10_utils/10_configuracion.R (SUMA_NIVELES_MIN,
-# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ESCALA_PCT, ANIO_MARCAS_SIN_GLOSA), cargado
-# antes.
+# SUMA_NIVELES_MAX, UMBRAL_EVALUADOS, ESCALA_PCT, MEDIO_DECIMO_PCT,
+# ANIO_MARCAS_SIN_GLOSA), cargado antes.
 #
 # Convención: paquetes prefijados (dplyr::, tibble::). Sin library() acá.
 # ----------------------------------------------------------------------------
@@ -82,13 +85,48 @@ afirmar_umbral_evaluados <- function(nalu, valida, origen) {
 }
 
 
-#' Aporte de una fila al numerador de un porcentaje (D40-4)
+#' Estudiantes de un nivel, desde el porcentaje publicado (D40-5)
+#'
+#' La Agencia calcula cada porcentaje con un número entero de estudiantes y lo
+#' publica redondeado. Aquí se recupera ese número.
 #'
 #' @param nalu Evaluados.
 #' @param pct Porcentaje publicado, de 0 a 100.
-#' @return Número entero (como double): evaluados × porcentaje × ESCALA_PCT. Un
-#'   estudiante vale 100 × ESCALA_PCT.
-numerador_pct <- function(nalu, pct) round(nalu * pct * ESCALA_PCT)
+#' @return Número entero de estudiantes (como double).
+estudiantes_nivel <- function(nalu, pct) round(nalu * pct / 100)
+
+
+#' Aporte de una fila al numerador de un porcentaje (D40-4 y D40-5)
+#'
+#' @inheritParams estudiantes_nivel
+#' @return Número entero (como double): estudiantes del nivel × 100 × ESCALA_PCT.
+numerador_pct <- function(nalu, pct) estudiantes_nivel(nalu, pct) * 100 * ESCALA_PCT
+
+
+#' Detiene si un porcentaje no corresponde a un número entero de estudiantes
+#'
+#' Es la condición de estudiantes_nivel() (D40-5): en cada fila con resultado, los
+#' tres porcentajes son un número entero de estudiantes sobre los evaluados, con la
+#' holgura de un porcentaje publicado con un decimal, y los tres suman los
+#' evaluados. Si una base nueva no la cumple, el cálculo no vale y hay que verla.
+#'
+#' @param nalu Evaluados.
+#' @param ade,ele,ins Porcentajes de las filas con resultado.
+#' @param origen Texto que identifica al llamador en el mensaje de error.
+#' @return invisible(TRUE); detiene con stop() si alguna fila no la cumple.
+afirmar_estudiantes_enteros <- function(nalu, ade, ele, ins, origen) {
+  desvio <- function(pct) abs(nalu * pct / 100 - estudiantes_nivel(nalu, pct))
+  holgura <- nalu * MEDIO_DECIMO_PCT / 100 + 1e-6
+  suma <- estudiantes_nivel(nalu, ade) + estudiantes_nivel(nalu, ele) + estudiantes_nivel(nalu, ins)
+  mal <- desvio(ade) > holgura | desvio(ele) > holgura | desvio(ins) > holgura | suma != nalu
+  if (any(mal)) {
+    stop(sprintf(
+      "%s: %d fila(s) cuyos porcentajes no son un número entero de estudiantes sobre los evaluados (D40-5).",
+      origen, sum(mal)
+    ), call. = FALSE)
+  }
+  invisible(TRUE)
+}
 
 
 #' Agregar % por estándar ponderado por número de evaluados
@@ -110,7 +148,7 @@ numerador_pct <- function(nalu, pct) round(nalu * pct * ESCALA_PCT)
 #' Fórmula de agregación:
 #'   pct_adecuado = sum(nalu * palu_eda_ade / 100) / sum(nalu) * 100
 #'   (ídem elemental e insuficiente), con los numeradores de numerador_pct(),
-#'   que son enteros: el resultado no se redondea.
+#'   que parten del número de estudiantes: el resultado no se redondea.
 #'
 #' @param df Data frame / tibble con al menos las columnas `nalu`,
 #'   `palu_eda_ade`, `palu_eda_ele`, `palu_eda_ins`, `marca` y todas las
@@ -124,7 +162,7 @@ numerador_pct <- function(nalu, pct) round(nalu * pct * ESCALA_PCT)
 #'   `pct_adecuado`, `pct_elemental`, `pct_insuficiente` y los subtotales de
 #'   las filas con simbología adicional: `n_estab_simb`, `n_evaluados_simb` y
 #'   los numeradores en estudiantes `num_ade_simb`, `num_ele_simb` y
-#'   `num_ins_simb` (nalu * palu / 100).
+#'   `num_ins_simb` (estudiantes_nivel()).
 agregar_ponderado <- function(df, group_vars) {
   # --- Validaciones de input ---
   cols_requeridas <- c("nalu", "palu_eda_ade", "palu_eda_ele", "palu_eda_ins", "marca")
@@ -164,7 +202,7 @@ agregar_ponderado <- function(df, group_vars) {
 # Tests inline. Ejecutar manualmente desde consola:
 #   source("10_utils/10_configuracion.R"); source("10_utils/10_utils.R")
 #   .tests_agregar_ponderado()
-# Devuelve TRUE (invisible) si los 9 casos pasan; falla con stopifnot()
+# Devuelve TRUE (invisible) si los 10 casos pasan; falla con stopifnot()
 # en el primer caso que no se cumpla.
 # ----------------------------------------------------------------------------
 
@@ -183,8 +221,8 @@ agregar_ponderado <- function(df, group_vars) {
     cod_grupo    = "3",
     nalu         = 50L,
     palu_eda_ade = 40,
-    palu_eda_ele = 35,
-    palu_eda_ins = 25,
+    palu_eda_ele = 36,
+    palu_eda_ins = 24,
     marca        = NA_character_
   )
   r1 <- agregar_ponderado(caso_1, group_vars = gv)
@@ -193,8 +231,8 @@ agregar_ponderado <- function(df, group_vars) {
     "C1: n_estab=1"          = r1$n_estab == 1L,
     "C1: n_evaluados=50"     = r1$n_evaluados == 50L,
     "C1: pct=40"             = abs(r1$pct_adecuado - 40) < 1e-9,
-    "C1: ele=35, ins=25"     = abs(r1$pct_elemental - 35) < 1e-9 &&
-                               abs(r1$pct_insuficiente - 25) < 1e-9,
+    "C1: ele=36, ins=24"     = abs(r1$pct_elemental - 36) < 1e-9 &&
+                               abs(r1$pct_insuficiente - 24) < 1e-9,
     "C1: sin simbologia"     = r1$n_estab_simb == 0L && r1$n_evaluados_simb == 0L
   )
 
@@ -260,8 +298,8 @@ agregar_ponderado <- function(df, group_vars) {
     cod_com_rbd  = c("100", "100"),
     cod_grupo    = c("3", "3"),
     nalu         = c(50L, 150L),
-    palu_eda_ade = c(99, 30),
-    palu_eda_ele = c(1, 40),
+    palu_eda_ade = c(98, 30),
+    palu_eda_ele = c(2, 40),
     palu_eda_ins = c(0, 30),
     marca        = c("2", NA_character_)  # rbd 1 con simbología adicional
   )
@@ -269,11 +307,11 @@ agregar_ponderado <- function(df, group_vars) {
   stopifnot(
     "C5: los dos contribuyen"      = r5$n_estab == 2L,
     "C5: n_evaluados=200"          = r5$n_evaluados == 200L,
-    "C5: pct = (49.5 + 45) / 200"  = abs(r5$pct_adecuado - 47.25) < 1e-9,
+    "C5: pct = (49 + 45) / 200"    = abs(r5$pct_adecuado - 47) < 1e-9,
     "C5: n_estab_simb=1"           = r5$n_estab_simb == 1L,
     "C5: n_evaluados_simb=50"      = r5$n_evaluados_simb == 50L,
-    "C5: num_ade_simb=49.5"        = abs(r5$num_ade_simb - 49.5) < 1e-9,
-    "C5: num_ele_simb=0.5"         = abs(r5$num_ele_simb - 0.5) < 1e-9,
+    "C5: num_ade_simb=49"          = abs(r5$num_ade_simb - 49) < 1e-9,
+    "C5: num_ele_simb=1"           = abs(r5$num_ele_simb - 1) < 1e-9,
     "C5: num_ins_simb=0"           = abs(r5$num_ins_simb - 0) < 1e-9
   )
 
@@ -344,6 +382,29 @@ agregar_ponderado <- function(df, group_vars) {
             "num_ade_simb", "num_ele_simb", "num_ins_simb") %in% names(r9))
   )
 
-  message("OK: 9/9 casos de .tests_agregar_ponderado() pasaron.")
+  # --- Caso 10: el numerador es el número de estudiantes, no el porcentaje
+  # publicado (D40-5) ---
+  # 10 de 29 son 34,48% y la Agencia publica 34,5%: con el porcentaje publicado,
+  # 100 establecimientos iguales darían 34,5% y no 34,48%.
+  caso_10 <- tibble::tibble(
+    rbd          = as.character(1:100),
+    cod_com_rbd  = "100",
+    cod_grupo    = "3",
+    nalu         = 29L,
+    palu_eda_ade = 34.5,
+    palu_eda_ele = 27.6,
+    palu_eda_ins = 37.9,
+    marca        = NA_character_
+  )
+  r10 <- agregar_ponderado(caso_10, group_vars = gv)
+  stopifnot(
+    "C10: pct = 10 / 29"      = abs(r10$pct_adecuado - 1000 / 29) < 1e-9,
+    "C10: 10, 8 y 11 de 29"   =
+      identical(estudiantes_nivel(29, c(34.5, 27.6, 37.9)), c(10, 8, 11)),
+    "C10: la fila cumple"     = afirmar_estudiantes_enteros(29, 34.5, 27.6, 37.9, "C10"),
+    "C10: 36% de 29 detiene"  = termina_en_error(afirmar_estudiantes_enteros(29, 36, 26, 38, "C10"))
+  )
+
+  message("OK: 10/10 casos de .tests_agregar_ponderado() pasaron.")
   invisible(TRUE)
 }

@@ -1623,15 +1623,16 @@ code {
       function setExcluirSimb(v) { EXCLUIR_SIMB = !!v; }
       function getExcluirSimb() { return EXCLUIR_SIMB; }
       const nuevoAcc = (nEstab) => ({ num: 0, num_ele: 0, num_ins: 0, den: 0, n_estab: nEstab, n_simb: 0 });
-      // Los numeradores (num, num_ele, num_ins) son enteros: evaluados ×
-      // porcentaje × ESCALA_PCT, la misma escala de la vista de trayectorias. Se
-      // suman sin redondear y mkPunto redondea una sola vez (D40-4).
+      // Los numeradores (num, num_ele, num_ins) son enteros: estudiantes del nivel
+      // × 100 × ESCALA_PCT, la misma escala de la vista de trayectorias. Los
+      // estudiantes salen del porcentaje publicado, que es un número entero de
+      // ellos sobre los evaluados. Se suman sin redondear y mkPunto redondea una
+      // sola vez (D40-4 y D40-5).
       const ESCALA_PCT = 10;
       const NUM_ESTUDIANTE = 100 * ESCALA_PCT;   // lo que aporta un estudiante
-      const numerador = (n, p) => Math.round(n * p * ESCALA_PCT);
-      // num / den en unidades de 1/ESCALA_PCT de punto, o en puntos enteros si
-      // `escala` es ESCALA_PCT; los empates van hacia arriba.
-      const redondearExacto = (num, den, escala = 1) => Math.floor((2 * num + den * escala) / (2 * den * escala));
+      const numerador = (n, p) => Math.round(n * p / 100) * NUM_ESTUDIANTE;
+      // num / den en décimos de punto (1/ESCALA_PCT); los empates van hacia arriba.
+      const redondearExacto = (num, den) => Math.floor((2 * num + den) / (2 * den));
       // Aporte de la fila i de DATA.datos, ya sin los resultados con simbología
       // si EXCLUIR_SIMB; null si la fila no trae resultado.
       function aporteDatos(i) {
@@ -1668,24 +1669,12 @@ code {
       });
 
       // Construye un punto de serie desde un acumulador {num,num_ele,num_ins,den,n_estab,n_simb}.
-      // Adecuado e Insuficiente se redondean una sola vez, desde el numerador
-      // entero: son las mismas cifras de la vista de trayectorias (D40-4).
-      // Elemental es lo que falta para 100, y así absorbe el redondeo: ningún
-      // gráfico apilado suma 99,9 ni 100,1. Si no hay Elemental y los otros dos
-      // redondean hacia arriba, Insuficiente cede el décimo. Los campos ent_* son el mismo valor
-      // en puntos enteros, para los rótulos sin decimal: redondear de nuevo la
-      // cifra con un decimal correría un punto las que terminan en 0,45 a 0,49.
+      // Cada nivel se redondea una sola vez, a un decimal y por su cuenta, desde
+      // el número de estudiantes: son las cifras que publica la Agencia. Por eso
+      // los tres pueden sumar 99,9 o 100,1 (D40-5).
       function mkPunto(year, acc, preliminar) {
-        const TOTAL = 100 * ESCALA_PCT;
-        const ade = redondearExacto(acc.num, acc.den);
-        let ins = redondearExacto(acc.num_ins, acc.den);
-        let ele = TOTAL - ade - ins;
-        if (ele < 0) { ele = 0; ins = TOTAL - ade; }
-        const numEle = Math.max(0, TOTAL * acc.den - acc.num - acc.num_ins);
-        return { year, pct: ade / ESCALA_PCT, pct_ele: ele / ESCALA_PCT, pct_ins: ins / ESCALA_PCT,
-                 ent_ade: redondearExacto(acc.num, acc.den, ESCALA_PCT),
-                 ent_ele: redondearExacto(numEle, acc.den, ESCALA_PCT),
-                 ent_ins: redondearExacto(acc.num_ins, acc.den, ESCALA_PCT),
+        const r = num => redondearExacto(num, acc.den) / ESCALA_PCT;
+        return { year, pct: r(acc.num), pct_ele: r(acc.num_ele), pct_ins: r(acc.num_ins),
                  n_eval: acc.den, n_estab: acc.n_estab,
                  n_simb: acc.n_simb || 0, preliminar };
       }
@@ -2039,14 +2028,10 @@ code {
     // ============================================================
     // Utilidades de formato chileno
     // ============================================================
+    // Todo porcentaje por estándar va con un decimal, como en la Agencia (D40-5).
     function fmtPct(v) {
       if (v == null) return "—";
       return v.toFixed(1).replace(".", ",") + "%";
-    }
-    // Rótulo sin decimal: recibe el valor ya en puntos enteros (ent_* de mkPunto).
-    function fmtPctShort(ent) {
-      if (ent == null) return "—";
-      return ent + "%";
     }
     function fmtInt(v) {
       if (v == null) return "—";
@@ -2135,7 +2120,7 @@ code {
       // Sparkline de trayectoria histórica (SparklineSubchart)
       sparkline: {
         marcaTraspaso:    8,     // rótulo "traspaso" sobre el marcador vertical
-        valorPunto:       10.5,  // % sobre cada punto de la serie
+        valorPunto:       10,    // % sobre cada punto de la serie
         anioEje:          9.5,   // año bajo el eje X
         marcaPreliminar:  10.5,  // asterisco de dato preliminar
       },
@@ -2561,7 +2546,13 @@ code {
     // M: y = 0 es el borde superior del área de trazado e ih, el eje.
     const SPARK_DIMS = {
       W: 320, H: 90,
-      M: { top: 28, right: 12, bottom: 22, left: 12 },  // márgenes del área de trazado
+      // Con un decimal, una cifra mide 30,4 unidades en Chrome de Windows y 29 en
+      // Linux (D40-5): estos márgenes y esta pausa dejan 32,3 entre dos años
+      // seguidos. La medida vale con text-rendering geometricPrecision en la cifra:
+      // sin él, Windows redondea el ancho de cada letra al píxel, la cifra mide 32,5
+      // en una tarjeta ancha y 49 en una angosta, y alguna se oculta.
+      M: { top: 28, right: 14, bottom: 22, left: 14 },  // márgenes del área de trazado
+      pausa: 34,        // ancho del tramo sin Simce
       cifra: {
         sobrePunto: 6,    // separación inicial: línea base de la cifra sobre su punto
         holgura: 0.5,     // aire mínimo entre dos cajas que no deben tocarse
@@ -2840,7 +2831,15 @@ code {
 
         const series = SimceData.getSeriesForEntity(entity, gse, nivel, prueba);
         const valid = series.filter(s => s.pct != null);
-        const x = d3.scaleLinear().domain([__ANIO_MIN__, __ANIO_MAX__]).range([0, iw]);
+        // El tramo sin Simce (del último año anterior al primero posterior) mide
+        // SPARK_DIMS.pausa y no el ancho de sus años: así cada cifra con un
+        // decimal cabe sobre su punto (D40-5).
+        const sinSimce = SimceData.GAP_YEARS;
+        const antesP = Math.min(...sinSimce) - 1, despuesP = Math.max(...sinSimce) + 1;
+        const paso = (iw - SPARK_DIMS.pausa) / ((antesP - __ANIO_MIN__) + (__ANIO_MAX__ - despuesP));
+        const finAntes = paso * (antesP - __ANIO_MIN__);
+        const x = d3.scaleLinear().domain([__ANIO_MIN__, antesP, despuesP, __ANIO_MAX__])
+          .range([0, finAntes, finAntes + SPARK_DIMS.pausa, iw]);
         const y = d3.scaleLinear().domain([0, 100]).range([ih, 0]);
 
         // Banda 2019-2021
@@ -2968,11 +2967,12 @@ code {
             .attr("text-anchor", "middle")
             .attr("font-family", FONT_SVG)
             .attr("font-size", FS_SVG.sparkline.valorPunto)
+            .attr("text-rendering", "geometricPrecision")
             .attr("font-weight", 600)
             .attr("fill", COLOR_ADEC)
             .attr("opacity", opacity * 0.9)
             .style("pointer-events", "none")
-            .text(fmtPctShort(s.ent_ade))
+            .text(fmtPct(s.pct))
             .call(conMarcaUnico, isLowN)
             .call(conMarcaSimb, s);
           cajasAnio.push(g.append("text")
@@ -2995,7 +2995,7 @@ code {
               .attr("fill", "#0062A0")
               .text("*");
           }
-          cifras.push({ anio: s.year, pct: s.pct, valor: s.ent_ade, cx, y0: labelY, sel: cifra, asterisco });
+          cifras.push({ anio: s.year, pct: s.pct, valor: s.pct, cx, y0: labelY, sel: cifra, asterisco });
         });
         colocarCifrasSparkline(cifras, { cajaTraspaso, cajasAnio, iw });
       }, [entity.id, entity.name, entity.anio_traspaso, entity.kind, (entity.comunas || []).join(","), gse, nivel, prueba, fuentesListas, excluirSimb]);
@@ -3138,8 +3138,8 @@ code {
             // Insuficiente (arriba). Colores fijos, no por territorio, para que la
             // lectura sea consistente entre tarjetas.
             const segs = [
-              { key: "ele", val: s.pct_ele, ent: s.ent_ele, fill: COLOR_ELEM, label: "Elemental", sigla: "E" },
-              { key: "ins", val: s.pct_ins, ent: s.ent_ins, fill: COLOR_INSUF, label: "Insuficiente", sigla: "I" },
+              { key: "ele", val: s.pct_ele, fill: COLOR_ELEM, label: "Elemental", sigla: "E" },
+              { key: "ins", val: s.pct_ins, fill: COLOR_INSUF, label: "Insuficiente", sigla: "I" },
             ];
             let base = s.pct;  // apila desde el tope de Adecuado
             segs.forEach(seg => {
@@ -3169,7 +3169,7 @@ code {
                     .attr("font-weight", 700)
                     .attr("fill", seg.fill === COLOR_ELEM ? TINTA_SOBRE_ELEM : "#FFFFFF")
                     .style("pointer-events", "none")
-                    .text(fmtPctShort(seg.ent))
+                    .text(fmtPct(seg.val))
                     .call(conMarcaUnico, isLowN)
                     .call(conMarcaSimb, s);
                 } else {
@@ -3204,7 +3204,7 @@ code {
               .attr("font-weight", 700)
               .attr("fill", stacked ? "#FFFFFF" : COLOR_ADEC)
               .style("pointer-events", "none")
-              .text(fmtPctShort(s.ent_ade))
+              .text(fmtPct(s.pct))
               .call(conMarcaUnico, isLowN)
               .call(conMarcaSimb, s);
           } else {
@@ -3213,7 +3213,7 @@ code {
 
           // Cifras rescatadas, bajo el año, en orden A, E, I. La sigla acompaña
           // al color porque el color solo no identifica el nivel fuera de su
-          // franja; un decimal (fmtPct) para no escribir "0%" sobre un 0,4.
+          // franja.
           rescatadas.forEach((seg, k) => {
             g.append("text")
               .attr("x", xPos + bw / 2).attr("y", ih + RECENT_DIMS.rescate.linea + k * RECENT_DIMS.rescate.paso)
@@ -3964,7 +3964,7 @@ code {
       const x = d3.scaleBand()
         .domain(series.map(s => s.year))
         .range([0, iw])
-        .padding(0.22);
+        .padding(0.14);
 
       series.forEach(s => {
         const xPos = x(s.year);
@@ -3992,12 +3992,12 @@ code {
             .text(bw >= 60 ? "Sin datos" : "s/d");
         } else {
           // Apilado de abajo hacia arriba: Adecuado, Elemental, Insuficiente.
-          // Los tres suman exactamente 100 (en mkPunto, Elemental absorbe el
-          // redondeo de la fuente).
+          // Cada nivel se redondea por su cuenta (mkPunto): los tres suman entre
+          // 99,9 y 100,1, y la última franja no pasa de 100.
           const segs = [
-            { val: s.pct,     ent: s.ent_ade, fill: COLOR_ADEC, sigla: "A" },
-            { val: s.pct_ele, ent: s.ent_ele, fill: COLOR_ELEM, sigla: "E" },
-            { val: s.pct_ins, ent: s.ent_ins, fill: COLOR_INSUF, sigla: "I" },
+            { val: s.pct,     fill: COLOR_ADEC, sigla: "A" },
+            { val: s.pct_ele, fill: COLOR_ELEM, sigla: "E" },
+            { val: s.pct_ins, fill: COLOR_INSUF, sigla: "I" },
           ];
           let base = 0;
           // Franjas que no admiten su rótulo adentro. Se rescatan bajo el eje en
@@ -4026,16 +4026,14 @@ code {
                 .attr("font-size", FS_SVG.panorama.valorSegmento)
                 .attr("font-weight", 700)
                 .attr("fill", seg.fill === COLOR_ELEM ? TINTA_SOBRE_ELEM : "#FFFFFF")
-                .text(fmtPctShort(seg.ent))
+                .text(fmtPct(seg.val))
                 .call(conMarcaSimb, s);
             } else {
               rescatadas.push(seg);
             }
           });
           // La sigla acompaña al color porque el color solo no basta para
-          // identificar el nivel fuera de su franja. El valor va con un decimal
-          // (fmtPct, no fmtPctShort): redondear 0,2 a "0%" anularía justamente
-          // la cifra que esta línea existe para rescatar.
+          // identificar el nivel fuera de su franja.
           rescatadas.forEach((seg, k) => {
             g.append("text")
               .attr("x", xPos + bw / 2).attr("y", ih + PANORAMA_DIMS.rescate.linea + k * PANORAMA_DIMS.rescate.paso)
@@ -4407,7 +4405,8 @@ code {
             <span>
               A diferencia de la vista de comparación, esta pantalla <strong>combina los
               cinco grupos socioeconómicos</strong> en una sola distribución, ponderada por
-              el número de estudiantes evaluados. Los tres niveles suman 100% en cada año.
+              el número de estudiantes evaluados. Cada nivel se redondea por separado, así que los
+              tres pueden sumar 99,9% o 100,1%.
               El N por nivel que aparece en el CSV es <strong>derivado</strong> del porcentaje
               publicado por la Agencia, no un recuento de la fuente. Cuando una franja es
               demasiado delgada para llevar su cifra adentro, el valor aparece bajo el año
@@ -6070,11 +6069,12 @@ code {
                       <p>Para cada territorio, GSE y año, el % en nivel Adecuado se calcula como el promedio ponderado por número de estudiantes evaluados:</p>
                       <code className="formula">%adec = Σ(nalu × palu_eda_ade / 100) / Σ(nalu) × 100</code>
                       <p>Donde <code>nalu</code> es el número de estudiantes evaluados y <code>palu_eda_ade</code> el % en nivel Adecuado, ambos por combinación de establecimiento × prueba × nivel. Este método garantiza que un establecimiento con 200 estudiantes evaluados tenga el doble de peso que uno con 100, independientemente del nivel de agrupación (comuna, SLEP, región).</p>
-                      <p>Cada porcentaje se redondea una sola vez, desde el valor exacto. Por eso un 23,46% se muestra como 23,5% donde hay un decimal y como 23% donde no lo hay.</p>
+                      <p>El total del país reúne los establecimientos cuyo resultado por estándar publica la Agencia. Los que tienen menos de 10 estudiantes evaluados no lo traen, así que en 4° básico el total puede diferir en hasta un punto del que la Agencia informa para el país.</p>
+                      <p>Los porcentajes se muestran con un decimal, como en los informes de la Agencia de Calidad de la Educación. Para cada territorio se suman los estudiantes de cada nivel, que se obtienen del porcentaje y de los evaluados que publica la Agencia, y se redondea una sola vez. Cada nivel se redondea por separado: por eso Adecuado, Elemental e Insuficiente pueden sumar 99,9% o 100,1%.</p>
                     </article>
                     <article className="note">
                       <h4>Resultados con simbología adicional</h4>
-                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. La única excepción es un resultado de 2013, de 2° medio en Matemática, cuyos tres porcentajes no suman 100%. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2014 la Agencia publicó dos marcas, una para el puntaje promedio y otra para los estándares de aprendizaje; el motor usa la de los estándares, que es la del resultado que muestra. En 2015 la Agencia no publicó el significado de sus marcas: el motivo de ese año lo dice.</p>
+                      <p>Se incluyen todos los resultados por estándar de aprendizaje que publica la Agencia de Calidad de la Educación, incluyendo los que la Agencia acompaña de simbología adicional. La única excepción es un resultado de 2013, de 2° medio en Matemática, cuyos tres porcentajes no suman 100%. Cuando una cifra incorpora uno o más de esos resultados, se señala con «‡», indicando el número de establecimientos. Al marcar «Excluir resultados con simbología adicional de la Agencia», se quitan del cálculo y se muestra cada establecimiento con el motivo que informa la Agencia. En 2015 la Agencia no publicó el significado de los códigos de su base: el motivo de ese año lo dice. En 2018, la base de 2° medio no trae estas marcas, aunque la Agencia sí las muestra en la ficha de algunos establecimientos.</p>
                     </article>
                     <article className="note">
                       <h4>Regla GSE dinámico</h4>
@@ -6082,7 +6082,7 @@ code {
                     </article>
                     <article className="note">
                       <h4>Gap __ANIO_SIN_SIMCE_DESDE__–__ANIO_SIN_SIMCE_HASTA__</h4>
-                      <p>La aplicación del Simce en __ANIO_SIN_SIMCE__ fue interrumpida por el estallido social y la pandemia. En los gráficos aparece una banda sombreada y las líneas no se conectan a través del gap.</p>
+                      <p>La aplicación del Simce en __ANIO_SIN_SIMCE__ fue interrumpida por el estallido social y la pandemia. En los gráficos aparece una banda sombreada y las líneas no se conectan a través del gap. En la trayectoria histórica ese tramo se dibuja más angosto que los años que abarca, para que cada cifra quepa sobre su punto.</p>
                     </article>
                     {SimceData.PRELIMINAR_YEARS.length > 0 && (
                       <article className="note">
