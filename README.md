@@ -160,7 +160,9 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
 - **Indicador principal:** % ponderado de estudiantes en nivel Adecuado.
 - **Desglose opcional:** el motor puede mostrar los tres estándares apilados
   (Adecuado / Elemental / Insuficiente) mediante un toggle. Cada nivel se
-  agrega con la misma ponderación; los tres se normalizan a 100 en el apilado.
+  agrega con la misma ponderación. Adecuado e Insuficiente se redondean una sola
+  vez, desde numeradores enteros, y Elemental es lo que falta para 100 (D40-4,
+  [`decisiones/20261231_decision_redondeo_unico_motor.md`](50_documentacion/activa/decisiones/20261231_decision_redondeo_unico_motor.md)).
 - **Fórmula de agregación** (idéntica para los tres niveles):
   ```
   % nivel = sum(nalu * palu_eda_<nivel> / 100) / sum(nalu) * 100

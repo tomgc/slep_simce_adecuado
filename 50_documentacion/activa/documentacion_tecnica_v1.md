@@ -291,7 +291,7 @@ Cada apartado describe un archivo, en orden de ejecución: primero el orquestado
 | Insumos | `10_utils/10_locale.R` y `10_utils/10_leer_canonico.R`; `leer_directorio()` lee además el directorio oficial |
 | Salidas | Ninguna |
 | Funciones que define | `ruta_insumos()` y `leer_directorio()` |
-| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2013), `ANIOS_HISTORICOS` (2013), `ANIO_MARCAS_SIN_GLOSA` (2015), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `MOTIVO_SIN_GLOSA`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2013), `ANIOS_HISTORICOS` (2013), `ANIO_MARCAS_SIN_GLOSA` (2015), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `ESCALA_PCT` (10), `MOTIVO_SIN_GLOSA`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
 | Paso que lo corre | Lo cargan el orquestador y cada paso [README.md, Responsabilidades por archivo] |
 
 #### `ruta_insumos()`
@@ -388,8 +388,8 @@ Recibe el nombre del script que la llama, para el mensaje. Devuelve verdadero si
 | Propósito | Reunir la regla de filas y la agregación ponderada que comparten los pasos |
 | Insumos | Ninguno: recibe tablas ya cargadas |
 | Salidas | Ninguna |
-| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `clave_motivo_simbologia()`, `afirmar_umbral_evaluados()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
-| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX`, `UMBRAL_EVALUADOS` y `ANIO_MARCAS_SIN_GLOSA` |
+| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `clave_motivo_simbologia()`, `afirmar_umbral_evaluados()`, `numerador_pct()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
+| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX`, `UMBRAL_EVALUADOS`, `ESCALA_PCT` y `ANIO_MARCAS_SIN_GLOSA` |
 | Paso que lo corre | Lo cargan el orquestador y los pasos que aplican la regla [00_build.R; 30_procesamiento/31_leer_normalizar.R; 30_procesamiento/33_generar_html.R] |
 
 #### `fila_con_resultado()`
@@ -407,6 +407,10 @@ Recibe el código de la marca y el año. Devuelve el nombre de su motivo en `MOT
 #### `afirmar_umbral_evaluados()`
 
 Recibe los evaluados, el vector de filas con resultado y el nombre de quien llama. No devuelve un filtro: detiene el proceso si una fila con resultado trae menos de 10 evaluados o no los trae. La usan `agregar_ponderado()` y el paso 33 [10_utils/10_utils.R, afirmar_umbral_evaluados(); 30_procesamiento/33_generar_html.R].
+
+#### `numerador_pct()`
+
+Recibe los evaluados y un porcentaje. Devuelve su aporte al numerador como número entero, evaluados por porcentaje por `ESCALA_PCT`, que es lo que permite redondear una sola vez. Implementa D40-4 y la usan `agregar_ponderado()` y el paso 33 [10_utils/10_utils.R, numerador_pct(); 30_procesamiento/33_generar_html.R].
 
 #### `agregar_ponderado()`
 
@@ -611,7 +615,7 @@ El paso se detiene si queda un marcador sin reemplazar o si la página cargaría
 | Insumos | Los parquet `simce_rbd`, `sleps_chile`, `comunas_chile` y `establecimientos_chile`, y, de `20_insumos/auxiliares/`, `20261126_directorio_slep_total_comuna.xlsx` y `20261229_postergaciones_traspaso_slep.csv` |
 | Salidas | Ninguna en disco: devuelve los datos de la página |
 | Funciones que define | `leer_intermedio()`, `leer_olas_directorio()`, `leer_insumos_trayectorias()`, `base_valida()`, `redondear_exacto()`, `agregar_trayectorias()`, `con_todo()`, `total_y_grupos()`, `panel_fijo()`, `filas_datos()`, `orden_gse()`, `unidades_futuras()`, `filas_referente()`, `referente_en_directorio()`, `olas_referente()`, `marcas_ola()`, `construir_datos_trayectorias()`, `datos_a_json()`, `fmt_entero()`, `fmt_decimal()`, `cambios_anuales()` y `cifras_notas()` |
-| Constantes que usa | `DEPE_MUNICIPAL`, `ANIO_ANCLA_REFERENTE`, `DECIMALES_PCT`, `ESCALA_PCT`, `NP_TODO`, `GSE_TOTAL`, `ID_REFERENTE`, `NOM_REFERENTE`, `ORDEN_SLEP`, `OLAS_FUTURAS`, `ORDEN_REGIONES`, `SEP_ID_FUTURO`, `SUFIJO_FUTURA`, `ARCHIVO_OLAS`, `HOJA_OLAS`, `COLUMNAS_OLAS`, `NP_NOTAS`, `UMBRAL_COMPOSICION` y las tres de la regla de filas |
+| Constantes que usa | `DEPE_MUNICIPAL`, `ANIO_ANCLA_REFERENTE`, `DECIMALES_PCT`, `NP_TODO`, `GSE_TOTAL`, `ID_REFERENTE`, `NOM_REFERENTE`, `ORDEN_SLEP`, `OLAS_FUTURAS`, `ORDEN_REGIONES`, `SEP_ID_FUTURO`, `SUFIJO_FUTURA`, `ARCHIVO_OLAS`, `HOJA_OLAS`, `COLUMNAS_OLAS`, `NP_NOTAS`, `UMBRAL_COMPOSICION`, `ESCALA_PCT` y las tres de la regla de filas |
 | Paso que lo corre | Lo cargan el paso 36 y la batería de la vista [30_procesamiento/36_generar_trayectorias.R; 30_procesamiento/36_verificar_trayectorias.R] |
 
 #### `leer_olas_directorio()`
@@ -666,7 +670,7 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 
 | Campo | Contenido |
 |---|---|
-| Propósito | Batería de verificación del motor: 18 pruebas, cada una con su control positivo |
+| Propósito | Batería de verificación del motor: 19 pruebas, cada una con su control positivo |
 | Insumos | `40_salidas/motor_comparacion.html`, o la página cuya ruta se le entregue; las bases de `20_insumos/simce/`, la plantilla del motor, el fragmento del sitio, `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` y `10_utils/10_html.R` |
 | Salidas | Un informe en la consola; termina con código 1 si una prueba falla y no escribe en el repositorio |
 | Funciones que define | Solo funciones internas de la batería |
@@ -981,13 +985,13 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Justificación | La coma flotante resolvía los empates exactos de forma distinta según la plataforma y el orden de las filas |
 | Evidencia | De 68.840 cifras, 655 eran empates exactos: una plataforma daba 13 cifras distintas de la maqueta, y otra, 3. Con la regla, la página salió idéntica en las dos |
 | Qué se acepta a cambio | 316 cifras quedan un décimo arriba de la maqueta, todas empates exactos |
-| Dónde vive | `redondear_exacto()`, `ESCALA_PCT` y `DECIMALES_PCT` [30_procesamiento/36_funciones_trayectorias.R, redondear_exacto(); 30_procesamiento/36_funciones_trayectorias.R, ESCALA_PCT] |
+| Dónde vive | `redondear_exacto()`, `ESCALA_PCT` y `DECIMALES_PCT` [30_procesamiento/36_funciones_trayectorias.R, redondear_exacto(); 10_utils/10_configuracion.R, ESCALA_PCT]. Desde D40-4 rige también en el motor, en `mkPunto()` [30_procesamiento/33_motor_template.html, mkPunto()] |
 | Cómo se ajusta | **No registrado.** |
 | Cómo se verifica | La prueba D13 de la batería de la vista comprueba que el orden de las filas no cambia el resultado |
 | Qué no autoriza | **No registrado.** |
 | Antecedentes de la regla | La maqueta y la primera versión del generador redondeaban en coma flotante |
 | Presentación asociada | **No registrado.** En el código, la vista escribe los porcentajes con un decimal [30_procesamiento/36_funciones_trayectorias.R, DECIMALES_PCT] |
-| Pendiente derivado | **No registrado.** |
+| Pendiente derivado | Ninguno desde D40-4: el motor redondea igual [D40-4] |
 
 ### D37-9. Avances y alertas se definen por la posición dentro del grupo socioeconómico
 
@@ -1039,7 +1043,6 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 - D32-3, «Cómo se ajusta»: ¿qué se cambia para publicar otra cantidad de decimales?
 - D32-3, «Qué no autoriza»: ¿hay algún uso de las cifras redondeadas que la decisión no permita?
 - D32-3, «Presentación asociada»: ¿la vista debería decir cómo redondea?
-- D32-3, «Pendiente derivado»: ¿el motor tiene que adoptar el mismo redondeo, o no hay pendientes?
 - D37-9, «Alternativas descartadas»: ¿qué otras definiciones de alerta y de avance se evaluaron, y por qué se dejaron de lado?
 - D37-9, «Justificación»: ¿por qué los umbrales son el percentil 20, los 25 percentiles de alza y el percentil 80?
 - D37-9, «Cómo se ajusta»: ¿qué habría que cambiar y volver a comprobar si un umbral fuera otro?
@@ -1121,7 +1124,7 @@ El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y cu
 
 | Prueba | Qué comprueba | Cómo se corre | Última corrida con éxito registrada |
 |---|---|---|---|
-| Batería del motor, M1 a M18 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que los motivos de 2015 digan que su significado no está publicado, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 18 de 18, en el encargo de D40-2 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
+| Batería del motor, M1 a M19 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que los motivos de 2015 digan que su significado no está publicado, que cada porcentaje se redondee una sola vez, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 19 de 19, el 2026-12-31 [D40-4, Cómo se verifica] |
 | Batería de la vista, 38 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, que sumar 2013 no mueva ninguna cifra desde 2014, que las cifras de 2013 salgan del número de estudiantes, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 38 de 38, en el encargo de D40-2 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
 | `.tests_agregar_ponderado()` | La agregación ponderada y la regla de filas, con nueve casos [10_utils/10_utils.R, .tests_agregar_ponderado()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_utils.R` | 9 de 9, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_alertas()` | El percentil, la clasificación y el resumen, con 16 casos [10_utils/10_alertas.R, .tests_alertas()] | Desde la consola, después de cargar además `10_utils/10_alertas.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
@@ -1283,6 +1286,7 @@ Mantenimiento periódico:
 | D40-1 | 2026-12-30 | arquitectura | vigente | 20261230_decision_puntajes_y_bases_historicas.md |
 | D40-2 | 2026-12-30 | metodológica | vigente | 20261230_decision_estandares_2013.md |
 | D40-3 | 2026-12-30 | metodológica | vigente | 20261230_decision_marcas_2015.md |
+| D40-4 | 2026-12-31 | metodológica | vigente | 20261231_decision_redondeo_unico_motor.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
