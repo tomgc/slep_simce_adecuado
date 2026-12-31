@@ -147,7 +147,7 @@ queda fuera por la regla de filas), parten en 10 evaluados y su relación con el
 misma base es la de 2014. El paso 31 las lleva al sufijo del nivel (D40-2).
 
 Los porcentajes traen más de un decimal (los demás años, uno): cada uno es un número
-entero de estudiantes sobre los evaluados. Se guardan como vienen. La marca es una sola, la del puntaje, y es la que se usa (D37-7). Hay que
+entero de estudiantes sobre los evaluados. Se guardan como vienen. La marca es una sola, la del puntaje, y es la que se usa (D40-6). Hay que
 leer el archivo de texto: en la planilla de 2013 esas seis columnas perdieron el
 punto decimal.
 
@@ -252,4 +252,6 @@ filtro de exclusión: entra todo resultado por estándar que publica la Agencia
 (tres porcentajes con suma entre 99 y 101), con o sin marca, y una fila con
 resultado y marca es un resultado con simbología adicional, que el motor
 señala con «‡» y permite excluir. Decisión en
-`decisiones/20261109_decision_inclusion_resultados_simbologia.md`.
+`decisiones/20261109_decision_inclusion_resultados_simbologia.md`. En 2014 la marca es
+la que la Agencia muestra en sus informes, la que acompaña al puntaje (D40-6,
+`decisiones/20261231_decision_marcas_2014.md`).

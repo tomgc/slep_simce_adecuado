@@ -169,19 +169,19 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 ### ¿Qué advertencia de la Agencia se usa en 2014?
 
-*La pregunta.* En 2014 la Agencia de Calidad de la Educación publicó dos marcas: una para el puntaje promedio y otra para los estándares de aprendizaje. Había que elegir cuál se muestra. <!-- G-066 -->
+*La pregunta.* En 2014 la base de la Agencia de Calidad de la Educación trae dos columnas de marcas: una junto al puntaje promedio y otra junto a los estándares de aprendizaje. Había que saber cuál muestra la Agencia. <!-- G-066 -->
 
-*Lo que se eligió.* Se usa la marca de los estándares, porque es la del resultado que muestra el motor. En los demás años la Agencia publica una sola marca. <!-- G-067 -->
+*Lo que se eligió.* Se usa la que la Agencia muestra en los informes de cada establecimiento, que es la que acompaña al puntaje. La otra columna solo dice por qué falta un resultado. En los demás años hay una sola. <!-- G-067 -->
 
-*Otras formas correctas que se descartaron.* Conservar la marca del puntaje mantenía un signo que la Agencia no pone en los estándares. Quitar toda marca en 2014, sin leer la de los estándares, fallaría si una base futura trae las dos. <!-- G-068 -->
+*Otras formas que se descartaron.* Entre el 18 y el 31 de diciembre de 2026 el motor usó solo la columna de los estándares, y ese año quedaba sin «‡». Al comparar con los informes de la Agencia se vio que ella sí marca esos resultados. <!-- G-068 -->
 
-*Qué significa al leer una cifra.* Ningún resultado de 2014 trae la marca de los estándares, así que ese año no lleva «‡». <!-- G-069 -->
+*Qué significa al leer una cifra.* En 2014, el «‡» señala lo mismo que en los demás años: la cifra incluye resultados que la Agencia considera no representativos. <!-- G-069 -->
 
-*Qué cambia con la otra opción.* Con la marca del puntaje, 309 resultados de 2014 llevarían el signo. Las cifras que se ven por defecto serían las mismas. <!-- G-070 -->
+*Qué cambia con la otra opción.* Sin esa marca, 309 resultados de 2014 quedarían sin signo. Las cifras que se ven por defecto serían las mismas. <!-- G-070 -->
 
 *Lo que no está resuelto.* No está registrado si hay usos de esta marca que la regla no permita. Falta poner al día otros textos del proyecto que explican la marca. <!-- G-071 -->
 
-*Detalle técnico.* Documentación técnica, sección 9, decisión D37-7. <!-- G-072 -->
+*Detalle técnico.* Documentación técnica, sección 9, decisión D40-6. <!-- G-072 -->
 
 ### ¿Cuándo se traspasa cada Servicio Local y cuáles aparecen?
 

@@ -160,12 +160,13 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
 - **Indicador principal:** % ponderado de estudiantes en nivel Adecuado.
 - **Desglose opcional:** el motor puede mostrar los tres estándares apilados
   (Adecuado / Elemental / Insuficiente) mediante un toggle. Cada nivel se
-  agrega con la misma ponderación. Adecuado e Insuficiente se redondean una sola
-  vez, desde numeradores enteros, y Elemental es lo que falta para 100 (D40-4,
-  [`decisiones/20261231_decision_redondeo_unico_motor.md`](50_documentacion/activa/decisiones/20261231_decision_redondeo_unico_motor.md)).
+  agrega con la misma ponderación y se redondea una sola vez, por su cuenta, desde
+  el número de estudiantes: los tres pueden sumar 99,9% o 100,1%. Todo porcentaje
+  se muestra con un decimal, como en la Agencia (D40-4 y D40-5,
+  [`decisiones/20261231_decision_porcentajes_un_decimal.md`](50_documentacion/activa/decisiones/20261231_decision_porcentajes_un_decimal.md)).
 - **Fórmula de agregación** (idéntica para los tres niveles):
   ```
-  % nivel = sum(nalu * palu_eda_<nivel> / 100) / sum(nalu) * 100
+  % nivel = sum(round(nalu * palu_eda_<nivel> / 100)) / sum(nalu) * 100
   ```
   donde `<nivel>` es `ade` (adecuado), `ele` (elemental) o `ins` (insuficiente).
 - **Regla de inclusión (D36-1,
@@ -177,10 +178,10 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
     filas con los tres porcentajes en 0 no son resultados y quedan fuera.
     También queda fuera un resultado de 2013, de 2° medio en Matemática,
     que suma 98,39 (D40-2).
-  - La `marca` es la del resultado por estándar (D37-7,
-    [`decisiones/20261217_decision_simbologia_2014.md`](50_documentacion/activa/decisiones/20261217_decision_simbologia_2014.md)):
-    `marca_eda_<prueba><nivel>_rbd` si la base la trae (solo 2014) y, si no,
-    `marca_<prueba><nivel>_rbd`.
+  - La `marca` es la que la Agencia muestra junto al resultado por estándar
+    (D40-6, [`decisiones/20261231_decision_marcas_2014.md`](50_documentacion/activa/decisiones/20261231_decision_marcas_2014.md)):
+    `marca_eda_<prueba><nivel>_rbd` si esa fila la trae (existe solo en 2014) y,
+    si no, `marca_<prueba><nivel>_rbd`.
   - Una fila con resultado y `marca` es un **resultado con simbología
     adicional**: entra al cálculo, el motor la señala con «‡» y la casilla
     «Excluir resultados con simbología adicional» la quita y muestra su motivo
@@ -304,7 +305,7 @@ adaptar `leer_directorio()` (`10_utils/10_configuracion.R`). Detalle en
 | palu_eda_ade  | double    | % en estándar adecuado               |
 | palu_eda_ele  | double    | % en estándar elemental              |
 | palu_eda_ins  | double    | % en estándar insuficiente           |
-| marca         | character | Marca de la Agencia del resultado por estándar (D37-7; NA sin marca); con resultado, simbología adicional (D36-1) |
+| marca         | character | Marca de la Agencia del resultado por estándar (D40-6; NA sin marca); con resultado, simbología adicional (D36-1) |
 | preliminar    | logical   | TRUE si viene de un `_preliminar`    |
 | simbologia    | logical   | TRUE si la fila tiene resultado y marca (D36-1) |
 | cod_simbologia | character | Código de la marca, "1".."4", o NA; su motivo depende también del año (D40-3) |

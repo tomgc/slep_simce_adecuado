@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-31 (sesión 40).
 - **Decide:** el titular, sobre recomendación de la sesión.
-- **Estado:** vigente. El sitio cambia cuando el titular lo revisa y autoriza la publicación.
+- **Estado:** vigente en parte. Publicada en `4850f37`. D40-5 (`20261231_decision_porcentajes_un_decimal.md`) reemplaza el origen del numerador, el cálculo de Elemental y los rótulos sin decimal.
 - **Relación con decisiones anteriores:** lleva al motor la regla de D32-3, que hasta ahora solo cumplía la vista de trayectorias, y cierra la advertencia R-05 del encargo `20261230_puntajes_y_2013`.
 
 ## Contexto
@@ -32,7 +32,7 @@ Sobre 56.188 cifras del motor (Servicios Locales, comunas y país, por grupo soc
 
 - Un entero cambia, como máximo, en 1. Elemental e Insuficiente cambian más porque ya no se reparten el redondeo.
 - No cambian los evaluados, los establecimientos, la simbología, «Avances y alertas» ni la vista de trayectorias (md5 `6aa4590c6768187921087c415ab69e2b`).
-- La página del motor crece 4%.
+- La página del motor crece 2,3%.
 - `simce_comunal.parquet` conserva sus columnas. `simce_rbd.parquet`, que copia `slep_ficha_establecimiento`, no cambia.
 
 ## Cómo se verifica

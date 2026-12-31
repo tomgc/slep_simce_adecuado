@@ -291,7 +291,7 @@ Cada apartado describe un archivo, en orden de ejecución: primero el orquestado
 | Insumos | `10_utils/10_locale.R` y `10_utils/10_leer_canonico.R`; `leer_directorio()` lee además el directorio oficial |
 | Salidas | Ninguna |
 | Funciones que define | `ruta_insumos()` y `leer_directorio()` |
-| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2013), `ANIOS_HISTORICOS` (2013), `ANIO_MARCAS_SIN_GLOSA` (2015), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `ESCALA_PCT` (10), `MOTIVO_SIN_GLOSA`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Constantes que usa | `ANIO_DIRECTORIO` (2025), `ANIO_INICIO` (2013), `ANIOS_HISTORICOS` (2013), `ANIO_MARCAS_SIN_GLOSA` (2015), `ANIOS_SIN_SIMCE` (2019, 2020 y 2021), `SUMA_NIVELES_MIN` (99), `SUMA_NIVELES_MAX` (101), `UMBRAL_EVALUADOS` (10), `ESCALA_PCT` (10), `MEDIO_DECIMO_PCT` (0,05), `MOTIVO_SIN_GLOSA`, `MOTIVOS_SIMBOLOGIA`, `CODIGOS_LITERALES_SIMBOLOGIA` y `CODIGOS_LITERALES_2014` |
 | Paso que lo corre | Lo cargan el orquestador y cada paso [README.md, Responsabilidades por archivo] |
 
 #### `ruta_insumos()`
@@ -388,8 +388,8 @@ Recibe el nombre del script que la llama, para el mensaje. Devuelve verdadero si
 | Propósito | Reunir la regla de filas y la agregación ponderada que comparten los pasos |
 | Insumos | Ninguno: recibe tablas ya cargadas |
 | Salidas | Ninguna |
-| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `clave_motivo_simbologia()`, `afirmar_umbral_evaluados()`, `numerador_pct()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
-| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX`, `UMBRAL_EVALUADOS`, `ESCALA_PCT` y `ANIO_MARCAS_SIN_GLOSA` |
+| Funciones que define | `fila_con_resultado()`, `marca_presente()`, `clave_motivo_simbologia()`, `afirmar_umbral_evaluados()`, `estudiantes_nivel()`, `numerador_pct()`, `afirmar_estudiantes_enteros()`, `agregar_ponderado()` y `.tests_agregar_ponderado()` |
+| Constantes que usa | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX`, `UMBRAL_EVALUADOS`, `ESCALA_PCT`, `MEDIO_DECIMO_PCT` y `ANIO_MARCAS_SIN_GLOSA` |
 | Paso que lo corre | Lo cargan el orquestador y los pasos que aplican la regla [00_build.R; 30_procesamiento/31_leer_normalizar.R; 30_procesamiento/33_generar_html.R] |
 
 #### `fila_con_resultado()`
@@ -408,9 +408,17 @@ Recibe el código de la marca y el año. Devuelve el nombre de su motivo en `MOT
 
 Recibe los evaluados, el vector de filas con resultado y el nombre de quien llama. No devuelve un filtro: detiene el proceso si una fila con resultado trae menos de 10 evaluados o no los trae. La usan `agregar_ponderado()` y el paso 33 [10_utils/10_utils.R, afirmar_umbral_evaluados(); 30_procesamiento/33_generar_html.R].
 
+#### `estudiantes_nivel()`
+
+Recibe los evaluados y un porcentaje. Devuelve el número entero de estudiantes con que la Agencia calculó ese porcentaje. Implementa D40-5 y la usa `numerador_pct()` [10_utils/10_utils.R, estudiantes_nivel()].
+
 #### `numerador_pct()`
 
-Recibe los evaluados y un porcentaje. Devuelve su aporte al numerador como número entero, evaluados por porcentaje por `ESCALA_PCT`, que es lo que permite redondear una sola vez. Implementa D40-4 y la usan `agregar_ponderado()` y el paso 33 [10_utils/10_utils.R, numerador_pct(); 30_procesamiento/33_generar_html.R].
+Recibe los evaluados y un porcentaje. Devuelve su aporte al numerador como número entero, los estudiantes del nivel por 100 por `ESCALA_PCT`, que es lo que permite redondear una sola vez. Implementa D40-4 y D40-5, y la usan `agregar_ponderado()`, `base_valida()` y el paso 33 [10_utils/10_utils.R, numerador_pct(); 30_procesamiento/33_generar_html.R; 30_procesamiento/36_funciones_trayectorias.R].
+
+#### `afirmar_estudiantes_enteros()`
+
+Recibe los evaluados, los tres porcentajes de las filas con resultado y el nombre de quien llama. Detiene el proceso si un porcentaje no corresponde a un número entero de estudiantes o si los tres niveles no suman los evaluados. Implementa D40-5 y la usan el paso 33 y `base_valida()` [10_utils/10_utils.R, afirmar_estudiantes_enteros(); 30_procesamiento/33_generar_html.R; 30_procesamiento/36_funciones_trayectorias.R].
 
 #### `agregar_ponderado()`
 
@@ -418,7 +426,7 @@ Recibe la tabla de resultados y las columnas por las que se agrupa. Devuelve, po
 
 #### `.tests_agregar_ponderado()`
 
-No recibe nada. Corre nueve casos escritos a mano y se detiene en el primero que falla. La corre una persona desde la consola [10_utils/10_utils.R, .tests_agregar_ponderado()].
+No recibe nada. Corre diez casos escritos a mano y se detiene en el primero que falla. La corre una persona desde la consola [10_utils/10_utils.R, .tests_agregar_ponderado()].
 
 ### `10_utils/10_validar_portabilidad.R`
 
@@ -464,14 +472,14 @@ El paso se detiene si falta una columna, si el directorio oficial no es del año
 | Insumos | Las bases de `20_insumos/simce/2m/` y `20_insumos/simce/4b/`, las dos de 2013, con `bases_historicas_simce()`, y el directorio oficial, con `leer_directorio()` |
 | Salidas | `40_salidas/intermedios/simce_rbd.parquet`, con una fila por establecimiento educacional, prueba, año y nivel |
 | Funciones que define | `extraer_prueba()`, `codigo_simbologia()` y `leer_una_base()` |
-| Constantes que usa | `ANIO_INICIO`, `ANIOS_HISTORICOS`, `ANIOS_SIN_SIMCE`, `MOTIVOS_SIMBOLOGIA` y `CODIGOS_LITERALES_SIMBOLOGIA` |
+| Constantes que usa | `ANIO_INICIO`, `ANIOS_HISTORICOS`, `ANIOS_SIN_SIMCE`, `MOTIVOS_SIMBOLOGIA`, `CODIGOS_LITERALES_SIMBOLOGIA` y `CODIGOS_LITERALES_2014` |
 | Paso que lo corre | Paso 31 |
 
 Los años salen de los nombres de los archivos, y el paso se detiene si hay años repetidos, inesperados, faltantes o distintos entre niveles [30_procesamiento/31_leer_normalizar.R]. La dependencia de cada establecimiento educacional es la del directorio oficial de 2025, aplicada a todos los años; si no está en el directorio, queda vacía [30_procesamiento/31_leer_normalizar.R].
 
 #### `extraer_prueba()`
 
-Recibe una base, el nivel y la prueba. Devuelve las filas de esa prueba con nombres de columna comunes. Implementa D37-7: usa la marca de los estándares de aprendizaje si la base la trae y, si no, la única que publica la Agencia. La usa `leer_una_base()` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()].
+Recibe una base, el nivel y la prueba. Devuelve las filas de esa prueba con nombres de columna comunes. Implementa D40-6: usa la marca de los estándares de aprendizaje en las filas que la traen y, en las demás, la que acompaña al puntaje. La usa `leer_una_base()` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()].
 
 #### `codigo_simbologia()`
 
@@ -628,7 +636,7 @@ No recibe nada. Devuelve en una lista los cuatro parquet y las olas, y quita del
 
 #### `base_valida()`
 
-Recibe los resultados. Devuelve las filas que cumplen la regla de inclusión de D36-1 y se detiene si una trae menos de 10 evaluados. Deja listo el numerador de cada una como número entero, que es lo que permite un solo redondeo al final, también en 2013 (D40-2). La usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, base_valida()].
+Recibe los resultados. Devuelve las filas que cumplen la regla de inclusión de D36-1 y se detiene si una trae menos de 10 evaluados. Deja listo el numerador de cada una como número entero, desde los estudiantes de cada nivel, que es lo que permite un solo redondeo al final (D40-2 y D40-5). La usa `construir_datos_trayectorias()` [30_procesamiento/36_funciones_trayectorias.R, base_valida()].
 
 #### `redondear_exacto()`
 
@@ -670,7 +678,7 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 
 | Campo | Contenido |
 |---|---|
-| Propósito | Batería de verificación del motor: 19 pruebas, cada una con su control positivo |
+| Propósito | Batería de verificación del motor: 22 pruebas, cada una con su control positivo |
 | Insumos | `40_salidas/motor_comparacion.html`, o la página cuya ruta se le entregue; las bases de `20_insumos/simce/`, la plantilla del motor, el fragmento del sitio, `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` y `10_utils/10_html.R` |
 | Salidas | Un informe en la consola; termina con código 1 si una prueba falla y no escribe en el repositorio |
 | Funciones que define | Solo funciones internas de la batería |
@@ -780,7 +788,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 
 | Campo | Contenido |
 |---|---|
-| Identificador, fecha, sesión y estado | D36-1, 2026-11-09, sesión 36. Enmendada: D37-7 precisa qué marca define la simbología adicional, y D40-3, qué motivo llevan los códigos de 2015 [libro de decisiones] |
+| Identificador, fecha, sesión y estado | D36-1, 2026-11-09, sesión 36. Enmendada: D40-6 precisa qué marca define la simbología adicional, y D40-3, qué motivo llevan los códigos de 2015 [libro de decisiones] |
 | Qué se decidió | Entra toda fila de establecimiento educacional y prueba cuyos tres porcentajes existen y suman entre 99 y 101, con o sin marca de la Agencia. El mínimo de 10 evaluados deja de filtrar: si una fila con resultado trae menos, el build se detiene [D36-1 §1] |
 | Alternativas descartadas | Quitar solo el filtro de la marca y conservar el mínimo como filtro, porque no excluye ningún resultado válido; conservar la regla y explicar la diferencia, porque el motor no replicaría las cifras de la Agencia; y usar solo una nota, o una nota y una columna, porque el titular eligió el signo con una casilla para excluir [D36-1, Alternativas descartadas] |
 | Justificación | El motor mostraba menos establecimientos educacionales y evaluados que la página de la Agencia, porque excluía toda fila con marca; con la regla nueva replica sus cifras [D36-1, Contexto; D36-1, Alternativas descartadas] |
@@ -794,22 +802,22 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Presentación asociada | El signo «‡» en toda cifra que incorpora uno o más de esos resultados; la casilla para excluirlos, desmarcada al abrir, con la lista de excluidos y su motivo; dos columnas en los CSV; y una nota metodológica [D36-1 §3; D36-1 §4; D36-1 §5; D36-1 §6] |
 | Pendiente derivado | La casilla de exclusión en la vista de trayectorias, en una segunda fase [D36-1 §7]. La actualización del directorio a 2026 quedó para después, porque cambia las olas y el referente [D36-2] |
 
-### D37-7. La simbología adicional de 2014 usa la marca de los estándares
+### D40-6. La simbología adicional de 2014 es la que muestra la Agencia
 
 | Campo | Contenido |
 |---|---|
-| Identificador, fecha, sesión y estado | D37-7, 2026-12-17, sesión 37. Vigente [libro de decisiones] |
-| Qué se decidió | La marca que define la simbología adicional es la de los estándares de aprendizaje si la base la trae, lo que ocurre solo en 2014; si no, es la única que publica la Agencia |
-| Alternativas descartadas | Dejar la marca del puntaje promedio, porque mantiene un signo que la Agencia no pone en los estándares; y quitar toda marca en 2014 sin leer la de estándares, porque no resiste una base futura que traiga las dos |
-| Justificación | La marca es la del resultado que muestra el motor, que es el de los estándares. En 2014 la Agencia publicó dos, y el motor leía la del puntaje promedio [D37-7, Contexto] |
-| Evidencia | En 2014 había 309 filas con resultado por estándar y marca del puntaje, y ninguna con marca de estándares. El total de filas con simbología adicional pasó de 2.008 a 1.699 y solo cambió 2014 [D37-7, Contexto; D37-7, Efectos medidos] |
-| Qué se acepta a cambio | Las cifras de simbología de 2014 publicadas antes del cambio quedan reemplazadas [D37-7, Riesgos] |
-| Dónde vive | `extraer_prueba()`, en `30_procesamiento/31_leer_normalizar.R` [30_procesamiento/31_leer_normalizar.R, extraer_prueba()] |
-| Cómo se ajusta | **No registrado.** Consta que una base futura con las dos marcas usaría la de estándares sin cambiar el código [D37-7, Riesgos] |
-| Cómo se verifica | La batería de la vista comprueba que las filas con simbología adicional sean 1.831, que eran 1.699 antes de sumar 2013 [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
-| Qué no autoriza | **No registrado.** Consta que las filas que entran al cálculo no cambian, y que las cifras por defecto tampoco [D37-7, Efectos medidos] |
-| Antecedentes de la regla | Precisa el punto 2 de D36-1, que definió el resultado con simbología adicional sin distinguir las dos marcas de 2014 [D36-1 §2; D37-7] |
-| Presentación asociada | El signo «‡» de 2014 y lo que excluye la casilla en ese año; la nota metodológica del motor explica las dos marcas [D37-7, Efectos medidos; D37-8]. La nota de la vista pasó de 610 resultados con simbología adicional a 490 [D37-7, Efectos medidos] |
+| Identificador, fecha, sesión y estado | D40-6, 2026-12-31, sesión 40. Vigente. Reemplaza a D37-7 [libro de decisiones] |
+| Qué se decidió | Un resultado de 2014 lleva la simbología con que la Agencia lo muestra en sus informes. La trae la columna de marca del puntaje; la de los estándares solo dice por qué falta un resultado |
+| Alternativas descartadas | Conservar D37-7, porque dejaba sin signo resultados que la Agencia marca |
+| Justificación | D37-7 suponía que la Agencia no marcaba los estándares de 2014. Sus informes en PDF muestran lo contrario [D40-6, Evidencia] |
+| Evidencia | En los 8 informes revisados, los 13 resultados con marca llevan su signo y los 3 sin marca no llevan ninguno: «*» para las causas ajenas a la Agencia y «**» para «Alumnos insuficientes». Son 309 filas: 265 y 44 [D40-6, Evidencia; D40-6, Efectos medidos] |
+| Qué se acepta a cambio | Las cifras de simbología de 2014 publicadas antes del cambio quedan reemplazadas [D40-6, Efectos medidos] |
+| Dónde vive | `extraer_prueba()` y `codigo_simbologia()`, y la constante `CODIGOS_LITERALES_2014` [30_procesamiento/31_leer_normalizar.R; 10_utils/10_configuracion.R] |
+| Cómo se ajusta | Si una base futura trae las dos columnas, se usa la de los estándares en las filas que la traen y la otra en las demás [30_procesamiento/31_leer_normalizar.R, extraer_prueba()] |
+| Cómo se verifica | M22, en la batería del motor, contra las dos bases de 2014, y D14, en la de la vista: 2.140 filas con simbología [30_procesamiento/33_verificar_motor.R; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
+| Qué no autoriza | **No registrado.** Consta que las filas que entran al cálculo no cambian, y que las cifras por defecto tampoco [D40-6, Efectos medidos] |
+| Antecedentes de la regla | Precisa el punto 2 de D36-1, que definió el resultado con simbología adicional sin distinguir las dos marcas de 2014, y reemplaza la elección de D37-7 [D36-1 §2; D37-7] |
+| Presentación asociada | El signo «‡» de 2014 y lo que excluye la casilla en ese año. La nota de la vista pasa de 520 resultados con simbología adicional a 640 [D40-6, Efectos medidos] |
 | Pendiente derivado | Corregir los textos de la suite de documentación sobre la marca de la Agencia, que D36-1 y D37-7 dejaron desactualizados [traspaso v37 §11] |
 
 ### D37-1. El año de traspaso sale del directorio de SLEP por comuna
@@ -985,7 +993,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Justificación | La coma flotante resolvía los empates exactos de forma distinta según la plataforma y el orden de las filas |
 | Evidencia | De 68.840 cifras, 655 eran empates exactos: una plataforma daba 13 cifras distintas de la maqueta, y otra, 3. Con la regla, la página salió idéntica en las dos |
 | Qué se acepta a cambio | 316 cifras quedan un décimo arriba de la maqueta, todas empates exactos |
-| Dónde vive | `redondear_exacto()`, `ESCALA_PCT` y `DECIMALES_PCT` [30_procesamiento/36_funciones_trayectorias.R, redondear_exacto(); 10_utils/10_configuracion.R, ESCALA_PCT]. Desde D40-4 rige también en el motor, en `mkPunto()` [30_procesamiento/33_motor_template.html, mkPunto()] |
+| Dónde vive | `redondear_exacto()`, `ESCALA_PCT` y `DECIMALES_PCT` [30_procesamiento/36_funciones_trayectorias.R, redondear_exacto(); 10_utils/10_configuracion.R, ESCALA_PCT]. Desde D40-4 rige también en el motor, y desde D40-5 el numerador sale del número de estudiantes, en `mkPunto()` [30_procesamiento/33_motor_template.html, mkPunto()] |
 | Cómo se ajusta | **No registrado.** |
 | Cómo se verifica | La prueba D13 de la batería de la vista comprueba que el orden de las filas no cambia el resultado |
 | Qué no autoriza | **No registrado.** |
@@ -1007,7 +1015,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Cómo se ajusta | **No registrado.** En el código, los tres umbrales son constantes; los textos de la pestaña también nombran el percentil 20 [10_utils/10_alertas.R, ALERTAS_P_FOCO; 30_procesamiento/33_motor_template.html] |
 | Cómo se verifica | `.tests_alertas()`, con 16 casos, y tres pruebas de la batería del motor: M14 compara la tabla y las tarjetas con el cálculo en R, M15 revisa los textos y M16, el enlace del nombre y la descarga en CSV [D37-9, Efectos medidos; 10_utils/10_alertas.R, .tests_alertas(); 30_procesamiento/33_verificar_motor.R] |
 | Qué no autoriza | Leer la lista como un juicio sobre un establecimiento educacional: es un punto de partida para la conversación con el equipo. Tampoco sumar niveles en un porcentaje ni promediar las dos pruebas [D37-9] |
-| Antecedentes de la regla | Usa las filas de D36-1 y D37-7, y hace dos excepciones a la regla de no mezclar niveles ni pruebas [D37-9; README.md, Reglas de cálculo] |
+| Antecedentes de la regla | Usa las filas de D36-1, y hace dos excepciones a la regla de no mezclar niveles ni pruebas [D37-9; README.md, Reglas de cálculo] |
 | Presentación asociada | La pestaña «Avances y alertas», con tarjetas que filtran la tabla, el gráfico de posición, el panel «Cómo usar esta lista» y la descarga en CSV [D37-9]. El percentil se muestra sin decimales, truncado, para que el número visible sea menor que 20 solo si el resultado está bajo el percentil 20 [D37-9; 10_utils/10_alertas.R, armar_alertas()] |
 | Pendiente derivado | Verificar desde qué año se aplicaron los estándares de 4° básico actualizados en 2019, si una trayectoria cruza ese cambio [D37-9, Riesgos] |
 
@@ -1016,8 +1024,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 - D36-1, «Qué se acepta a cambio»: ¿qué costo o límite se aceptó al incluir los resultados con simbología adicional?
 - D36-1, «Cómo se ajusta»: ¿en qué caso se cambiaría el rango de 99 a 101 o el mínimo de 10 evaluados, y qué cifras habría que volver a comprobar?
 - D36-1, «Qué no autoriza»: ¿hay algún uso de una cifra con «‡» que la decisión no permita?
-- D37-7, «Cómo se ajusta»: ¿qué se cambia si la Agencia vuelve a publicar dos marcas con otro nombre?
-- D37-7, «Qué no autoriza»: ¿hay algún uso de la simbología de 2014 que la decisión no permita?
+- D40-6, «Qué no autoriza»: ¿hay algún uso de la simbología de 2014 que la decisión no permita?
 - D37-1, «Qué no autoriza»: ¿hay algún uso del año de traspaso o de las comunas postergadas que la decisión no permita?
 - D37-2, «Alternativas descartadas»: ¿se evaluó otro límite para los SLEP por traspasar, y por qué se dejó de lado?
 - D37-2, «Qué no autoriza»: ¿hay alguna lectura de las cifras de un SLEP por traspasar que la decisión no permita?
@@ -1124,9 +1131,9 @@ El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y cu
 
 | Prueba | Qué comprueba | Cómo se corre | Última corrida con éxito registrada |
 |---|---|---|---|
-| Batería del motor, M1 a M19 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que los motivos de 2015 digan que su significado no está publicado, que cada porcentaje se redondee una sola vez, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 19 de 19, el 2026-12-31 [D40-4, Cómo se verifica] |
-| Batería de la vista, 38 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, que sumar 2013 no mueva ninguna cifra desde 2014, que las cifras de 2013 salgan del número de estudiantes, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 38 de 38, en el encargo de D40-2 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
-| `.tests_agregar_ponderado()` | La agregación ponderada y la regla de filas, con nueve casos [10_utils/10_utils.R, .tests_agregar_ponderado()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_utils.R` | 9 de 9, el 2026-12-18 [traspaso v37 §3] |
+| Batería del motor, M1 a M22 | Que la página no dependa de la red, que quepa en teléfono y escritorio, que las cifras de Costa Central coincidan con las de la Agencia, que la casilla y la lista de simbología cuadren, que los motivos de 2015 digan que su significado no está publicado, que las marcas de 2014 sean las que muestra la Agencia, que cada porcentaje se redondee una sola vez y desde el número de estudiantes, que cada establecimiento muestre los tres porcentajes de la Agencia, que los rótulos de los gráficos lleven un decimal y quepan, que «Avances y alertas» muestre lo que calcula R, y que el catálogo de SLEP sea el común de los tres productos hermanos [30_procesamiento/33_verificar_motor.R] | `Rscript 30_procesamiento/33_verificar_motor.R` | 22 de 22, el 2026-12-31 [D40-6, Cómo se verifica] |
+| Batería de la vista, 38 comprobaciones | Los agregados con un cálculo independiente, la regla de filas, que sumar 2013 no mueva ninguna cifra desde 2014, que las cifras de todos los años salgan del número de estudiantes, las unidades por traspasar, el referente y la coherencia entre la tabla y el gráfico [30_procesamiento/36_verificar_trayectorias.R] | `Rscript 30_procesamiento/36_verificar_trayectorias.R`, después del paso 36 | 38 de 38, el 2026-12-31 [D40-5, Cómo se verifica] |
+| `.tests_agregar_ponderado()` | La agregación ponderada y la regla de filas, con diez casos [10_utils/10_utils.R, .tests_agregar_ponderado()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_utils.R` | 10 de 10, el 2026-12-31 [D40-5, Cómo se verifica] |
 | `.tests_alertas()` | El percentil, la clasificación y el resumen, con 16 casos [10_utils/10_alertas.R, .tests_alertas()] | Desde la consola, después de cargar además `10_utils/10_alertas.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_postergaciones()` | La corrección de las comunas que postergaron su traspaso, con nueve casos [10_utils/10_postergaciones.R, .tests_postergaciones()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_postergaciones.R` | 9 de 9, el 2026-12-30 [D39-2, Comprobación] |
 | `.tests_puntajes()` | La lectura de las bases anteriores a 2014 y el armado de los puntajes, con 14 casos sobre bases inventadas [10_utils/10_puntajes.R, .tests_puntajes()] | Desde la consola, después de cargar `10_utils/10_configuracion.R`, `10_utils/10_bases_simce.R` y `10_utils/10_puntajes.R` | 14 de 14, en el encargo de D40-1 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
@@ -1178,7 +1185,7 @@ Limitaciones de la interfaz:
 Deuda técnica:
 
 - `20_insumos/auxiliares/dim_slep_comunas.csv` sigue versionado y sin uso [traspaso v37 §11; ESTADO.md, Proximo paso].
-- Los textos de la suite sobre la marca de la Agencia quedaron desactualizados con D36-1 y D37-7 [traspaso v37 §11].
+- Los textos de la suite sobre la marca de la Agencia quedaron desactualizados con D36-1, D37-7 y D40-6 [traspaso v37 §11].
 - La tipografía gobCL se publica incrustada sin una licencia escrita que permita redistribuirla [D35-7; NOTICE].
 - Los años vecinos de la interrupción, 2018 y 2022, están fijos en algunos textos y cálculos de las páginas [D35-22].
 - El histórico de Costa Central no aplica la regla de que los porcentajes sumen entre 99 y 101 [30_procesamiento/34_historico_pct_adecuado_costa_central.R].
@@ -1223,7 +1230,7 @@ Mantenimiento periódico:
 
 ### 14.2 Índice de decisiones
 
-49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 130 filas, 56 con registro y 74 sin él [libro de decisiones].
+49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 136 filas, 62 con registro y 74 sin él [libro de decisiones].
 
 | Identificador | Fecha | Tipo | Estado | Archivo |
 |---|---|---|---|---|
@@ -1277,7 +1284,7 @@ Mantenimiento periódico:
 | D37-4 | 2026-12-16 | operación | vigente | 20261216_decision_directorio_slep_y_olas.md |
 | D37-5 | 2026-12-16 | metodológica | vigente | 20261216_decision_directorio_slep_y_olas.md |
 | D37-6 | 2026-12-16 | metodológica | vigente | 20261216_decision_directorio_slep_y_olas.md |
-| D37-7 | 2026-12-17 | metodológica | vigente | 20261217_decision_simbologia_2014.md |
+| D37-7 | 2026-12-17 | metodológica | reemplazada por D40-6 | 20261217_decision_simbologia_2014.md |
 | D37-8 | 2026-12-17 | interfaz | vigente | 20261217_decision_simbologia_2014.md |
 | D37-9 | 2026-12-18 | metodológica | vigente | 20261218_decision_avances_y_alertas.md |
 | D39-1 | 2026-12-29 | arquitectura | vigente | 20261229_decision_directorio_canonico.md |
@@ -1286,7 +1293,9 @@ Mantenimiento periódico:
 | D40-1 | 2026-12-30 | arquitectura | vigente | 20261230_decision_puntajes_y_bases_historicas.md |
 | D40-2 | 2026-12-30 | metodológica | vigente | 20261230_decision_estandares_2013.md |
 | D40-3 | 2026-12-30 | metodológica | vigente | 20261230_decision_marcas_2015.md |
-| D40-4 | 2026-12-31 | metodológica | vigente | 20261231_decision_redondeo_unico_motor.md |
+| D40-4 | 2026-12-31 | metodológica | vigente en parte (D40-5) | 20261231_decision_redondeo_unico_motor.md |
+| D40-5 | 2026-12-31 | metodológica | vigente | 20261231_decision_porcentajes_un_decimal.md |
+| D40-6 | 2026-12-31 | metodológica | vigente | 20261231_decision_marcas_2014.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |

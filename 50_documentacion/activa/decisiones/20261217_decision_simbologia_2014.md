@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-17 (sesión 37).
 - **Decide:** el titular, sobre propuestas de la sesión redactora.
-- **Estado:** vigente. La aplica el encargo `20261218_simbologia_2014`.
+- **Estado:** D37-7, reemplazada por D40-6 (`20261231_decision_marcas_2014.md`), porque su premisa era falsa: la Agencia sí marca los estándares de 2014. D37-8, vigente, salvo la frase de la nota metodológica sobre las dos marcas de 2014. Las aplicó el encargo `20261218_simbologia_2014`.
 - **Relación con decisiones anteriores:** precisa qué marca define la «simbología adicional» de D36-1 punto 2. Las filas que entran al cálculo no cambian: siguen siendo las que tienen resultado por estándar (D36-1). D37-8 corrige textos del motor que D37-1 y D37-2 dejaron desactualizados.
 
 ## Contexto
