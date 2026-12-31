@@ -13,7 +13,9 @@
 # parquet; se agregan D9 a D13, que comprueban el DATA que produce el
 # generador y el HTML escrito, y D14, que comprueba la regla de filas del motor
 # de D36-1 (todo resultado por estándar, con o sin simbología adicional de la
-# Agencia; las filas en ceros quedan fuera).
+# Agencia; las filas en ceros quedan fuera). D15 (D40-2) comprueba que sumar 2013
+# a la serie no mueve ninguna cifra desde 2014, y D16, que las de 2013 salen del
+# número de estudiantes, sin redondear dos veces.
 # C1 a C5 (sesión 35) comprueban las cohortes por traspasar de la decisión
 # D35-2 (20260924_decision_referente_traspasos.md), R1 a R4, el rótulo y la
 # marca de ola del referente de la decisión D35-1 (misma decisión), y R5 y R6
@@ -40,7 +42,7 @@
 #
 #   Familia  Pruebas
 #   A        D1, D2, D3, D4, D5, D6, D7, D8, D9, D9c, D9f, D10, D10c, D13, D13c,
-#            D14, D14c, C1, C2, C3, C4, C5, R1, R3, R5
+#            D14, D14c, D15, D16, C1, C2, C3, C4, C5, R1, R3, R5
 #   B        R2, R4, R6, R7
 #   C        FC1, FC2
 #   D        D11, D12, D12c, C6, R8
@@ -267,6 +269,11 @@ olas_ind <- intentar(
            as.integer(anio_traspaso) <= max(OLAS_POR_TRASPASAR_IND))
 )
 
+# ---- Año ancla del referente, por cuenta propia (D35-1 y D40-2) ------------
+# 2014, aunque la serie empiece antes. No se lee de 36_funciones_trayectorias.R:
+# así una prueba ve si el generador mueve el ancla.
+ANIO_ANCLA_IND <- 2014L
+
 # ---- D9. El total T es la suma de todos los grupos del parquet --------------
 # Recuento independiente: evaluados por universo, año y nivel-prueba, sumando
 # las filas válidas del parquet de todos los grupos socioeconómicos, contra el
@@ -279,8 +286,7 @@ olas_ind <- intentar(
 # las comunas de cada par (Servicio Local, ola), con sus filas de cualquier
 # dependencia (encargo pendientes s35b, Q-23).
 
-anio_ancla <- min(base_g$anio)
-rbd_ancla  <- unique(base_g$rbd[base_g$anio == anio_ancla])
+rbd_ancla <- unique(base_g$rbd[base_g$anio == ANIO_ANCLA_IND])
 municipal_ind <- base_g |>
   filter(cod_depe2 == DEPE_MUNICIPAL,
          !rbd %in% as.character(sleps$rbd),
@@ -374,7 +380,8 @@ comprobar(
 # criterio (ERR-32-03). El mockup trae solo los 36 Servicios Locales y el
 # referente: el cotejo se hace sin las unidades futuras (incluir_futuras =
 # FALSE, sesión 35), sobre el mismo universo de siempre; C3 comprueba que
-# agregarlas no cambia esas filas.
+# agregarlas no cambia esas filas. También trae la serie desde 2014: el cotejo se
+# hace sin 2013, y D15 comprueba que agregarlo no cambia las demás cifras.
 
 M <- jsonlite::fromJSON(extraer_data(RUTA_MOCKUP), simplifyVector = TRUE)
 a_df <- function(m, columnas) {
@@ -401,14 +408,16 @@ cotejar <- function(gen, mock, claves) {
                 sum(dif_ins & !(es_empate(x$ins_num, x$den) & abs(x$ins - x$ins_m) < 1.5 * PASO_PCT))
   )
 }
-DATA_M  <- construir_datos_trayectorias(insumos, conservar_brutos = TRUE,
+insumos_14 <- insumos
+insumos_14$simce <- filter(insumos$simce, anio >= min(M$anios))
+DATA_M  <- construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE,
                                         incluir_futuras = FALSE)
 c_datos <- cotejar(DATA_M$datos, mock_datos, c("id", "anio", "np", "g", "panel"))
 c_nube  <- cotejar(DATA_M$nube, mock_nube, c("com", "anio", "np", "g"))
 
 ctx <- V8::v8()
 ctx$assign("a", extraer_data(RUTA_MOCKUP))
-ctx$assign("b", datos_a_json(construir_datos_trayectorias(insumos, incluir_futuras = FALSE)))
+ctx$assign("b", datos_a_json(construir_datos_trayectorias(insumos_14, incluir_futuras = FALSE)))
 ctx$assign("r", datos_a_json(construir_datos_trayectorias(insumos)))
 ctx$eval("var A=JSON.parse(a), B=JSON.parse(b), R=JSON.parse(r);")
 iguales_js <- vapply(c("anios", "meta", "nac", "comunas"), function(k) {
@@ -463,9 +472,8 @@ palena_ok <- grepl("Palena aparece con 72,7% en Adecuado sobre 11 estudiantes", 
   nrow(filter(DATA$nube, com %in% cod_palena, g == GSE_TOTAL, np != NP_TODO,
               ade == 72.7, n == 11L)) == 1
 sin_marcador <- !grepl("__NOTA_", html, fixed = TRUE)
-# El año ancla del referente sale de los datos (Q-47, encargo s35d): el primer
-# año de la serie.
-ancla_txt <- sprintf("que en %d eran municipales", min(as.integer(unlist(DATA$anios))))
+# El año ancla del referente lo inserta el generador (Q-47, encargo s35d).
+ancla_txt <- sprintf("que en %d eran municipales", ANIO_ANCLA_IND)
 ancla_ok <- grepl(ancla_txt, html, fixed = TRUE)
 comprobar(
   "D11", "Las notas declaran el referente, su año ancla, la nube, las filas excluidas y el ejemplo que traen los datos",
@@ -524,9 +532,12 @@ comprobar(
 # D37-7 (encargo 20261218_simbologia_2014), la marca de 2014 es la de los
 # estándares (marca_eda_*), que ninguna fila con resultado trae: la sonda
 # 50_sonda_marcas.R de ese encargo cuenta 1.699 filas con simbología, las 2.008
-# de la sonda S1 menos las 309 de 2014 con la marca del puntaje.
-ESPERADO_FILAS_VALIDAS <- 142353L  # sonda S1, línea «validas»
-ESPERADO_FILAS_SIMB    <- 1699L    # sonda 50_sonda_marcas.R (D37-7); antes 2.008
+# de la sonda S1 menos las 309 de 2014 con la marca del puntaje. Desde D40-2 se
+# suman las 15.567 filas válidas de las dos bases de 2013, 132 con simbología,
+# contadas sobre los archivos de texto sin pasar por el pipeline (sonda
+# 50_sonda_2013.R del encargo 20261230_puntajes_y_2013).
+ESPERADO_FILAS_VALIDAS <- 142353L + 15567L
+ESPERADO_FILAS_SIMB    <- 1699L + 132L
 
 ceros_base <- sum(base_g$palu_eda_ade + base_g$palu_eda_ele + base_g$palu_eda_ins == 0)
 simb_base  <- sum(!is.na(base_g$marca))
@@ -559,6 +570,70 @@ comprobar(
   "D14c", "Control positivo: poner en ceros una fila válida la deja fuera de la base, exactamente una",
   nrow(base_g) - nrow(base_valida(simce_plantado)) == 1,
   sprintf("filas que salen %d", nrow(base_g) - nrow(base_valida(simce_plantado)))
+)
+
+# ---- D15. Sumar 2013 no mueve ninguna cifra desde 2014 (D40-2) --------------
+# El DATA de toda la serie, desde 2014 y con todos los establecimientos (panel 0),
+# es idéntico al que se arma sin 2013: Servicios Locales, referente, unidades
+# futuras, nube y país. El panel de serie completa sí cambia, porque pide
+# resultado en un año más. Control positivo: una cifra movida un décimo rompe la
+# identidad.
+
+desde_2014 <- function(D) {
+  list(datos = filter(D$datos, panel == 0L, anio >= ANIO_ANCLA_IND),
+       nube  = filter(D$nube, anio >= ANIO_ANCLA_IND),
+       nac   = lapply(D$nac, function(s) s[as.integer(names(s)) >= ANIO_ANCLA_IND]))
+}
+con_2013 <- desde_2014(DATA)
+sin_2013 <- desde_2014(construir_datos_trayectorias(insumos_14, conservar_brutos = TRUE))
+plantado_15 <- con_2013
+plantado_15$datos$ade[1] <- plantado_15$datos$ade[1] + PASO_PCT
+comprobar(
+  "D15", "Sumar 2013 a la serie no mueve ninguna cifra desde 2014, con todos los establecimientos",
+  min(DATA$anios) < ANIO_ANCLA_IND && identical(con_2013, sin_2013) && !identical(plantado_15, sin_2013),
+  sprintf("serie desde %d; %d filas de unidades y %d de la nube desde %d, idénticas: %s; control plantado detectado: %s",
+          min(DATA$anios), nrow(con_2013$datos), nrow(con_2013$nube), ANIO_ANCLA_IND,
+          identical(con_2013, sin_2013), !identical(plantado_15, sin_2013))
+)
+
+# ---- D16. Las cifras de 2013 salen del número de estudiantes (D40-2) ---------
+# En 2013 los porcentajes traen más de un decimal: cada uno es un número entero de
+# estudiantes sobre los evaluados. Aquí se recuentan esos estudiantes por cuenta
+# propia, se suman por unidad y por comuna, y el porcentaje se redondea una sola
+# vez. Control positivo: con el porcentaje de cada establecimiento redondeado
+# antes de sumar, varias cifras se corren un décimo.
+
+pct_2013 <- function(d, claves, redondeado = FALSE) {
+  p <- function(x) if (redondeado) round(x, 1) else x
+  un_decimal <- function(parte, total) floor((2000 * parte + total) / (2 * total)) / 10
+  d |>
+    filter(anio == 2013L) |>
+    summarise(.by = all_of(claves),
+              a = if (redondeado) sum(nalu * p(palu_eda_ade)) / 100 else sum(round(nalu * palu_eda_ade / 100)),
+              i = if (redondeado) sum(nalu * p(palu_eda_ins)) / 100 else sum(round(nalu * palu_eda_ins / 100)),
+              t = sum(nalu)) |>
+    mutate(a = un_decimal(a, t), i = un_decimal(i, t))
+}
+distintas_2013 <- function(redondeado) {
+  propias <- bind_rows(
+    base_g |> inner_join(mutate(catalogo, rbd = as.character(rbd)), by = "rbd") |>
+      rename(id = cod_slep) |> pct_2013(c("id", "anio", "np"), redondeado),
+    municipal_ind |> mutate(id = ID_REFERENTE) |> pct_2013(c("id", "anio", "np"), redondeado),
+    base_g |> inner_join(rbd_fut_ind, by = "rbd") |> pct_2013(c("id", "anio", "np"), redondeado)
+  )
+  nube <- municipal_ind |> rename(com = cod_com_rbd) |> pct_2013(c("com", "anio", "np"), redondeado)
+  x <- inner_join(filas_t, propias, by = c("id", "anio", "np"))
+  y <- inner_join(filter(DATA$nube, g == GSE_TOTAL, np != NP_TODO), nube, by = c("com", "anio", "np"))
+  c(comparadas = nrow(x) + nrow(y), esperadas = nrow(propias) + nrow(nube),
+    distintas = sum(abs(x$ade - x$a) > PASO_PCT / 2 | abs(x$ins - x$i) > PASO_PCT / 2) +
+      sum(abs(y$ade - y$a) > PASO_PCT / 2 | abs(y$ins - y$i) > PASO_PCT / 2))
+}
+d16 <- distintas_2013(FALSE); d16_ctl <- distintas_2013(TRUE)
+comprobar(
+  "D16", "Las cifras de 2013 salen del número de estudiantes de cada establecimiento, con un solo redondeo",
+  d16[["comparadas"]] > 0 && d16[["comparadas"]] == d16[["esperadas"]] && d16[["distintas"]] == 0 && d16_ctl[["distintas"]] > 0,
+  sprintf("%d de %d cifras de unidades y comunas comparadas; distintas %d; control con doble redondeo: %d distintas",
+          d16[["comparadas"]], d16[["esperadas"]], d16[["distintas"]], d16_ctl[["distintas"]])
 )
 
 # ---- Cohortes futuras (D35-2): insumos y recuentos independientes -----------
@@ -736,8 +811,9 @@ c6 <- evaluar({
 comprobar("C6", "Cada botón de cohorte trae su año en un único span.tx escrito por el generador", c6$ok, c6$detalle)
 
 # ---- Referente (D35-1): rótulo y marca de ola -------------------------------
-# El referente sigue anclado en el primer año de la serie (decisión D35-1 en
-# 50_documentacion/activa/decisiones/20260924_decision_referente_traspasos.md).
+# El referente sigue anclado en 2014 (decisión D35-1 en
+# 50_documentacion/activa/decisiones/20260924_decision_referente_traspasos.md),
+# también con la serie desde 2013 (D40-2).
 # Su rótulo dice el tamaño del grupo y, aparte, cuántos tienen resultado en el
 # año y la prueba en pantalla; cuando la serie llegue a una ola de traspaso, una
 # marca en la pista anuncia que el grupo cambia de composición. R2, R4 y R6
@@ -866,15 +942,20 @@ olas_de <- function(meta_ref) {
 }
 
 # ---- R1. El referente tiene 1.333 establecimientos --------------------------
-# Control positivo: un tamaño plantado con uno de más se detecta.
+# Control positivo: un tamaño plantado con uno de más se detecta, y también el
+# grupo que saldría con el ancla en el primer año de la serie (D40-2).
 
 r1_ok <- function(cat_ref) identical(as.integer(cat_ref), ESPERADO_REF_CAT)
 r1 <- evaluar({
   cat_ref <- exigir(DATA_T)$meta[[ID_REFERENTE]]$cat
-  list(ok = r1_ok(cat_ref) && length(ref_ind) == ESPERADO_REF_CAT && !r1_ok(cat_ref + 1L),
-       detalle = sprintf("meta$REF$cat %s; recuento independiente %s; esperado %s; control plantado detectado: %s",
-                         fmt_entero(cat_ref), fmt_entero(length(ref_ind)),
-                         fmt_entero(ESPERADO_REF_CAT), !r1_ok(cat_ref + 1L)))
+  otra_ancla <- base_g |>
+    filter(anio == min(anio), cod_depe2 == DEPE_MUNICIPAL, !rbd %in% as.character(sleps$rbd)) |>
+    pull(rbd) |> n_distinct()
+  control <- !r1_ok(cat_ref + 1L) && !r1_ok(otra_ancla)
+  list(ok = r1_ok(cat_ref) && length(ref_ind) == ESPERADO_REF_CAT && control,
+       detalle = sprintf("meta$REF$cat %s; recuento independiente %s; esperado %s; con el ancla en %d serían %s; controles detectados: %s",
+                         fmt_entero(cat_ref), fmt_entero(length(ref_ind)), fmt_entero(ESPERADO_REF_CAT),
+                         min(base_g$anio), fmt_entero(otra_ancla), control))
 })
 comprobar("R1", "El referente tiene 1.333 establecimientos con los insumos vigentes", r1$ok, r1$detalle)
 
@@ -1077,8 +1158,8 @@ comprobar("R5", "El referente se cuenta por ola con el directorio: 374, 481 y 40
 # 1.263 se traspasan entre 2027 y 2029 · 53 en comunas con traspaso postergado ·
 # con resultado en 2027: <e> · 942 de 1.316 aún municipales». Las cifras
 # esperadas salen de las constantes de D35-4, D37-5 y D39-2 (1.263 = 1.316 - 53 y
-# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es el primero de la
-# serie y `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
+# 942 = 1.316 - 374), no del DATA de la copia; el año ancla es ANIO_ANCLA_IND y
+# `e` se lee de la copia. Control positivo: la misma leyenda no pasa con
 # un establecimiento más de los que siguen municipales.
 
 rotulo_d354 <- function(anio_ancla, anio, e, siguen) {
@@ -1097,8 +1178,8 @@ r6 <- evaluar({
     pull(e)
   if (length(e_esp) != 1L) stop("el referente no tiene una fila para el año sintético")
   siguen <- ESPERADO_REF_VIG - ESPERADO_REF_OLAS[[as.character(OLA_SINTETICA)]]
-  esperado <- rotulo_d354(min(cr3$DATA$anios), ctrl$yr, e_esp, siguen)
-  control  <- !grepl(rotulo_d354(min(cr3$DATA$anios), ctrl$yr, e_esp, siguen + 1L), ctrl$lg, fixed = TRUE)
+  esperado <- rotulo_d354(ANIO_ANCLA_IND, ctrl$yr, e_esp, siguen)
+  control  <- !grepl(rotulo_d354(ANIO_ANCLA_IND, ctrl$yr, e_esp, siguen + 1L), ctrl$lg, fixed = TRUE)
   list(ok = as.integer(ctrl$yr) == ANIO_SINTETICO && grepl(esperado, ctrl$lg, fixed = TRUE) && control,
        detalle = sprintf("año en pantalla %s; esperado «%s»; leyenda «%s»; control plantado detectado: %s",
                          ctrl$yr, esperado, ctrl$lg, control))
@@ -1110,7 +1191,7 @@ comprobar("R6", "Con la copia de R3, la leyenda trae el rótulo de D35-4 con los
 # La vista escrita, en su estado inicial, con el cursor sobre la marca visible
 # del referente (un mousemove sobre el elemento que el navegador encuentra en el
 # centro de la marca, como el paso del cursor): el tooltip se titula «Referente
-# municipal» y su descripción trae el año ancla (el primero de la serie), el
+# municipal» y su descripción trae el año ancla (ANIO_ANCLA_IND), el
 # tamaño del grupo (meta$REF$cat), cuántos se traspasan (la suma de
 # meta$REF$olas), con el rango de las olas que traspasan alguno (el mismo del
 # rótulo), cuántos están en comunas postergadas sin fecha (vig menos esa suma,
@@ -1170,7 +1251,7 @@ tooltip_ref_ok <- function(texto, ref, anio_ancla, cerrados) {
 r7 <- evaluar({
   ref  <- exigir(DATA_T)$meta[[ID_REFERENTE]]
   if (is.null(ref$vig)) stop("meta$REF no trae vig")
-  anio_ancla <- min(exigir(DATA_T)$anios)
+  anio_ancla <- ANIO_ANCLA_IND
   cerrados   <- as.integer(ref$cat) - as.integer(ref$vig)
   tt <- leer_vista(RUTA_HTML, JS_TOOLTIP, antes = JS_HOVER_REF)
   descripcion <- if (length(tt$kv)) tt$kv[length(tt$kv)] else ""

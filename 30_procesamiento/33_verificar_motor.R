@@ -22,8 +22,9 @@
 #   M1  Sin carga por red (patrón de I-2 del encargo s35h).
 #   M2  Ningún marcador del proyecto sin sustituir; la lista se lee de las
 #       fuentes, porque la salida trae __PURE__ y __REACT_DEVTOOLS_GLOBAL_HOOK__.
-#   M3  meta$anios es la lista de años de los nombres de archivo de
-#       20_insumos/simce/, sin ANIOS_SIN_SIMCE.
+#   M3  meta$anios es la lista de años de los nombres de archivo de las bases,
+#       las de 20_insumos/simce/ y las anteriores (D40-2), desde ANIO_INICIO y sin
+#       ANIOS_SIN_SIMCE.
 #   M4  Sin desborde horizontal en #comparacion, #panorama y #alertas a 375,
 #       768 y 1280 px (I-8 de s35h; #alertas desde D37-9).
 #   M5  El modal «Agregar territorio» cabe en la ventana a 375 px en sus 6
@@ -80,6 +81,7 @@
 
 suppressPackageStartupMessages(library(here))
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis), ANIOS_SIN_SIMCE
+source(here::here("10_utils", "10_bases_simce.R"))    # MD5_BASES_HISTORICAS, PATRON_BASE_HISTORICA (M3)
 source(here::here("10_utils", "10_html.R"))           # PATRON_ANIO_RESTO, PATRON_SITIO_RESTO (M2)
 
 inicio_bateria <- Sys.time()
@@ -318,9 +320,13 @@ extraer_json_motor <- function(texto) {
   Encoding(t) <- "UTF-8"
   jsonlite::fromJSON(t, simplifyVector = FALSE)
 }
+# Las bases anteriores a 2014 no están en el repositorio: sus años salen de los
+# nombres de MD5_BASES_HISTORICAS (D40-2).
 nombres_xlsx <- basename(list.files(CARPETA_SIMCE, pattern = "\\.xlsx$", recursive = TRUE))
 anios_archivos <- sort(unique(as.integer(sub(PATRON_ARCHIVO_SIMCE, "\\2",
                                              grep(PATRON_ARCHIVO_SIMCE, nombres_xlsx, value = TRUE)))))
+anios_historicos <- as.integer(sub(PATRON_BASE_HISTORICA, "\\2", names(MD5_BASES_HISTORICAS)))
+anios_archivos <- sort(union(anios_archivos, anios_historicos[anios_historicos >= ANIO_INICIO]))
 anios_esperados <- setdiff(anios_archivos, ANIOS_SIN_SIMCE)
 anios_correctos <- function(a) identical(as.integer(a), anios_esperados) && !any(a %in% ANIOS_SIN_SIMCE)
 meta_motor <- intentar(extraer_json_motor(html)$meta)
@@ -328,7 +334,7 @@ m3_anios <- if (es_error(meta_motor)) integer() else as.integer(unlist(meta_moto
 m3_ctl <- list(sin_simce = sort(c(m3_anios, ANIOS_SIN_SIMCE[1])), falta = utils::head(m3_anios, -1))
 m3_ctl_detecta <- !anios_correctos(m3_ctl$sin_simce) && !anios_correctos(m3_ctl$falta)
 comprobar(
-  "M3", "meta$anios es la lista de años de los nombres de archivo de 20_insumos/simce/, sin ANIOS_SIN_SIMCE",
+  "M3", "meta$anios es la lista de años de los nombres de archivo de las bases desde ANIO_INICIO, sin ANIOS_SIN_SIMCE",
   !es_error(meta_motor) && length(anios_esperados) > 0 && anios_correctos(m3_anios) && m3_ctl_detecta,
   sprintf("%d xlsx, años %s; meta$anios %s%s; control con %d agregado y con el último quitado: %s",
           length(nombres_xlsx), paste(anios_esperados, collapse = ", "),

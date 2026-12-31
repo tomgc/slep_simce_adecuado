@@ -6,14 +6,15 @@
 #     http://www.apache.org/licenses/LICENSE-2.0
 #
 # ----------------------------------------------------------------------------
-# Lee los xlsx de 20_insumos/simce/{4b,2m}/ (hoy 18), normaliza nombres de
-# columnas, los lleva a formato largo (una fila por rbd × prueba × año
-# × nivel) y emite el parquet único:
+# Lee los xlsx de 20_insumos/simce/{4b,2m}/ (hoy 18) y las dos bases de 2013,
+# que no están en el repositorio (D40-1 y D40-2), normaliza nombres de
+# columnas, los lleva a formato largo (una fila por rbd × prueba × año × nivel)
+# y emite el parquet único:
 #
 #   40_salidas/intermedios/simce_rbd.parquet
 #
 # Esquema final (17 columnas):
-#   anio          integer    los de los xlsx (hoy 2014-2018, 2022-2025)
+#   anio          integer    los de las bases (hoy 2013-2018, 2022-2025)
 #   nivel         character  "4b" | "2m"
 #   prueba        character  "lect" | "mate"
 #   rbd           character
@@ -43,6 +44,10 @@
 # Anomalía A1 manejada: en simce4b2018, los sufijos vienen como "_2m_"
 # en lugar de "_4b_". Se reescriben antes de la normalización general.
 #
+# Anomalía A5 manejada: en las dos bases de 2013, las columnas de estándares
+# vienen con el sufijo "6b", aunque son del nivel de cada base. Se reescriben
+# igual. Sus porcentajes traen más de un decimal y se guardan como vienen.
+#
 # Uso:
 #   source(here::here("30_procesamiento", "31_leer_normalizar.R"))
 #
@@ -53,6 +58,7 @@
 library(here)
 source(here::here("10_utils", "10_configuracion.R"))  # guarda de locale UTF-8 (POLITICA 5.2bis)
 source(here::here("10_utils", "10_utils.R"))          # fila_con_resultado(), marca_presente() (D36-1)
+source(here::here("10_utils", "10_bases_simce.R"))    # bases_historicas_simce(), leer_base_simce() (D40-1)
 library(fs)
 
 
@@ -84,7 +90,7 @@ message(sprintf("    OK: %d RBDs en el mapa (comuna + depe2).", length(mapa_rbd_
 # Antes de septiembre 2017 (Ley 21.033), las 21 comunas de la actual
 # Región de Ñuble (16) eran parte de la Región del Bío Bío (8) con
 # códigos 8401-8421. Desde 2018 se identifican como 16101-16207.
-# Los xlsx de SIMCE 2014, 2016, 2017 traen los códigos antiguos.
+# Las bases Simce de 2013, 2014, 2016 y 2017 traen los códigos antiguos.
 # Decisión metodológica (A4): retroaplicar el código nuevo en todos los
 # años para preservar series históricas sin saltos.
 
@@ -119,7 +125,7 @@ message(sprintf("    Mapa pre-Ñuble cargado: %d comunas.", length(mapa_pre_nubl
 # Bloque 1 — Manifiesto de archivos esperados
 # ============================================================================
 
-message("[1] Construyendo manifiesto de xlsx...")
+message("[1] Construyendo manifiesto de bases...")
 
 niveles <- c("2m", "4b")
 
@@ -157,6 +163,13 @@ manifiesto <- purrr::map_dfr(niveles, function(nv) {
 stopifnot(
   "Algún xlsx no cumple el patrón simce<nivel><anio>_rbd_<estado>.xlsx" =
     !any(is.na(manifiesto$nivel) | is.na(manifiesto$anio))
+)
+
+# Las bases de ANIOS_HISTORICOS (D40-2), comprobadas con su md5. Son finales.
+manifiesto <- dplyr::bind_rows(
+  bases_historicas_simce(ANIOS_HISTORICOS) |>
+    dplyr::transmute(path = .data$ruta, .data$archivo, .data$nivel, .data$anio, estado = "final"),
+  manifiesto
 )
 
 # Validar los años de los archivos (D35-19). En cada nivel: un archivo por año,
@@ -276,12 +289,12 @@ codigo_simbologia <- function(marca) {
 
 
 # ============================================================================
-# Bloque 3 — Función principal: leer y normalizar un xlsx
+# Bloque 3 — Función principal: leer y normalizar una base
 # ============================================================================
 
-leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
+leer_una_base <- function(path, nivel, anio, estado, archivo) {
 
-  df_raw <- readxl::read_excel(path)
+  df_raw <- if (anio %in% ANIOS_HISTORICOS) leer_base_simce(path) else readxl::read_excel(path)
 
   # Normalizar nombres: minúsculas + trim. Los nombres SIMCE son ASCII puros,
   # no hay problema de encoding.
@@ -290,6 +303,11 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
   # --- Anomalía A1: 2018/4b usa sufijos _2m_ en lugar de _4b_ ---
   if (anio == 2018L && nivel == "4b") {
     names(df_raw) <- gsub("_2m_", "_4b_", names(df_raw), fixed = TRUE)
+  }
+
+  # --- Anomalía A5: 2013 trae los estándares con el sufijo 6b en los dos niveles ---
+  if (anio == 2013L) {
+    names(df_raw) <- sub("^(palu_eda_(ade|ele|ins)_(lect|mate))6b_rbd$", paste0("\\1", nivel, "_rbd"), names(df_raw))
   }
 
   # --- Validación de columnas requeridas para este nivel ---
@@ -316,7 +334,7 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
   }
 
   # --- Normalizar cod_grupo a códigos "1".."5" ---
-  # Años antiguos (2014-2017 según nivel) traen literales "Bajo".."Alto".
+  # Años antiguos (2013-2017 según nivel) traen literales "Bajo".."Alto".
   # Mapeo al código numérico canónico para preservar comparabilidad
   # longitudinal (regla R1: GSE indexado a [anio + nivel + rbd]).
   cod_grupo_chr <- as.character(df_raw$cod_grupo)
@@ -433,12 +451,12 @@ leer_un_xlsx <- function(path, nivel, anio, estado, archivo) {
 # Bloque 4 — Iterar sobre los archivos del manifiesto
 # ============================================================================
 
-message(sprintf("[2] Procesando %d xlsx...", nrow(manifiesto)))
+message(sprintf("[2] Procesando %d bases...", nrow(manifiesto)))
 
 df_simce_rbd <- purrr::pmap_dfr(
   manifiesto,
   function(path, archivo, nivel, anio, estado) {
-    df <- leer_un_xlsx(path, nivel, anio, estado, archivo)
+    df <- leer_una_base(path, nivel, anio, estado, archivo)
     message(sprintf(
       "    %s%d/%s — %d filas (%d rbds × 2 pruebas)",
       ifelse(estado == "preliminar", "*", " "),

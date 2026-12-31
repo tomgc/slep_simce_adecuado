@@ -6,8 +6,8 @@
 # con Rscript. Instala la guarda de locale UTF-8 (POLITICA 5.2bis), declara
 # el accesor ruta_insumos() (los insumos propios viven en el repositorio,
 # ./20_insumos), leer_directorio() para el directorio oficial, que se lee del
-# espacio común de datos (D39-1), las dos constantes de la serie Simce,
-# ANIO_INICIO y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
+# espacio común de datos (D39-1), las constantes de la serie Simce, ANIO_INICIO,
+# ANIOS_HISTORICOS y ANIOS_SIN_SIMCE, y las de la regla de inclusión y la simbología
 # adicional de D36-1.
 # =============================================================================
 
@@ -46,14 +46,17 @@ leer_directorio <- function(columnas) {
 }
 
 # Serie Simce (D35-19). Los años de los datos no son un literal: salen de los
-# nombres de archivo de 20_insumos/simce/{2m,4b}/. La serie empieza en
-# ANIO_INICIO y no tiene aplicación en ANIOS_SIN_SIMCE (2019, estallido social;
-# 2020 y 2021, pandemia; ver manifiesto_insumos.md). El paso 31 valida con ellas
+# nombres de archivo de 20_insumos/simce/{2m,4b}/, más los de ANIOS_HISTORICOS,
+# que se leen de bases_historicas_simce() (D40-2). 2013 es el primer año con
+# estándares en la base por establecimiento. La serie empieza en ANIO_INICIO y no
+# tiene aplicación en ANIOS_SIN_SIMCE (2019, estallido social; 2020 y 2021,
+# pandemia; ver manifiesto_insumos.md). El paso 31 valida con ellas
 # los años de los archivos y el paso 33 publica ANIOS_SIN_SIMCE en
 # meta$anios_sin_simce. Viven aquí desde el encargo s35l (Q-75): antes estaban en
 # el paso 31 y, como literal, en el paso 33.
-ANIO_INICIO     <- 2014L
-ANIOS_SIN_SIMCE <- c(2019L, 2020L, 2021L)
+ANIO_INICIO      <- 2013L
+ANIOS_HISTORICOS <- 2013L
+ANIOS_SIN_SIMCE  <- c(2019L, 2020L, 2021L)
 
 # Regla de inclusión de filas (D36-1, decisiones/20261109_decision_inclusion_
 # resultados_simbologia.md). Una fila establecimiento x prueba entra al cálculo

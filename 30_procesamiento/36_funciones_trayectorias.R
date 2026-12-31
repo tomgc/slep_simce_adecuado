@@ -58,7 +58,7 @@
 # la sesión 32, prueba D10 de 36_verificar_trayectorias.R: solo difieren
 # cifras que son empates de redondeo, que el mockup resolvía en coma flotante):
 #   - Servicios Locales: los RBD del catálogo, con cualquier dependencia.
-#   - Referente y nube: los RBD con resultado en el primer año de la serie,
+#   - Referente y nube: los RBD con resultado en ANIO_ANCLA_REFERENTE,
 #     municipales en cada fila y fuera del catálogo. Es la regla que declaran
 #     las notas de la vista («los 1.333 establecimientos que en 2014 eran
 #     municipales»). Ningún grupo socioeconómico se excluye: el único
@@ -73,8 +73,9 @@
 #     del referente: `incluir_futuras = FALSE` reproduce el DATA anterior y la
 #     prueba C3 lo coteja.
 #   - Olas del referente (sesión 35, D35-1 y su enmienda D35-4, misma decisión):
-#     el referente sigue anclado en el primer año de la serie. Su ficha en `meta`
-#     agrega cuántos de sus establecimientos están presentes en el directorio
+#     el referente sigue anclado en 2014 (ANIO_ANCLA_REFERENTE), también desde que
+#     la serie empieza en 2013 (D40-2). Su ficha en `meta` agrega el año ancla
+#     (`ancla`), cuántos de sus establecimientos están presentes en el directorio
 #     (`vig`), cuántos traspasa cada ola de OLAS_FUTURAS (por la comuna que el
 #     directorio les registra) y los años de marca de ola, que la vista dibuja en
 #     la pista. Los presentes en comunas postergadas sin fecha cuentan en `vig`
@@ -91,6 +92,12 @@ source(here::here("10_utils", "10_postergaciones.R"))
 # Dependencia municipal en COD_DEPE2 (glosa en referencia_glosas_simce.md).
 DEPE_MUNICIPAL <- "1"
 
+# Año ancla del referente y de la nube (D32-2 y D35-1): el grupo son los
+# establecimientos municipales con resultado ese año. Hasta D40-2 era el primer
+# año de la serie; con 2013 en ella, el ancla no se mueve, para que el grupo siga
+# siendo el mismo.
+ANIO_ANCLA_REFERENTE <- 2014L
+
 # SUMA_NIVELES_MIN, SUMA_NIVELES_MAX y UMBRAL_EVALUADOS (regla de filas, D36-1)
 # viven en 10_utils/10_configuracion.R, que cargan antes 36_generar_trayectorias.R
 # y 36_verificar_trayectorias.R.
@@ -102,7 +109,10 @@ DECIMALES_PCT <- 1L
 # La Agencia publica los porcentajes por nivel con un decimal y los evaluados
 # como enteros: el numerador nalu × porcentaje × 10 es un entero exacto y el
 # redondeo se decide en aritmética entera, igual en toda estación y en todo
-# orden de suma. Los empates (un valor exactamente a la mitad de un décimo) se
+# orden de suma. En 2013 los porcentajes traen más decimales, pero cada uno es un
+# número entero de estudiantes sobre los evaluados: el numerador también es
+# entero, y base_valida() lo recupera redondeando el producto y no el porcentaje
+# (D40-2; lo comprueba D16). Los empates (un valor exactamente a la mitad de un décimo) se
 # resuelven hacia arriba, como REDONDEAR de Excel (sesión 32, duda D1 del
 # encargo del traslado: en coma flotante, 655 de 68.840 cifras eran empates que
 # cada plataforma resolvía distinto).
@@ -273,8 +283,8 @@ base_valida <- function(simce) {
       rbd     = as.character(rbd),
       anio    = as.integer(anio),
       np      = paste0(nivel, "_", prueba),
-      p_ade   = round(palu_eda_ade * ESCALA_PCT),
-      p_ins   = round(palu_eda_ins * ESCALA_PCT)
+      num_ade = round(nalu * palu_eda_ade * ESCALA_PCT),
+      num_ins = round(nalu * palu_eda_ins * ESCALA_PCT)
     )
 }
 
@@ -292,8 +302,8 @@ agregar_trayectorias <- function(df, claves) {
   df |>
     dplyr::summarise(
       .by = dplyr::all_of(claves),
-      ade_num = sum(nalu * p_ade),
-      ins_num = sum(nalu * p_ins),
+      ade_num = sum(num_ade),
+      ins_num = sum(num_ins),
       den     = sum(nalu),
       n   = as.integer(round(sum(nalu))),
       e   = dplyr::n_distinct(rbd)
@@ -453,13 +463,13 @@ unidades_futuras <- function(insumos, tras_vigentes) {
 
 # ---- Referente: filas, olas y marcas de ola (D35-1) ------------------------
 
-# Filas del referente municipal: las de los establecimientos con resultado en el
-# primer año de la serie, municipales en cada fila y fuera del catálogo de
+# Filas del referente municipal: las de los establecimientos con resultado en
+# ANIO_ANCLA_REFERENTE, municipales en cada fila y fuera del catálogo de
 # Servicios Locales (`catalogo`, con rbd como texto). Un establecimiento que se
 # traspasa deja de ser municipal y sus filas siguientes salen solas: el grupo
 # queda anclado y pierde cada ola en el año en que se traspasa.
 filas_referente <- function(base, catalogo) {
-  rbd_ancla <- unique(base$rbd[base$anio == min(base$anio)])
+  rbd_ancla <- unique(base$rbd[base$anio == ANIO_ANCLA_REFERENTE])
   dplyr::filter(base,
                 cod_depe2 == DEPE_MUNICIPAL,
                 !rbd %in% catalogo$rbd,
@@ -518,7 +528,8 @@ marcas_ola <- function(anios, olas_ref) {
 # para distinguir un empate de redondeo de una diferencia real.
 # `incluir_futuras = TRUE` agrega las unidades de las olas OLAS_FUTURAS (D35-2)
 # después de las vigentes, y a la ficha del referente sus presentes en el
-# directorio, sus olas y sus marcas de ola (D35-1 y D35-4); FALSE reproduce el
+# directorio, sus olas y sus marcas de ola (D35-1 y D35-4) y su año ancla
+# (D40-2); FALSE reproduce el
 # DATA anterior a la sesión 35 y solo lo usan las pruebas C3 y D10.
 construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
                                          incluir_futuras = TRUE) {
@@ -537,8 +548,8 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
     dplyr::inner_join(dplyr::distinct(catalogo, cod_slep, rbd), by = "rbd") |>
     dplyr::rename(id = cod_slep)
 
-  # Referente y nube: establecimientos con resultado en el primer año de la
-  # serie, municipales en cada fila y fuera del catálogo de Servicios Locales.
+  # Referente y nube: establecimientos con resultado en ANIO_ANCLA_REFERENTE,
+  # municipales en cada fila y fuera del catálogo de Servicios Locales.
   municipal <- filas_referente(base, catalogo)
 
   # -- meta --
@@ -574,7 +585,8 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
   }
   meta_ref <- list(nom = NOM_REFERENTE, tras = 0L, post = -1L,
                    cat = dplyr::n_distinct(municipal$rbd))
-  # Directorio, olas y marcas de ola del referente (D35-1 y D35-4): `vig` son
+  # Año ancla, directorio, olas y marcas de ola del referente (D35-1, D35-4 y
+  # D40-2): `ancla` es el año que nombran el rótulo y el tooltip; `vig` son
   # los presentes en el directorio, de los que el rótulo descuenta cada ola ya
   # alcanzada; `olas` da cuántos se traspasan, el rango de años del rótulo y
   # cuántos salen en cada marca; los presentes que no están en ninguna ola son
@@ -584,6 +596,7 @@ construir_datos_trayectorias <- function(insumos, conservar_brutos = FALSE,
   if (incluir_futuras) {
     presentes <- referente_en_directorio(municipal, insumos$establecimientos)
     olas_ref  <- olas_referente(presentes, insumos$olas)
+    meta_ref$ancla  <- ANIO_ANCLA_REFERENTE
     meta_ref$vig    <- nrow(presentes)
     meta_ref$olas   <- as.list(olas_ref)
     meta_ref$marcas <- marcas_ola(anios, olas_ref)
@@ -747,11 +760,6 @@ cifras_notas <- function(insumos, DATA) {
     dplyr::filter(!is.na(cod_grupo)) |>
     dplyr::summarise(.by = c(rbd, anio), grupos = dplyr::n_distinct(cod_grupo))
 
-  # -- Año ancla del referente (Q-47, encargo s35d): el primer año de la serie,
-  # el mismo con que filas_referente() fija el conjunto. La nota lo cita en vez
-  # de llevar el año escrito en la plantilla. --
-  anio_ancla <- min(base$anio)
-
   # -- Referente: los que cerraron antes de su traspaso (D35-1) --
   # Son los establecimientos del referente que ya no están en el directorio
   # oficial, con cualquier dependencia.
@@ -800,7 +808,7 @@ cifras_notas <- function(insumos, DATA) {
 
   list(
     N_REFERENTE      = fmt_entero(DATA$meta[[ID_REFERENTE]]$cat),
-    ANIO_ANCLA       = as.character(anio_ancla),
+    ANIO_ANCLA       = as.character(ANIO_ANCLA_REFERENTE),
     N_CERRADOS       = fmt_entero(n_cerrados),
     N_REF_DIRECTORIO = fmt_entero(n_ref_dir),
     REF_SIN_OLA      = clausula_sin_ola,
