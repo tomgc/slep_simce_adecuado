@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-31 (sesión 40).
 - **Decide:** el titular, sobre recomendación de la sesión.
-- **Estado:** vigente. Precisa el punto 2 de D36-1 para ese año y nivel.
+- **Estado:** vigente. Publicada en el sitio el 2026-12-31 (`12ddc12`), con la autorización del titular. Precisa el punto 2 de D36-1 para ese año y nivel.
 
 ## Contexto
 

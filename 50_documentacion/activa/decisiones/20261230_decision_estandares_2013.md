@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-30 (sesión 40).
 - **Decide:** el titular, sobre propuesta de la sesión redactora.
-- **Estado:** vigente. La aplica el encargo `20261230_puntajes_y_2013`. El sitio cambia cuando el titular lo revisa y autoriza la publicación.
+- **Estado:** vigente. La aplica el encargo `20261230_puntajes_y_2013`. Publicada en el sitio el 2026-12-31 (`3be993d`), con la autorización del titular.
 - **Relación con decisiones anteriores:** cambia el inicio de la serie, que era 2014 (D35-19). Mantiene D32-2 y D35-1: el referente municipal sigue anclado en 2014. Aplica a 2013 la regla de filas de D36-1 y la marca de D37-7.
 
 ## Contexto

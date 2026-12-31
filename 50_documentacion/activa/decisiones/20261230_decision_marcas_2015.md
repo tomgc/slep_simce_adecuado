@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-30 (sesión 40).
 - **Decide:** el titular. Es la misma regla que aprobó ese día para `slep_ficha_establecimiento` (`20261230_decision_marcas_simce_2015.md`, S31-24, en ese repositorio); aquí es el pendiente P-76.
-- **Estado:** vigente. La aplica el encargo `20261230_puntajes_y_2013`. El sitio cambia cuando el titular lo revisa y autoriza la publicación.
+- **Estado:** vigente. La aplica el encargo `20261230_puntajes_y_2013`. Publicada en el sitio el 2026-12-31 (`3be993d`), con la autorización del titular.
 - **Relación con decisiones anteriores:** corrige el punto 2 de D36-1 (`20261109_decision_inclusion_resultados_simbologia.md`), que leía los códigos de todos los años con la tabla de la glosa 2025.
 
 ## Contexto
