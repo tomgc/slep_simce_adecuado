@@ -2,14 +2,15 @@
 
 > Estado: **no aprobada** por el titular el 2026-12-23. Se conserva como antecedente y se rehace en la sesión 9 de
 > `sistema_documentacion_proyectos`, desde `50_documentacion/activa/50_propuesta_texto_guia_simce.md` de ese repositorio.
+> El primer párrafo de la sección 1 se actualizó el 2026-12-31.
 
 Guía de uso del Motor de comparación Simce. Esta hoja reúne, con su texto literal o resumido, lo que compromete al Área frente a
 otros equipos. Si algo no te representa, márcalo aquí: la guía se corrige completa a partir de esta hoja.
 
 ## 1. Para qué existe (texto literal, sección 1)
 
-> El Motor de comparación Simce nació por iniciativa del Área de Monitoreo y Seguimiento de Procesos y Resultados Educativos, a
-> partir de la demanda de otros equipos del servicio, que antes solicitaban esta información por separado.
+> El Área de Monitoreo y Seguimiento de Procesos y Resultados Educativos pone esta herramienta a disposición de los equipos del
+> servicio y de las comunidades educativas.
 >
 > Su propósito es conocer, en un solo lugar y con criterios comunes, los resultados de aprendizaje de las y los estudiantes: cómo
 > se distribuyen en los niveles de logro que mide el Simce y cómo ha cambiado esa distribución en el tiempo. Con esa información,

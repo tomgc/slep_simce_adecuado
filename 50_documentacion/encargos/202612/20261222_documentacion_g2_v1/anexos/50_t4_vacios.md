@@ -10,7 +10,7 @@ La sección 9 trae su propia lista, con 34 preguntas, una por cada campo no regi
 |---|---|---|---|
 | 1 | 0 | El proyecto usa tres nombres: el visible del sitio, el del repositorio y la descripción de su archivo de estado | ¿«Motor de comparación Simce» queda como el único nombre visible del proyecto en todos sus documentos? |
 | 2 | 0 | El archivo de estado del proyecto no declara en qué fase está | ¿Se agrega el campo de fase al archivo de estado, y con qué valor? |
-| 3 | 1 | No consta a pedido de quién nació el proyecto ni qué necesidad lo originó | ¿El proyecto nació de una iniciativa del Área de Monitoreo y Seguimiento, o lo pidió otra unidad del servicio? |
+| 3 | 1 | Pregunta retirada el 2026-12-31 | No corresponde |
 | 4 | 6 | No consta cada cuánto se actualiza la planilla de caracterización de los establecimientos educacionales de Costa Central | ¿La planilla de caracterización se actualiza una vez al año? |
 | 5 | 6 | No consta de dónde ni cada cuánto llega la lista de establecimientos educacionales que no rinden el Simce | ¿Esa lista la elabora el Área y se revisa con cada Simce? |
 | 6 | 12 | No consta qué hallazgos de las dos auditorías externas se resolvieron | ¿El triaje de las dos auditorías externas se va a versionar como registro del proyecto? |

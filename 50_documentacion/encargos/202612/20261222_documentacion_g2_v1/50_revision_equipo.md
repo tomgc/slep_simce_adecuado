@@ -22,7 +22,7 @@ Reúnen las 60 preguntas que dejó G2: 34 de la sección 9 del documento técnic
 |---|---|---|---|
 | 1 | ¿Adopta el equipo esta regla para todo el sitio? «Las cifras no se usan para calificar a personas ni a establecimientos educacionales, para ordenarlos en una lista de posiciones ni para atribuir a un Servicio Local resultados anteriores a su traspaso» | Sí. Hoy lo dicen los registros solo para la lista de avances y alertas y para el traspaso | Los 12 campos «Qué no autoriza» y las preguntas 4 y 6 de la guía |
 | 2 | ¿Esta frase dice la necesidad que atiende el sitio? «Ver en un solo lugar, y con las mismas reglas, cómo se reparten los estudiantes entre los niveles de logro del Simce, para reconocer avances y desafíos y orientar el apoyo» | Sí, o la frase que tú escribas. Es una propuesta: ningún registro la trae | Pregunta 1 de la guía |
-| 3 | ¿El proyecto nació por iniciativa del Área de Monitoreo y Seguimiento? | Solo tú lo sabes. Sin respuesta, queda «No registrado» | Pregunta 3 del técnico |
+| 3 | Pregunta retirada el 2026-12-31 | No corresponde | No corresponde |
 | 4 | ¿Decimos que los umbrales de avances y alertas siguen el diseño común de los tres productos Simce del Área, y que no consta por qué son 20, 25 y 80? | Sí. Lo primero está en D37-9 | La justificación de D37-9 y la pregunta 3 de la guía |
 | 5 | ¿Los otros 21 campos «No registrado» de las decisiones quedan así en el documento técnico, y se completan cuando se vuelva a tocar cada decisión? | Sí. No impiden usar ni mantener el proyecto | 8 «Cómo se ajusta», 5 «Qué se acepta a cambio», 3 «Alternativas descartadas», 3 «Pendiente derivado», 1 «Cómo se verifica» y 1 «Presentación asociada» |
 | 6 | En la guía, ¿el apartado «Lo que no está resuelto» queda solo con lo que cambia la lectura de una cifra, sin las frases «No está registrado…»? | Sí. A un equipo directivo no le sirve saber qué falta en nuestros registros, y el documento técnico lo conserva | Pregunta 5 de las muestras de formato |
@@ -40,7 +40,7 @@ Entran a G3 si no dices lo contrario.
 |---|---|---|---|
 | 1 | Guía, 6, «¿Por qué aparecen Servicios Locales que todavía no funcionan?» | «…porque le agregaba 37 territorios que nadie había pedido» pasa a «…porque, con el calendario de ese momento, le agregaba 37 territorios que nadie había pedido» | Dos líneas después la guía dice 34, que es la cifra de hoy |
 | 2 | Guía, 4 | Agregar que cada nivel de logro lleva siempre el mismo color, y que el color de un territorio solo lo identifica | La guía no explica los colores; consta en D-color-nivel |
-| 3 | Guía, 1 | El párrafo «Ningún documento del proyecto dice qué necesidad del servicio le dio origen…» se reemplaza por la respuesta 2 | Habla de nuestros registros y no del producto |
+| 3 | Guía, 1 | El tercer párrafo se reemplaza por el texto que apruebe el titular | Habla de nuestros registros y no del producto |
 | 4 | Técnico, 9, D37-9, «Justificación» | Decir que sigue el diseño común de los tres productos Simce del Área | Está en el registro de la decisión y el documento lo daba por no registrado |
 | 5 | Técnico, 8 y 13, histórico de Costa Central | Agregar el efecto medido: cambian 4 de 36 cifras de 4° básico, hasta 2,2 puntos | Hoy dice que falta la regla, y no cuánto importa |
 
@@ -52,6 +52,6 @@ confirma al aprobar `50_aprobacion_guia.md`.
 | # | Respuesta |
 |---|---|
 | 2 | Con cambios: «se reparten» no es una forma respetuosa de hablar de las y los estudiantes. Pide «se distribuyen» como mínimo, una mejor redacción y que termine en «reconocer avances e identificar desafíos para orientar el apoyo de manera precisa y pertinente» |
-| 3 | Iniciativa del Área, a partir de la demanda de otros equipos, que antes pedían esta información suelta |
+| 3 | Pregunta retirada el 2026-12-31 |
 | 7 | a) y e), sin objeción. c) La lista se desprende de los resultados que informa la Agencia: un establecimiento educacional que no viene es porque no rinde. d) Las glosas dependen de la Agencia. b) Sin respuesta: queda «No registrado» |
 | 10 | Se presentó a todas las áreas del servicio, partiendo por las jefaturas de SATP y el equipo de mejora continua |

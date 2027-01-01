@@ -1,5 +1,7 @@
 # Documentación técnica de Motor de comparación Simce (v1)
 
+> **Propuesta en revisión, no aprobada.** El texto puede cambiar. Todavía no corresponde citarlo ni difundirlo.
+
 ## 0. Ficha del proyecto
 
 | Campo | Contenido |
@@ -21,8 +23,6 @@ El proyecto lo usa el Área de Monitoreo y Seguimiento del Servicio Local de Edu
 El propósito declarado es construir un motor interactivo de los resultados del Simce por estándares de aprendizaje (Adecuado, Elemental e Insuficiente), que contraste hasta cinco territorios en series históricas separadas por grupo socioeconómico [backlog, objetivo]. El propio sitio se presenta como una herramienta de análisis interno del SLEP Costa Central [30_procesamiento/33_fragmento_sitio.html].
 
 El objetivo escrito en el backlog habla de un solo archivo HTML [backlog, objetivo]. Desde el 2026-09-24 el producto son dos páginas: el motor de comparación y la vista de trayectorias de los Servicios Locales [commit c5b748b; README.md].
-
-A pedido de quién nació el proyecto y qué necesidad puntual lo originó: **No registrado.** Se buscó en `README.md`, en el objetivo del backlog, en toda la carpeta `50_documentacion/activa/` y en el código [esquema aprobado; medido: git grep -niE "a pedido de" -- 50_documentacion/activa 10_utils 30_procesamiento README.md].
 
 ## 2. Trayectoria del proyecto: línea de tiempo
 

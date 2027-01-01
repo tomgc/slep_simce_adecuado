@@ -1,5 +1,7 @@
 # Guía de uso de Motor de comparación Simce (v1)
 
+> **Propuesta en revisión, no aprobada.** El texto puede cambiar. Todavía no corresponde citarlo ni difundirlo.
+
 ## 0. En una página
 
 El Motor de comparación Simce es un sitio web público que muestra qué parte de los estudiantes está en cada nivel de los estándares de aprendizaje, según el Simce. Tiene dos páginas: una para comparar territorios y otra para seguir a los Servicios Locales de Educación Pública (SLEP) antes y después de su traspaso. <!-- G-190 -->
@@ -29,7 +31,7 @@ El proyecto muestra la proporción de estudiantes en cada nivel de los estándar
 
 El equipo espera que ver esa proporción permita identificar los avances y los desafíos de las comunidades educativas en el desarrollo de las habilidades que propone el currículum nacional. La sección 9 dice qué parte de ese aporte está demostrada y cuál no. <!-- G-002 -->
 
-Ningún documento del proyecto dice qué necesidad del servicio le dio origen. Esta guía lo declara y no la supone. <!-- G-003 -->
+El Área de Monitoreo y Seguimiento de Procesos y Resultados Educativos pone esta herramienta a disposición de los equipos del servicio y de las comunidades educativas. <!-- G-003 -->
 
 La guía se dirige a tres grupos de lectores:
 
