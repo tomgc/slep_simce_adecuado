@@ -14,7 +14,7 @@ costo_informado: no informado
 encargo: 50_documentacion/encargos/202701/20270101_documentacion_g3_v1
 ```
 
-La versión 1.0 es la propuesta base, del expediente `20261222_documentacion_g2_v1`. La revisión se escribió en una sesión de chat, y este encargo la instala.
+La versión 1.0 es la propuesta base, del expediente `20261222_documentacion_g2_v1`. La revisión se escribió en una sesión de chat, y este encargo la instala. Tres frases de las secciones 1, 6 y 9 se corrigieron después, el mismo día y con aprobación: lo cuenta `50_evaluacion.md`.
 
 ## Fuentes usadas
 
@@ -42,15 +42,15 @@ La versión 1.0 es la propuesta base, del expediente `20261222_documentacion_g2_
 | Sección | md5 del texto aprobado | Fecha de aprobación |
 |---|---|---|
 | 0 | 0b505b58e26fac5908302d8195b1c070 | 2026-12-31 |
-| 1 | bf0b6410b7b624e289b6d9401c8c5d24 | 2027-01-01 |
+| 1 | 3a772ffba91737495ced3b6537a83782 | 2027-01-01 |
 | 2 | 94345dca2265dfd158bed43d51bbb888 | 2026-12-31 |
 | 3 | fa4bc3792fa300dea5d95e0a5a665a9c | 2026-12-31 |
 | 4 | 50cd965c91bf24a0dc8fb96bc165dffe | 2026-12-31 |
 | 5 | 17b6a4a312fc2c906cdbc7b84132982f | 2026-12-31 |
-| 6 | 0f3c3e5c3cba11c1db292c638a79c509 | 2027-01-01 |
+| 6 | 9a05010b825886750a43e31b6ca95bf4 | 2027-01-01 |
 | 7 | 37d1fafa227acd0bf25ea4749bfb74a5 | 2026-12-31 |
 | 8 | 5cd5f0f1c4be9bd15d10995a418732c5 | 2026-12-31 |
-| 9 | dc6722fc297b53acfe22cf7cb9cb4d1e | 2026-12-31 |
+| 9 | a6218b9dd71c87846f4d698cbcd1ffc8 | 2027-01-01 |
 | 10 | 2c641394a8e43f58048d70e02dbab283 | 2026-12-31 |
 
 ## Cobertura
@@ -62,4 +62,4 @@ La versión 1.0 es la propuesta base, del expediente `20261222_documentacion_g2_
 
 ## Tasa de edición
 
-Contra el commit `2c677af`, el último anterior a las correcciones del equipo: palabras_base: 5618 | palabras_aprobada: 6148 | quitadas: 1258 | agregadas: 1788 | tasa: 0.259 | cambios: 103. Por sección, en `50_t3_tasa_edicion_guia.md`.
+Contra el commit `2c677af`, el último anterior a las correcciones del equipo: palabras_base: 5618 | palabras_aprobada: 6166 | quitadas: 1261 | agregadas: 1809 | tasa: 0.261 | cambios: 103. Por sección, en `50_t3_tasa_edicion_guia.md`.

@@ -76,7 +76,7 @@ La guía se dirige a tres grupos de lectores:
 - Nivel institucional: los equipos directivos de un establecimiento educacional. <!-- G-005 -->
 - Nivel pedagógico: las y los docentes. <!-- G-006 -->
 
-La guía apoya las decisiones con datos y no es un manual del producto. Se ubica en el tercer ámbito del marco de las Unidades de Monitoreo de la Dirección de Educación Pública, que es fortalecer esas capacidades. Usa los términos y los cuatro pasos del Modelo de uso de datos de la Agencia de Calidad de la Educación. <!-- G-007 -->
+La guía apoya las decisiones con datos y no es un manual del producto. Se ubica en el tercer ámbito del marco de las Unidades de Monitoreo de la Dirección de Educación Pública, que es fortalecer las capacidades para decidir con datos. Usa los términos y los cuatro pasos del Modelo de uso de datos de la Agencia de Calidad de la Educación. <!-- G-007 -->
 
 El sitio se ha presentado a todas las áreas del servicio. <!-- G-201 -->
 
@@ -222,7 +222,7 @@ En educación hay varios caminos correctos para medir. Se elige según el objeti
 
 *Qué significa al leer una cifra.* En 2014 el «‡» señala lo mismo que en los demás años: la cifra incluye resultados que la Agencia considera no representativos. <!-- G-069 -->
 
-*Qué cambia con la otra opción.* Sin esa columna, 309 resultados de 2014 quedarían sin signo. Las cifras que se ven por defecto serían las mismas. <!-- G-070 -->
+*Qué cambia con la otra opción.* Sin la columna que acompaña al puntaje, 309 resultados de 2014 quedarían sin signo. Las cifras que se ven por defecto serían las mismas. <!-- G-070 -->
 
 *Detalle técnico.* Documentación técnica, sección 9, decisión D40-6. <!-- G-072 -->
 
@@ -448,9 +448,9 @@ Estas cautelas acompañan el propósito de la herramienta, que es orientar el ap
 
 ## 9. Cadena de contribución
 
-> Aprobación del equipo: 2026-12-31
+> Aprobación del equipo: 2027-01-01
 
-El Área espera que conocer esta distribución permita identificar los avances y los desafíos de las comunidades educativas en el desarrollo de las habilidades que propone el currículum nacional. <!-- G-002 -->
+El Área espera que conocer cómo se distribuyen las y los estudiantes en los niveles de logro permita identificar los avances y los desafíos de las comunidades educativas en el desarrollo de las habilidades que propone el currículum nacional. <!-- G-002 -->
 
 Esta cadena va desde el sitio hasta la mejora de los aprendizajes. Cada eslabón dice cuánto está demostrado hoy. Los tres últimos todavía no se han evaluado. <!-- G-176 -->
 
