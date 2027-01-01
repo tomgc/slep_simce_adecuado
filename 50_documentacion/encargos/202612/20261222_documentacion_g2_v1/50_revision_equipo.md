@@ -54,4 +54,4 @@ confirma al aprobar `50_aprobacion_guia.md`.
 | 2 | Con cambios: «se reparten» no es una forma respetuosa de hablar de las y los estudiantes. Pide «se distribuyen» como mínimo, una mejor redacción y que termine en «reconocer avances e identificar desafíos para orientar el apoyo de manera precisa y pertinente» |
 | 3 | Pregunta retirada el 2026-12-31 |
 | 7 | a) y e), sin objeción. c) La lista se desprende de los resultados que informa la Agencia: un establecimiento educacional que no viene es porque no rinde. d) Las glosas dependen de la Agencia. b) Sin respuesta: queda «No registrado» |
-| 10 | Se presentó a todas las áreas del servicio, partiendo por las jefaturas de SATP y el equipo de mejora continua |
+| 10 | Se ha presentado a todas las áreas del servicio |

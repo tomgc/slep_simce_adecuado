@@ -1,19 +1,17 @@
-# Documentación técnica de Motor de comparación Simce (v1)
-
-> **Propuesta en revisión, no aprobada.** El texto puede cambiar. Todavía no corresponde citarlo ni difundirlo.
+# Documentación técnica del Motor de comparación de los resultados Simce según los estándares de aprendizaje (v1)
 
 ## 0. Ficha del proyecto
 
 | Campo | Contenido |
 |---|---|
-| Nombre | El sitio muestra «Motor de comparación Simce», que es el nombre de este documento; el repositorio se llama `slep_simce_adecuado`; y `ESTADO.md` trae una descripción larga, «Motor de comparación interactivo de los resultados Simce por estándares de aprendizaje (Adecuado/Elemental/Insuficiente)» [§1; 30_procesamiento/33_fragmento_sitio.html; ESTADO.md] |
+| Nombre | Motor de comparación de los resultados Simce según los estándares de aprendizaje [20261231_decision_documentacion_aprobada.md, 1]. El sitio muestra su forma corta, «Motor de comparación Simce»; el repositorio se llama `slep_simce_adecuado`; y `ESTADO.md` trae una descripción larga, «Motor de comparación interactivo de los resultados Simce por estándares de aprendizaje (Adecuado/Elemental/Insuficiente)» [§1; 30_procesamiento/33_fragmento_sitio.html; ESTADO.md] |
 | Propósito | Comparar territorios según la proporción de estudiantes en cada nivel de los estándares de aprendizaje del Simce, separados por grupo socioeconómico, y seguir a los Servicios Locales de Educación Pública (SLEP) antes y después de su traspaso [§1; §10] |
 | Estado | Activo, sin bloqueantes. Fase: No registrado, porque `ESTADO.md` no trae ese campo [§2.3; ESTADO.md] |
 | Productos vigentes | El motor de comparación, con el panorama territorial y «Avances y alertas», y la vista de trayectorias de los Servicios Locales [§10] |
 | Lectores de este documento | Quien mantiene o reproduce el proyecto [esquema aprobado] |
 | Tipo de proyecto | Producto analítico con lectores fuera del equipo que lo hace [esquema aprobado] |
 | Régimen de datos | Datos públicos por establecimiento educacional, sin datos por estudiante; el proyecto declara que no maneja datos sensibles [§6; ESTADO.md] |
-| Última sesión cerrada | La 37, el 2026-12-18 [§2.3; ESTADO.md] |
+| Última sesión cerrada | La 40, el 2026-12-31 [§2.3; ESTADO.md] |
 | Para seguir | La guía de uso, `50_documentacion/activa/guia_uso_v1.md`, explica cómo leer los resultados; la sección 11 explica cómo instalar y correr el proyecto [§11] |
 
 ## 1. Identificación y antecedentes
@@ -44,28 +42,31 @@ Las fechas son las del cierre de la primera y de la última sesión de cada etap
 | 4 | Ampliación del motor: quinto territorio y panorama territorial | 27 a 29 | 2026-08-26 a 2026-08-29 | La comparación de hasta cinco territorios y una segunda pantalla, el panorama territorial [backlog 144, 159 y 163] | Ninguna tiene registro propio [libro de decisiones] |
 | 5 | Vista de trayectorias de los Servicios Locales | 30 a 35 | 2026-09-23 a 2026-09-26 | La vista de trayectorias, trasladada al pipeline y publicada; la base Simce 2025 final; las cohortes por traspasar y una batería de verificación por página [backlog 199, 200, 204, 212, 220, 240 y 241] | La transpilación en el build, el universo y el redondeo de la vista, el referente municipal y las olas 2027 a 2029 [D31-1; D32-2; D32-3; D35-1; D35-2] |
 | 6 | Regla de inclusión, directorio de SLEP y avances y alertas | 36 a 37 | 2026-11-11 a 2026-12-18 | Todos los resultados por estándar que publica la Agencia, los SLEP que se traspasan en 2027, la simbología de 2014 corregida y la pestaña «Avances y alertas» [backlog 254, 267, 270, 274 y 279] | La regla de inclusión, el directorio de SLEP por comuna como fuente única y las reglas de avances y alertas [D36-1; D37-1; D37-5; D37-7; D37-9] |
+| 7 | Cifras, marcas y calendario contrastados con la fuente oficial | 38 a 40 | 2026-12-29 a 2026-12-31 | El directorio oficial, desde el espacio común de datos; las comunas que postergaron su traspaso, aparte; la serie desde 2013; los porcentajes con un decimal, desde el número de estudiantes; las marcas de 2014 y de 2018 como las muestra la Agencia; y los puntajes promedio desde 1998, para otro proyecto [backlog 291 a 315] | El espacio común, las postergaciones y el límite del catálogo; los estándares de 2013, el redondeo y las marcas [D39-1; D39-2; D39-3; D40-1; D40-2; D40-3; D40-5; D40-6; D40-7] |
 
 ### 2.3 Estado actual
 
-- Hay dos páginas publicadas: el motor, con sus pantallas de comparación, panorama y «Avances y alertas», y la vista de trayectorias. La última publicación es del 2026-12-18 [commit e38dcde; traspaso v37 §3].
+- Hay dos páginas publicadas: el motor, con sus pantallas de comparación, panorama y «Avances y alertas», y la vista de trayectorias. La última publicación es del 2026-12-31 [commit 12ddc12; traspaso v40 §3].
 - Los productos no llevan número de versión: cada uno se identifica por el commit que lo publicó [50_documentacion/encargos/202612/20261222_documentacion_g1_v1/anexos/50_t3_etapas_hitos.md].
 - Los datos llegan hasta el Simce 2025, en su base final [backlog 199 y 200].
-- El backlog registra 285 cambios en 37 sesiones, con una entrada sin sesión [backlog, resumen estadístico por sesión].
+- El backlog registra 315 cambios en 40 sesiones, con una entrada sin sesión [backlog, resumen estadístico por sesión].
 - No hay bloqueantes declarados [50_documentacion/activa/ESTADO.md, Bloqueantes].
 
 ### 2.4 Proyección
 
-Ningún registro compromete fechas para lo que sigue [traspaso v37 §11].
+Ningún registro compromete fechas para lo que sigue [traspaso v40 §11].
 
 | Qué | Condición o momento | Fuente |
 |---|---|---|
-| Ordenar el repositorio, regenerar la suite de documentación y poner al día sus textos sobre la marca de la Agencia | Próximo paso declarado, sin dependencias | [traspaso v37 §11; ESTADO.md, Proximo paso] |
-| Que la lista «Ver establecimientos» use la misma regla de pertenencia que las cifras (D36-14) | Depende de lo que el traspaso llama «el contrato del frente A», sin explicar qué es | [traspaso v37 §11] |
-| Un menú de pantallas más bajo en teléfonos | En una sesión de diseño | [traspaso v37 §11] |
-| El Simce 2026 junto con el directorio oficial 2026 | Cuando la Agencia publique la base | [traspaso v37 §11; ESTADO.md, Bloqueantes; D36-2] |
-| Confirmar los datos de Santo Domingo en el directorio de SLEP | Respuesta de quien mantiene el directorio | [traspaso v37 §11; 20261216_decision_directorio_slep_y_olas.md, Riesgos] |
+| Ordenar el repositorio y retirar el paso 34, el histórico de Costa Central (D38-2) | Próximo paso declarado | [traspaso v40 §11; ESTADO.md, Proximo paso] |
+| Resolver los hallazgos de las auditorías externas que siguen abiertos | Después de ordenar el repositorio | [traspaso v40 §11; 50_triaje_auditorias.md] |
+| Una regla de traspaso que considere el mes | Antes de cargar el directorio oficial 2027 | [traspaso v40 §11] |
+| Que la lista «Ver establecimientos» use la misma regla de pertenencia que las cifras (D36-14) | Depende de lo que el traspaso llama «el contrato del frente A», sin explicar qué es | [traspaso v40 §11] |
+| Un menú de pantallas más bajo en teléfonos | No registrado | [traspaso v40 §11] |
+| El Simce 2026 junto con el directorio oficial 2026 | Cuando la Agencia publique la base | [traspaso v40 §11; ESTADO.md, Bloqueantes; D36-2] |
+| Confirmar los datos de Santo Domingo en el directorio de SLEP | Respuesta de quien mantiene el directorio | [traspaso v40 §11; 20261216_decision_directorio_slep_y_olas.md, Riesgos] |
 | Definir qué muestra la vista cuando se acabe el referente municipal | Cuando la Agencia publique el Simce 2028 | [20260924_decision_referente_traspasos.md, Pendientes derivados] |
-| Actualizar el directorio con que se arman las unidades por traspasar | Una vez al año | [D35-2, Vigencia del directorio; traspaso v37 §11] |
+| Actualizar el directorio con que se arman las unidades por traspasar | Una vez al año | [D35-2, Vigencia del directorio; traspaso v40 §11] |
 | Una casilla en la vista de trayectorias para excluir los resultados con simbología adicional | Segunda fase de D36-1; el traspaso vigente no la lista | [D36-1 §7] |
 
 ## 3. Contexto, alcance y restricciones
@@ -108,10 +109,7 @@ Restricciones de infraestructura:
 - GitHub Pages, en su plan gratuito, exige que el repositorio sea público: si pasara a privado, el sitio se apagaría sin aviso [sin_id:repo_publico; traspaso v37 §7].
 - Las dos páginas no cargan nada por red, así que todo lo que necesitan va incrustado en cada archivo [D31-1, Consecuencias; publicacion_github_pages.md, Qué se publica].
 
-Dos vacíos de los registros importan para leer esta sección:
-
-- Los límites escritos tratan del versionado de los datos y no del uso de los productos: ningún registro de decisión trae una cláusula «no autoriza» [esquema aprobado].
-- `50_documentacion/activa/gobernanza_datos.md` describe como producto publicado solo una de las dos páginas, `docs/index.html`; la vista también se publica [gobernanza_datos.md, §1.2; publicacion_github_pages.md, Qué se publica].
+Un vacío de los registros importa para leer esta sección: `50_documentacion/activa/gobernanza_datos.md` describe como producto publicado solo una de las dos páginas, `docs/index.html`; la vista también se publica [gobernanza_datos.md, §1.2; publicacion_github_pages.md, Qué se publica].
 
 ## 4. Arquitectura y organización
 
@@ -133,12 +131,12 @@ slep_simce_adecuado/
     activa/                    registros vigentes y decisiones
     encargos/                  expedientes de trabajo
     traspasos/                 cierres de sesión
-    suite/                     documentación en HTML generada por script
     estructura/                fotos del escáner
   docs/                        las dos páginas que publica GitHub Pages
+  _archivo/                    lo retirado, por fecha; hoy, la suite de documentación anterior
 ```
 
-El árbol completo lo mide el escáner; la foto vigente es del 2026-12-18 [50_documentacion/estructura/estructura_actual.md].
+El árbol completo lo mide el escáner; la foto vigente es del 2026-12-31, anterior al retiro de la suite de documentación [50_documentacion/estructura/estructura_actual.md].
 
 El código y los insumos propios comparten una sola raíz, el repositorio, porque son publicaciones oficiales a nivel de establecimiento educacional [10_utils/10_configuracion.R, ruta_insumos(); 50_datos_versionados_autorizados.md]. La excepción es el directorio oficial, que se lee del espacio común de datos, fuera del repositorio [D39-1].
 
@@ -193,9 +191,6 @@ Herramientas fuera de R:
 | Git | Siempre, para clonar y versionar [README.md, Matriz de dependencias de sistema] |
 | Google Chrome | Para correr las dos baterías [README.md, Matriz de dependencias de sistema] |
 | Positron | Recomendado como entorno de trabajo [README.md, Matriz de dependencias de sistema] |
-| `npm` y conexión a la red | Solo para regenerar la suite de documentación [50_documentacion/suite/documentar.R; D35-24] |
-
-El paquete `suitedoc`, que genera la suite, queda fuera de `renv.lock` porque su origen es privado y este repositorio es público [D35-18]. Ningún paso del pipeline lo necesita [00_build.R].
 
 Se configuran dos variables de entorno: `LANG`, para que R arranque con codificación UTF-8, y `WORKSPACE_DATA_ROOT`, con la que se encuentran el espacio común de datos y las bases Simce de 1998 a 2013. En su lugar se pueden declarar las dos carpetas por separado, con `CANONICO_DATA_ROOT` y `SLEP_FICHA_ESTABLECIMIENTO_DATA_ROOT` [.Renviron.example; D39-1; D40-1]. Si la codificación no es UTF-8, una guarda intenta corregirla y, si no puede, detiene el proceso [10_utils/10_locale.R, asegurar_locale_utf8()].
 
@@ -212,9 +207,9 @@ Los insumos viven en `20_insumos/`, dentro del repositorio, salvo el directorio 
 | `20_insumos/auxiliares/20261229_postergaciones_traspaso_slep.csv` | Comunas que postergaron su traspaso después de la fecha del directorio de SLEP, con el año corregido, la norma y la fuente [manifiesto_insumos.md, Comunas que postergaron su traspaso] | Cuando cambia una postergación, en los tres productos hermanos a la vez [D39-2] | Pasos 30 y 36 [10_utils/10_postergaciones.R] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/20261231_marcas_simce_2m_2018.csv` | Signo con que la Agencia de Calidad de la Educación muestra 246 resultados de 2° medio de 2018, que su base no marca; elaboración propia desde lo que ella publica de cada establecimiento educacional [manifiesto_insumos.md, Marcas de 2018 en 2° medio] | No cambia; se retira si la Agencia publica la base con las marcas [D40-7] | Paso 31 [30_procesamiento/31_leer_normalizar.R] | Público y versionado [50_datos_versionados_autorizados.md] |
 | `20_insumos/auxiliares/caracterizacion_establecimientos.xlsx` | Comuna, macrozona, emplazamiento e índice de vulnerabilidad de los establecimientos educacionales de Costa Central; es de elaboración interna [gobernanza_datos.md, §1.1] | No registrado [gobernanza_datos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional, sin datos personales, y versionado [gobernanza_datos.md, §1.1] |
-| `20_insumos/auxiliares/anexo_indicadores_simce.xlsx` | De su hoja `00_RBDs_no_SIMCE` sale la lista de establecimientos educacionales que no rinden el Simce [30_procesamiento/30_construir_auxiliares.R] | No registrado [manifiesto_insumos.md] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional y versionado [50_datos_versionados_autorizados.md] |
-| `20_insumos/auxiliares/glosas_simce_consolidado_simce.xlsx` | Glosas de las bases Simce, de la Agencia [manifiesto_insumos.md, Glosas oficiales] | No registrado [manifiesto_insumos.md] | Ningún script: es material de consulta [medido: git grep -nE glosas_simce_consolidado -- 10_utils 30_procesamiento] | Público y versionado [50_datos_versionados_autorizados.md] |
-| `20_insumos/auxiliares/dim_slep_comunas.csv` | Catálogo de comunas por SLEP que usaba la vista [manifiesto_insumos.md, Catálogo de olas de traspaso] | No se actualiza: quedó sin uso [D37-5] | Ninguno, desde D37-5 [D37-5] | Público y versionado hasta que se retire [D37-5; ESTADO.md, Proximo paso] |
+| `20_insumos/auxiliares/anexo_indicadores_simce.xlsx` | De su hoja `00_RBDs_no_SIMCE` sale la lista de establecimientos educacionales que no rinden el Simce [30_procesamiento/30_construir_auxiliares.R] | La lista se desprende de los resultados que informa la Agencia: un establecimiento educacional que no viene en ellos no lo rinde [20261231_decision_documentacion_aprobada.md, 4] | Paso 30 [30_procesamiento/30_construir_auxiliares.R] | Institucional y versionado [50_datos_versionados_autorizados.md] |
+| `20_insumos/auxiliares/glosas_simce_consolidado_simce.xlsx` | Glosas de las bases Simce, de la Agencia [manifiesto_insumos.md, Glosas oficiales] | Cuando la Agencia publica sus glosas [20261231_decision_documentacion_aprobada.md, 4] | Ningún script: es material de consulta [medido: git grep -nE glosas_simce_consolidado -- 10_utils 30_procesamiento] | Público y versionado [50_datos_versionados_autorizados.md] |
+| `20_insumos/auxiliares/dim_slep_comunas.csv` | Catálogo de comunas por SLEP que usaba la vista [manifiesto_insumos.md, Catálogo de olas de traspaso] | No se actualiza: quedó sin uso [D37-5] | Ninguno, desde D37-5 [D37-5] | Público y versionado hasta que se retire [D37-5; traspaso v40 §11] |
 
 La serie de las dos páginas cubre de 2013 a 2018 y de 2022 a 2025 [D40-2]. En 2019, 2020 y 2021 no hubo aplicación, por el estallido social y la pandemia [manifiesto_insumos.md, Años ausentes; 10_utils/10_configuracion.R, ANIOS_SIN_SIMCE].
 
@@ -713,7 +708,7 @@ Recibe los insumos y los datos ya construidos. Devuelve las cifras que citan las
 | Constantes que usa | `COMUNAS_COSTA_CENTRAL_COD` y `DEPE2_SLEP` |
 | Paso que lo corre | Ninguno: el paso 34 no está en el orquestador [00_build.R] |
 
-El script pondera por evaluados e incluye las filas con marca, pero no aplica la condición de que los tres porcentajes sumen entre 99 y 101, aunque D36-1 lo da por alineado con su regla [30_procesamiento/34_historico_pct_adecuado_costa_central.R; D36-1, Deroga] (inferencia).
+El script pondera por evaluados e incluye las filas con marca, pero no aplica la condición de que los tres porcentajes sumen entre 99 y 101, aunque D36-1 lo da por alineado con su regla [30_procesamiento/34_historico_pct_adecuado_costa_central.R; D36-1, Deroga] (inferencia). Con la regla cambian 4 de sus 36 cifras de 4° básico y 2° medio, todas de 4° básico en 2023 y 2024, hasta en 2,25 puntos [50_triaje_auditorias.md, grupo C]. El paso se retira al ordenar el repositorio, porque el panorama territorial del motor ya muestra esa serie con la regla vigente [traspaso v38 §8].
 
 ### `00_escanear_proyecto.R`
 
@@ -727,17 +722,6 @@ El script pondera por evaluados e incluye las filas con marca, pero no aplica la
 | Paso que lo corre | Ninguno: se corre a mano [00_build.R] |
 
 La nota que el escáner escribe dice que todos los datos se versionan; el directorio oficial quedó fuera por D21-1 [00_escanear_proyecto.R; D21-1, Decisión adoptada].
-
-### `50_documentacion/suite/documentar.R`
-
-| Campo | Contenido |
-|---|---|
-| Propósito | Generar la suite de documentación en HTML: dos páginas de arquitectura y dos de documentación |
-| Insumos | Los textos escritos en el propio script |
-| Salidas | Cuatro páginas HTML en `50_documentacion/suite/` |
-| Funciones que define | Ninguna: arma una lista y llama al paquete `suitedoc` |
-| Constantes que usa | Ninguna |
-| Paso que lo corre | Ninguno: se corre a mano y necesita `npm` y red |
 
 ### `30_procesamiento/33_fragmento_sitio.html`
 
@@ -790,6 +774,8 @@ Las 14 fichas siguen el orden que aprobó el equipo: primero lo que cambia qué 
 
 Un campo que el registro no trae empieza con «No registrado», y después dice lo que sí consta en otra fuente. Cada uno tiene su pregunta en la lista de vacíos del final [§9].
 
+**Regla de uso de todas las cifras del sitio.** Las cifras describen resultados en una prueba. No califican a una persona, a un equipo ni a un establecimiento educacional, no sirven para ordenarlos en una lista de posiciones, y las anteriores a un traspaso no se leen como resultados del Servicio Local [20261231_decision_documentacion_aprobada.md, 2]. Rige para todas las fichas de esta sección, tengan o no un límite propio.
+
 ### D36-1. Entra al cálculo todo resultado por estándar que publica la Agencia
 
 | Campo | Contenido |
@@ -803,7 +789,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `SUMA_NIVELES_MIN`, `SUMA_NIVELES_MAX` y `UMBRAL_EVALUADOS`, en `10_utils/10_configuracion.R`; la regla, en `fila_con_resultado()` para el motor y en `base_valida()` para la vista [10_utils/10_utils.R, fila_con_resultado(); 30_procesamiento/36_funciones_trayectorias.R, base_valida()] |
 | Cómo se ajusta | **No registrado.** En el código, el rango se cambia en dos constantes, y ese cambio alcanza a las dos páginas [10_utils/10_configuracion.R, SUMA_NIVELES_MIN] |
 | Cómo se verifica | Costa Central, 4° básico 2025: Lectura, 55 establecimientos educacionales y 1.194 evaluados, y 54 y 1.184 con la casilla marcada; Matemática, 53 y 1.187, y 52 y 1.175 [D36-1, Verificación]. La batería del motor comprueba las cifras de Lectura, y la de la vista, el total de filas [30_procesamiento/33_verificar_motor.R, ESPERADO_M9_INCL; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_VALIDAS] |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Deroga la opción que excluía toda fila con marca, fijada en las glosas, y la regla de filas de D33-1, que la aplicaba en la vista [D36-1, Deroga; 50_documentacion/activa/referencia_glosas_simce.md, A2; D33-1] |
 | Presentación asociada | El signo «‡» en toda cifra que incorpora uno o más de esos resultados; la casilla para excluirlos, desmarcada al abrir, con la lista de excluidos y su motivo; dos columnas en los CSV; y una nota metodológica [D36-1 §3; D36-1 §4; D36-1 §5; D36-1 §6] |
 | Pendiente derivado | La casilla de exclusión en la vista de trayectorias, en una segunda fase [D36-1 §7]. La actualización del directorio a 2026 quedó para después, porque cambia las olas y el referente [D36-2] |
@@ -821,10 +807,10 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `extraer_prueba()` y `codigo_simbologia()`, y la constante `CODIGOS_LITERALES_2014` [30_procesamiento/31_leer_normalizar.R; 10_utils/10_configuracion.R] |
 | Cómo se ajusta | Si una base futura trae las dos columnas, se usa la de los estándares en las filas que la traen y la otra en las demás [30_procesamiento/31_leer_normalizar.R, extraer_prueba()] |
 | Cómo se verifica | M22, en la batería del motor, contra las dos bases de 2014, y D14, en la de la vista [30_procesamiento/33_verificar_motor.R; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
-| Qué no autoriza | **No registrado.** Consta que las filas que entran al cálculo no cambian, y que las cifras por defecto tampoco [D40-6, Efectos medidos] |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9]. Consta que las filas que entran al cálculo no cambian, y que las cifras por defecto tampoco [D40-6, Efectos medidos] |
 | Antecedentes de la regla | Precisa el punto 2 de D36-1, que definió el resultado con simbología adicional sin distinguir las dos marcas de 2014, y reemplaza la elección de D37-7 [D36-1 §2; D37-7] |
 | Presentación asociada | El signo «‡» de 2014 y lo que excluye la casilla en ese año. La nota de la vista pasa de 520 resultados con simbología adicional a 640 [D40-6, Efectos medidos] |
-| Pendiente derivado | Corregir los textos de la suite de documentación sobre la marca de la Agencia, que D36-1 y D37-7 dejaron desactualizados [traspaso v37 §11] |
+| Pendiente derivado | Ninguno. El que había, corregir los textos de la suite de documentación, se cerró al retirarla [20261231_decision_documentacion_aprobada.md, 3] |
 
 ### D40-7. La simbología adicional de 2018 en 2° medio es la que muestra la Agencia
 
@@ -839,7 +825,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `marcas_2018()`, las constantes `ARCHIVO_MARCAS_2018`, `CODIGO_MARCADIF_2018` y `CODIGOS_SIGNO_AGENCIA`, y `20_insumos/auxiliares/20261231_marcas_simce_2m_2018.csv` [30_procesamiento/31_leer_normalizar.R; 10_utils/10_configuracion.R] |
 | Cómo se ajusta | Si la Agencia publica la base con las marcas, el paso 31 se detiene, y se retira el archivo [30_procesamiento/31_leer_normalizar.R, marcas_2018()] |
 | Cómo se verifica | M23, en la batería del motor, y D14, en la de la vista: 2.260 filas con simbología [30_procesamiento/33_verificar_motor.R; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_FILAS_SIMB] |
-| Qué no autoriza | **No registrado.** Consta que ninguna cifra por defecto cambia [D40-7, Efectos medidos] |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9]. Consta que ninguna cifra por defecto cambia [D40-7, Efectos medidos] |
 | Antecedentes de la regla | Precisa el punto 2 de D36-1 y corrige a D40-5, que daba estas marcas por irrecuperables [D36-1 §2; D40-5] |
 | Presentación asociada | El signo «‡» de 2018 en 2° medio, lo que excluye la casilla ese año y la nota de la vista, que pasa de 640 resultados con simbología adicional a 677 [D40-7, Efectos medidos] |
 | Pendiente derivado | Que `slep_ficha_establecimiento` apruebe el archivo nuevo cuando lo tome [D40-7, Efectos medidos] |
@@ -857,11 +843,11 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `30_procesamiento/30_construir_auxiliares.R`, para el motor, y `leer_olas_directorio()`, para la vista [30_procesamiento/30_construir_auxiliares.R; 30_procesamiento/36_funciones_trayectorias.R, leer_olas_directorio()] |
 | Cómo se ajusta | Se copia el directorio nuevo con su nombre fechado y se cambia ese nombre en tres lugares: el paso 30, `ARCHIVO_OLAS` y la batería de la vista [D37-1, Riesgos y cómo se actualiza] |
 | Cómo se verifica | El paso 30 se detiene si falta una columna o si un año no es numérico [30_procesamiento/30_construir_auxiliares.R]. La batería de la vista cuenta las olas que salen del directorio [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_POR_OLA] |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Los SLEP salían del archivo `20_insumos/auxiliares/listado_slep_2026.xlsx`, retirado [D37-4] |
 | Presentación asociada | El motor nombra los años de traspaso posteriores al último dato, y la vista agrupa las unidades por año de traspaso [D37-8; 30_procesamiento/36_generar_trayectorias.R, botones_cohortes()] |
 | Correcciones posteriores | Las comunas que postergaron su traspaso después de la fecha del directorio llevan su año corregido en un archivo aparte [D39-2] |
-| Pendiente derivado | Confirmar la fila de Santo Domingo con quien mantiene el directorio [D37-1, Riesgos y cómo se actualiza; traspaso v37 §11] |
+| Pendiente derivado | Confirmar la fila de Santo Domingo con quien mantiene el directorio [D37-1, Riesgos y cómo se actualiza; traspaso v40 §11] |
 
 ### D37-2. Entran al motor los SLEP que se traspasan hasta el año en curso
 
@@ -870,13 +856,13 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Identificador, fecha, sesión y estado | D37-2, 2026-12-16, sesión 37. Enmendada: D39-3 cambia el límite al año en curso [libro de decisiones] |
 | Qué se decidió | Entran los SLEP traspasados hasta el último año con datos, con sus establecimientos educacionales, y los que se traspasan después y hasta el año en curso, con los municipales de sus comunas [D39-3]. En su fecha llegaba al año siguiente al año en curso [D37-2]. El año en curso se escribe a mano; la fecha del sistema solo avisa si no coincide |
 | Alternativas descartadas | **No registrado.** |
-| Justificación | El filtro no mostraba los SLEP que asumen en 2027 [D37-2, Contexto]. Hasta el año en curso, un SLEP ya administra sus establecimientos educacionales o está por recibirlos, y puede usar esos resultados como diagnóstico; un traspaso posterior todavía puede postergarse por decreto [D39-3, Contexto]. Ninguna de las dos fuentes dice por qué el año se escribe a mano [D37-2; 30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
+| Justificación | El filtro no mostraba los SLEP que asumen en 2027 [D37-2, Contexto]. Hasta el año en curso, un SLEP ya administra sus establecimientos educacionales o está por recibirlos, y puede usar esos resultados como diagnóstico; un traspaso posterior todavía puede postergarse por decreto [D39-3, Contexto]. El año se escribe a mano para que una corrida no cambie según la fecha en que se hace [20261231_decision_documentacion_aprobada.md, 4] |
 | Evidencia | Entran 9 SLEP con traspaso en 2027, en 48 comunas y con 720 establecimientos educacionales municipales; las cifras ya publicadas no cambian [D37-2, Efectos medidos]. Desde D39-2 son 43 comunas y 655 establecimientos educacionales [D39-2, Condición para publicar] |
 | Qué se acepta a cambio | El año en curso hay que actualizarlo a mano cada año [D37-2, Riesgos y cómo se actualiza] |
 | Dónde vive | `ANIO_EN_CURSO` y `ANIO_DATOS_VIGENTE` [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
 | Cómo se ajusta | Se cambia `ANIO_EN_CURSO`: al subirlo un año entran los SLEP que se traspasan ese año [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO; D39-3, Riesgos y cómo se actualiza] |
 | Cómo se verifica | El paso 30 informa cuántos SLEP por traspasar entraron y avisa si el año escrito no es el del sistema [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO]. La batería del motor comprueba que la nota nombre sus años de traspaso y, con M17, que el catálogo llegue hasta `ANIO_EN_CURSO` y no más allá [30_procesamiento/33_verificar_motor.R, TEXTO_NOTA_TRASPASO y M17] |
-| Qué no autoriza | **No registrado.** Consta en el producto que los resultados de un SLEP por traspasar corresponden a la administración municipal previa, y que las cifras anteriores al traspaso no son atribuibles al SLEP [30_procesamiento/33_motor_template.html] |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9]. Consta en el producto que los resultados de un SLEP por traspasar corresponden a la administración municipal previa, y que las cifras anteriores al traspaso no son atribuibles al SLEP [30_procesamiento/33_motor_template.html] |
 | Antecedentes de la regla | La regla anterior tomaba solo el año siguiente al del directorio oficial, que era 2026 [D37-2, Contexto] |
 | Presentación asociada | La nota de la tabla nombra los traspasos de 2026 y 2027 y dice que esos SLEP van con los establecimientos educacionales que administran o administrarán desde su traspaso [D37-8] |
 | Pendiente derivado | Actualizar `ANIO_EN_CURSO` cada enero [D39-3, Riesgos y cómo se actualiza] |
@@ -894,7 +880,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `filas_referente()`, en `30_procesamiento/36_funciones_trayectorias.R` [30_procesamiento/36_funciones_trayectorias.R, filas_referente()] |
 | Cómo se ajusta | **No registrado.** En el código, el ancla es `ANIO_ANCLA_REFERENTE`; hasta D40-2 era el primer año de la serie [30_procesamiento/36_funciones_trayectorias.R, ANIO_ANCLA_REFERENTE] |
 | Cómo se verifica | La prueba D9 de la batería de la vista compara el total con la suma de todos los grupos dentro del universo anclado, con control positivo |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Corrige un diagnóstico del traspaso v31, que atribuía la diferencia a la exclusión de un grupo socioeconómico |
 | Presentación asociada | Las notas de la vista declaran la regla, y el rótulo dice el tamaño del grupo [30_procesamiento/36_trayectorias_template.html, rotuloReferente(); D35-1] |
 | Pendiente derivado | Decidir un referente nuevo junto con los traspasos futuros [traspaso v33 §11; traspaso v34 §11]. Lo cerró D35-1, que mantuvo el grupo [D35-1] |
@@ -912,7 +898,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `marcas_ola()`, en R, y `rotuloReferente()` y `marcasOla()`, en la plantilla de la vista [30_procesamiento/36_funciones_trayectorias.R, marcas_ola(); 30_procesamiento/36_trayectorias_template.html, rotuloReferente(); 30_procesamiento/36_trayectorias_template.html, marcasOla()] |
 | Cómo se ajusta | **No registrado.** En el código, las olas se declaran en `OLAS_FUTURAS` y los años de la marca se calculan desde los datos [30_procesamiento/36_funciones_trayectorias.R, OLAS_FUTURAS] |
 | Cómo se verifica | Las pruebas R1 a R4 de la batería de la vista, con control positivo. El tamaño vigente es 1.333; el registro cuenta 1.299, porque es anterior a D36-1 [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_REF_CAT; D35-1, Batería; D36-1 §1] (inferencia) |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Amplía D32-2 y levanta, para el rótulo y las marcas, una decisión anterior que solo consta en un traspaso, D34-4 [D35-1; libro de decisiones] |
 | Presentación asociada | El rótulo del referente en la leyenda y una línea punteada con el texto «sale la ola». Con datos hasta 2025 no se dibuja ninguna [D35-1, Qué no cambia; 30_procesamiento/36_trayectorias_template.html, marcasOla()] |
 | Pendiente derivado | Definir qué muestra la vista cuando el referente se acabe; se decide cuando la Agencia publique el Simce 2028 [D35-1, Pendientes derivados] |
@@ -930,7 +916,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `referente_en_directorio()` y `olas_referente()` [30_procesamiento/36_funciones_trayectorias.R, referente_en_directorio(); 30_procesamiento/36_funciones_trayectorias.R, olas_referente()] |
 | Cómo se ajusta | **No registrado.** |
 | Cómo se verifica | Las pruebas R5 y R6 de la batería de la vista [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_REF_OLAS] |
-| Qué no autoriza | **No registrado.** Consta que ninguna cifra de aprendizaje cambia [D35-4] |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9]. Consta que ninguna cifra de aprendizaje cambia [D35-4] |
 | Antecedentes de la regla | Antes se usaba la comuna de la última fila Simce de cada establecimiento educacional [D35-4] |
 | Presentación asociada | El rótulo dice cuántos municipales había en 2014, cuántos se traspasan y cuántos tienen resultado en el año, con todas las cifras calculadas desde los datos [D35-4] |
 | Pendiente derivado | Decidir qué muestra la vista cuando el referente se acabe y actualizar el directorio una vez al año [traspaso v35 §11] |
@@ -948,7 +934,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `unidades_futuras()` y `OLAS_FUTURAS` [30_procesamiento/36_funciones_trayectorias.R, unidades_futuras(); 30_procesamiento/36_funciones_trayectorias.R, OLAS_FUTURAS] |
 | Cómo se ajusta | Se cambia `OLAS_FUTURAS`: el código se detiene si el catálogo trae un año que no está ahí ni es una cohorte vigente [30_procesamiento/36_funciones_trayectorias.R, unidades_futuras()] |
 | Cómo se verifica | Las pruebas C1 a C5 de la batería de la vista, con control positivo; C3 comprueba que no cambien las filas de las 36 unidades vigentes ni las del referente [D35-2, Batería; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_EST_FUTURAS] |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Hasta entonces la vista mostraba solo los 36 SLEP ya traspasados. La fuente original del catálogo, `20_insumos/auxiliares/dim_slep_comunas.csv`, quedó sin uso con D37-5 [D35-2; D37-5] |
 | Presentación asociada | Un botón por año de traspaso, y el itinerario dibujado como «aún no traspasado» [D35-2, Metodología; 30_procesamiento/36_generar_trayectorias.R, botones_cohortes()] |
 | Pendiente derivado | Actualizar el directorio una vez al año [D35-2, Pendientes derivados] |
@@ -966,7 +952,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `ARCHIVO_OLAS` y `leer_olas_directorio()` [30_procesamiento/36_funciones_trayectorias.R, ARCHIVO_OLAS; 30_procesamiento/36_funciones_trayectorias.R, leer_olas_directorio()] |
 | Cómo se ajusta | Con un directorio nuevo se cambia el nombre del archivo en los tres lugares que lo fijan, y se recalculan los valores esperados de las pruebas que cuentan las olas [D37-5, Riesgos y cómo se actualiza] |
 | Cómo se verifica | Las pruebas C1, C5, R3 a R6 y R8 de la batería de la vista [D37-5, Riesgos y cómo se actualiza; 30_procesamiento/36_verificar_trayectorias.R, ESPERADO_REF_SIN_OLA] |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Reemplaza la fuente que fijó D35-2 [D37-5; D35-2] |
 | Presentación asociada | Las unidades de cada cohorte y, en el rótulo del referente, los establecimientos educacionales en comunas con traspaso postergado [D37-5; D37-6] |
 | Pendiente derivado | Retirar `20_insumos/auxiliares/dim_slep_comunas.csv`, que quedó sin uso, y decidir si se agrega una ola cuando el directorio traiga un año posterior a 2029 distinto del marcador [D37-5; D37-5, Riesgos y cómo se actualiza] |
@@ -984,7 +970,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `rotuloReferente()` y `descripcionReferente()`, en la plantilla, y `cifras_notas()`, en R [30_procesamiento/36_trayectorias_template.html, rotuloReferente(); 30_procesamiento/36_trayectorias_template.html, descripcionReferente(); 30_procesamiento/36_funciones_trayectorias.R, cifras_notas()] |
 | Cómo se ajusta | Con un directorio nuevo, copiado con su nombre fechado y escrito en los tres lugares que lo fijan, la vista toma las fechas sin otro cambio de código; ante un año posterior a 2029 que no sea el marcador, hay que decidir si se suma la ola [D37-6, Riesgos y cómo se actualiza]. Sin postergados, los textos quedan como antes [D37-6] |
 | Cómo se verifica | Las pruebas R6 a R8 de la batería de la vista [30_procesamiento/36_verificar_trayectorias.R, ESPERADO_REF_SIN_OLA] |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | Precisa cómo se nombra a los presentes de D35-4 [D37-6; D35-4] |
 | Presentación asociada | El rótulo dice cuántos hay «en comunas con traspaso postergado» (7 en su fecha, 53 desde D39-2), y el recuadro lo repite antes de los que cerraron [D37-6] |
 | Pendiente derivado | **No registrado.** |
@@ -1002,7 +988,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `ASTERISCO_UNICO`, en `30_procesamiento/33_motor_template.html` [30_procesamiento/33_motor_template.html, ASTERISCO_UNICO] |
 | Cómo se ajusta | **No registrado.** En el código, el signo es una sola constante [30_procesamiento/33_motor_template.html, ASTERISCO_UNICO] |
 | Cómo se verifica | **No registrado.** |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | La marca de un solo establecimiento educacional usaba el asterisco. Que esas cifras se muestren y no se supriman viene de una decisión anterior, de gobernanza [D35-6; D-celda-unico-establecimiento] |
 | Presentación asociada | El signo «†» junto a la cifra, una nota al pie de la tarjeta y la leyenda; el recuadro agrega «Baja representatividad — un solo establecimiento» [30_procesamiento/33_motor_template.html, NOTA_UNICO; 30_procesamiento/33_motor_template.html, makeTooltip()] |
 | Pendiente derivado | **No registrado.** |
@@ -1020,7 +1006,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Dónde vive | `redondear_exacto()`, `ESCALA_PCT` y `DECIMALES_PCT` [30_procesamiento/36_funciones_trayectorias.R, redondear_exacto(); 10_utils/10_configuracion.R, ESCALA_PCT]. Desde D40-4 rige también en el motor, y desde D40-5 el numerador sale del número de estudiantes, en `mkPunto()` [30_procesamiento/33_motor_template.html, mkPunto()] |
 | Cómo se ajusta | **No registrado.** |
 | Cómo se verifica | La prueba D13 de la batería de la vista comprueba que el orden de las filas no cambia el resultado |
-| Qué no autoriza | **No registrado.** |
+| Qué no autoriza | Sin un límite propio: rige la regla de uso de esta sección [§9] |
 | Antecedentes de la regla | La maqueta y la primera versión del generador redondeaban en coma flotante |
 | Presentación asociada | **No registrado.** En el código, la vista escribe los porcentajes con un decimal [30_procesamiento/36_funciones_trayectorias.R, DECIMALES_PCT] |
 | Pendiente derivado | Ninguno desde D40-4: el motor redondea igual [D40-4] |
@@ -1032,7 +1018,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 | Identificador, fecha, sesión y estado | D37-9, 2026-12-18, sesión 37. Vigente [libro de decisiones] |
 | Qué se decidió | Cada resultado recibe un percentil: su posición, según el porcentaje en Adecuado, entre los establecimientos educacionales del país del mismo grupo socioeconómico, año, nivel y prueba. Está en foco de apoyo quien queda bajo el percentil 20 en Lectura y en Matemática. La alerta es «crítica» si también lo estaba el año anterior, «alta» si no lo estaba, y de «seguimiento» si queda bajo ese percentil en una sola prueba. Los avances van solo sin alerta y en este orden: salió del foco de apoyo, subió 25 percentiles o más en las dos pruebas, o está en el percentil 80 o más en las dos |
 | Alternativas descartadas | **No registrado.** El registro no las trae; el traspaso nombra dos sin dar la razón: calcular en el navegador y usar la expresión «peor situación» [traspaso v37 §8] |
-| Justificación | **No registrado.** Consta el propósito, orientar el apoyo y reconocer lo que mejoró con la misma línea editorial de otros productos, y no por qué los umbrales son 20, 25 y 80 [D37-9, Contexto] |
+| Justificación | **No registrado** por qué los umbrales son 20, 25 y 80. Consta que la regla sigue el diseño común de los tres productos del Área que usan resultados del Simce, para orientar el apoyo y reconocer lo que mejoró con una misma línea editorial [D37-9, Contexto] |
 | Evidencia | En Costa Central, Simce 2025, 15 de los 60 establecimientos educacionales con resultado en las dos pruebas están en foco de apoyo: 24,5% en 4° básico y 25,0% en 2° medio, frente a 10,4% y 10,6% en el país [D37-9, Efectos medidos] |
 | Qué se acepta a cambio | La lista compara posiciones y no mide diferencias estadísticamente significativas; el bloque agrega unos 0,2 MB al motor [D37-9, Riesgos] |
 | Dónde vive | `ALERTAS_P_FOCO`, `ALERTAS_P_SOBRE`, `ALERTAS_SALTO`, `percentil_alertas()` y `clasificar_alertas()` [10_utils/10_alertas.R, percentil_alertas(); 10_utils/10_alertas.R, clasificar_alertas()] |
@@ -1045,35 +1031,24 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 
 ### Lista de vacíos para el titular
 
+El equipo acordó completar estos campos cuando se vuelva a trabajar en cada decisión. No impiden usar ni mantener el proyecto [20261231_decision_documentacion_aprobada.md, 4].
+
 - D36-1, «Qué se acepta a cambio»: ¿qué costo o límite se aceptó al incluir los resultados con simbología adicional?
 - D36-1, «Cómo se ajusta»: ¿en qué caso se cambiaría el rango de 99 a 101 o el mínimo de 10 evaluados, y qué cifras habría que volver a comprobar?
-- D36-1, «Qué no autoriza»: ¿hay algún uso de una cifra con «‡» que la decisión no permita?
-- D40-6, «Qué no autoriza»: ¿hay algún uso de la simbología de 2014 que la decisión no permita?
-- D40-7, «Qué no autoriza»: ¿hay algún uso de la simbología de 2018 que la decisión no permita?
-- D37-1, «Qué no autoriza»: ¿hay algún uso del año de traspaso o de las comunas postergadas que la decisión no permita?
 - D37-2, «Alternativas descartadas»: ¿se evaluó otro límite para los SLEP por traspasar, y por qué se dejó de lado?
-- D37-2, «Qué no autoriza»: ¿hay alguna lectura de las cifras de un SLEP por traspasar que la decisión no permita?
 - D32-2, «Qué se acepta a cambio»: ¿qué costo se aceptó al dejar fuera a los municipales sin resultado en 2014?
 - D32-2, «Cómo se ajusta»: ¿qué habría que cambiar y volver a comprobar si el ancla fuera otro año?
-- D32-2, «Qué no autoriza»: ¿hay alguna comparación con el referente que la decisión no permita?
 - D35-1, «Cómo se ajusta»: ¿qué se cambia para modificar el rótulo o la marca de ola?
-- D35-1, «Qué no autoriza»: ¿hay alguna lectura del referente después de una ola que la decisión no permita?
 - D35-4, «Qué se acepta a cambio»: ¿qué costo se aceptó al contar la presencia en el directorio y no la dependencia?
 - D35-4, «Cómo se ajusta»: ¿qué se cambia para contar el referente de otra forma?
-- D35-4, «Qué no autoriza»: ¿hay algún uso del conteo por ola que la decisión no permita?
-- D35-2, «Qué no autoriza»: ¿hay alguna comparación con las cohortes por traspasar que la decisión no permita?
-- D37-5, «Qué no autoriza»: ¿hay algún uso de las olas o de las comunas postergadas que la decisión no permita?
 - D37-6, «Qué se acepta a cambio»: ¿qué costo se aceptó al mantener a los postergados dentro del conteo de presentes?
-- D37-6, «Qué no autoriza»: ¿hay alguna lectura de los establecimientos educacionales postergados que la decisión no permita?
 - D37-6, «Pendiente derivado»: ¿quedó algo por hacer después de esta decisión, o no hay pendientes?
 - D35-6, «Alternativas descartadas»: ¿se evaluó otro signo u otra forma de advertir la baja representatividad?
 - D35-6, «Qué se acepta a cambio»: ¿qué costo se aceptó al dejar de atenuar esas cifras?
 - D35-6, «Cómo se ajusta»: ¿qué más se cambia, además de la constante, si el signo fuera otro?
 - D35-6, «Cómo se verifica»: ¿qué prueba comprueba que el signo aparece solo donde corresponde?
-- D35-6, «Qué no autoriza»: ¿hay algún uso de la cifra de un solo establecimiento educacional que la decisión no permita?
 - D35-6, «Pendiente derivado»: ¿quedó algo por hacer después de esta decisión, o no hay pendientes?
 - D32-3, «Cómo se ajusta»: ¿qué se cambia para publicar otra cantidad de decimales?
-- D32-3, «Qué no autoriza»: ¿hay algún uso de las cifras redondeadas que la decisión no permita?
 - D32-3, «Presentación asociada»: ¿la vista debería decir cómo redondea?
 - D37-9, «Alternativas descartadas»: ¿qué otras definiciones de alerta y de avance se evaluaron, y por qué se dejaron de lado?
 - D37-9, «Justificación»: ¿por qué los umbrales son el percentil 20, los 25 percentiles de alza y el percentil 80?
@@ -1081,7 +1056,7 @@ Un campo que el registro no trae empieza con «No registrado», y después dice 
 
 ## 10. Productos y salidas
 
-El producto es un sitio de dos páginas públicas. GitHub Pages lo sirve desde la carpeta `docs/` de la rama `main`; la dirección está en el encabezado de `README.md` [publicacion_github_pages.md, Qué se publica; README.md].
+El producto es un sitio de dos páginas públicas. GitHub Pages lo sirve desde la carpeta `docs/` de la rama `main`; la dirección está en el encabezado de `README.md` [publicacion_github_pages.md, Qué se publica; README.md]. Se actualiza cuando la Agencia publica una base nueva [20261231_decision_documentacion_aprobada.md, 4].
 
 ### 10.1 Motor de comparación
 
@@ -1148,7 +1123,7 @@ La pantalla «Avances y alertas» admite el país, una región, un SLEP o una co
 2. Antes de versionarlas, revisa su contenido y registra la autorización, como pide la lista de datos versionados [50_datos_versionados_autorizados.md, Cómo se amplía].
 3. Revisa `ANIO_DATOS_VIGENTE`, `ANIO_DIRECTORIO` y `ANIO_EN_CURSO`, que se escriben a mano; los dos primeros cambian juntos [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D39-1, Riesgos y cómo se actualiza; D37-2, Riesgos y cómo se actualiza].
 
-El Simce 2026 se incorporará junto con el directorio oficial 2026, porque el cambio de directorio mueve las olas y el referente de la vista [D36-2; traspaso v37 §11].
+El Simce 2026 se incorporará junto con el directorio oficial 2026, porque el cambio de directorio mueve las olas y el referente de la vista [D36-2; traspaso v40 §11].
 
 ## 12. Validaciones y pruebas
 
@@ -1162,7 +1137,7 @@ El repositorio no tiene una carpeta `tests/`: las pruebas son dos baterías y cu
 | `.tests_alertas()` | El percentil, la clasificación y el resumen, con 16 casos [10_utils/10_alertas.R, .tests_alertas()] | Desde la consola, después de cargar además `10_utils/10_alertas.R` | 16 de 16, el 2026-12-18 [traspaso v37 §3] |
 | `.tests_postergaciones()` | La corrección de las comunas que postergaron su traspaso, con nueve casos [10_utils/10_postergaciones.R, .tests_postergaciones()] | Desde la consola, después de cargar `10_utils/10_configuracion.R` y `10_utils/10_postergaciones.R` | 9 de 9, el 2026-12-30 [D39-2, Comprobación] |
 | `.tests_puntajes()` | La lectura de las bases anteriores a 2014 y el armado de los puntajes, con 14 casos sobre bases inventadas [10_utils/10_puntajes.R, .tests_puntajes()] | Desde la consola, después de cargar `10_utils/10_configuracion.R`, `10_utils/10_bases_simce.R` y `10_utils/10_puntajes.R` | 14 de 14, en el encargo de D40-1 [50_documentacion/encargos/202612/20261230_puntajes_y_2013/50_log.md] |
-| `validar_portabilidad_autotest()` | Que el validador de portabilidad detecte una violación plantada [10_utils/10_validar_portabilidad.R, validar_portabilidad_autotest()] | Desde la consola | No registrado en el traspaso vigente [traspaso v37 §3] |
+| `validar_portabilidad_autotest()` | Que el validador de portabilidad detecte una violación plantada [10_utils/10_validar_portabilidad.R, validar_portabilidad_autotest()] | Desde la consola | No registrado en el traspaso vigente [traspaso v40 §3] |
 
 Además, el pipeline se detiene solo ante varios problemas:
 
@@ -1173,14 +1148,13 @@ Además, el pipeline se detiene solo ante varios problemas:
 - React, ReactDOM, Babel o una de las fuentes no tiene la huella esperada; la de D3 y la de pako no se comprueban [30_procesamiento/33_generar_html.R, verificar_vendor(); 10_utils/10_html.R, css_fuentes_gobcl()].
 - Una página conserva un marcador sin reemplazar [10_utils/10_html.R, sustituir_anios(); 30_procesamiento/36_generar_trayectorias.R, PATRON_NOTA].
 
-La última corrida completa del orquestador que consta terminó con código 0, en la sesión que cerró el 2026-12-18 [traspaso v37 §3].
+La última corrida completa del orquestador que consta terminó con código 0, el 2026-12-31 [traspaso v40 §3].
 
-La vista se aprobó en Safari, sin red, el 2026-09-24, con 14 puntos de 14; es una versión anterior a la publicada hoy [50_revision_safari_trayectorias.md; commit e38dcde] (inferencia).
+La vista se aprobó en Safari, sin red, el 2026-09-24, con 14 puntos de 14; es una versión anterior a la publicada hoy [50_revision_safari_trayectorias.md; commit 12ddc12] (inferencia).
 
 Lo que no se prueba:
 
-- El recuadro del gráfico de «Avances y alertas» no se probó con el dedo en un iPhone [traspaso v37 §11].
-- Ninguna prueba corre sola: las baterías siguen siendo manuales antes de publicar [traspaso v37 §11; D35-21].
+- Ninguna prueba corre sola: las baterías siguen siendo manuales antes de publicar [D35-21].
 - El histórico de Costa Central no tiene batería propia [30_procesamiento/33_verificar_motor.R; 30_procesamiento/36_verificar_trayectorias.R] (inferencia).
 
 Hay dos auditorías externas, y las dos declaran el commit `ba3262c`:
@@ -1188,7 +1162,7 @@ Hay dos auditorías externas, y las dos declaran el commit `ba3262c`:
 - La del 2026-11-19, que no declara qué partes del repositorio abarcó [50_documentacion/auditorias_externas/202611/20261119_154943_auditoria.md].
 - La del 2026-12-01, que tampoco lo declara [50_documentacion/auditorias_externas/202612/20261201_122326_auditoria.md].
 
-El triaje de sus hallazgos no está registrado en los documentos vigentes versionados [esquema aprobado].
+El estado de cada hallazgo al 2026-12-18 está en `50_documentacion/activa/50_triaje_auditorias.md`; los que tratan del redondeo se revisan de nuevo, porque D40-4 y D40-5 son posteriores [50_triaje_auditorias.md; traspaso v40 §11].
 
 ## 13. Limitaciones, deuda y mantenimiento
 
@@ -1203,24 +1177,24 @@ Limitaciones de las cifras:
 
 Limitaciones de la interfaz:
 
-- En una pantalla de 375 píxeles, el menú fijo ocupa unos 170 píxeles de alto [traspaso v37 §3].
-- La lista «Ver establecimientos» sale del directorio vigente: no muestra un establecimiento educacional que cerró, aunque sus resultados cuenten en las cifras (D36-14) [traspaso v37 §11].
-- Los CSV escriben los porcentajes sin signo; falta que el titular confirme esa excepción [traspaso v37 §11].
+- En una pantalla de 375 píxeles, el menú fijo ocupa unos 170 píxeles de alto [traspaso v40 §3].
+- La lista «Ver establecimientos» sale del directorio vigente: no muestra un establecimiento educacional que cerró, aunque sus resultados cuenten en las cifras (D36-14) [traspaso v40 §11].
+- Los CSV escriben los porcentajes sin signo, con la unidad en el encabezado, por decisión del equipo (D38-3) [traspaso v38 §8].
 
 Deuda técnica:
 
-- `20_insumos/auxiliares/dim_slep_comunas.csv` sigue versionado y sin uso [traspaso v37 §11; ESTADO.md, Proximo paso].
-- Los textos de la suite sobre la marca de la Agencia quedaron desactualizados con D36-1, D37-7, D40-6 y D40-7 [traspaso v37 §11].
+- `20_insumos/auxiliares/dim_slep_comunas.csv` sigue versionado y sin uso [traspaso v40 §11].
 - La tipografía gobCL se publica incrustada sin una licencia escrita que permita redistribuirla [D35-7; NOTICE].
 - Los años vecinos de la interrupción, 2018 y 2022, están fijos en algunos textos y cálculos de las páginas [D35-22].
-- El histórico de Costa Central no aplica la regla de que los porcentajes sumen entre 99 y 101 [30_procesamiento/34_historico_pct_adecuado_costa_central.R].
+- El histórico de Costa Central no aplica la regla de que los porcentajes sumen entre 99 y 101, y eso cambia 4 de sus 36 cifras [30_procesamiento/34_historico_pct_adecuado_costa_central.R; 50_triaje_auditorias.md, grupo C].
+- Si el directorio oficial 2027 trae como municipales las comunas que se traspasan en julio, el paso 30 las perdería sin avisar [traspaso v40 §11].
 - Separar los datos de la página aligeraría la primera carga; está anotado como mejora opcional [publicacion_github_pages.md, Optimización pendiente].
 
 Mantenimiento periódico:
 
 | Tarea | Cuándo | Qué se toca |
 |---|---|---|
-| Agregar un año de Simce | Cuando la Agencia publique la base [traspaso v37 §11; D35-19] | Las bases de `20_insumos/simce/`, `ANIO_DATOS_VIGENTE` y `ANIO_DIRECTORIO` [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D39-1, Riesgos y cómo se actualiza] |
+| Agregar un año de Simce | Cuando la Agencia publique la base [traspaso v40 §11; D35-19] | Las bases de `20_insumos/simce/`, `ANIO_DATOS_VIGENTE` y `ANIO_DIRECTORIO` [30_procesamiento/30_construir_auxiliares.R, ANIO_DATOS_VIGENTE; D39-1, Riesgos y cómo se actualiza] |
 | Pasar al directorio oficial de otro año | Junto con la base Simce de ese año [D36-2] | `ANIO_DIRECTORIO` y `ANIO_DATOS_VIGENTE`; el archivo lo mantiene el espacio común de datos [D39-1, Riesgos y cómo se actualiza] |
 | Actualizar el año en curso | Cada año, a mano [D37-2, Riesgos y cómo se actualiza] | `ANIO_EN_CURSO` [30_procesamiento/30_construir_auxiliares.R, ANIO_EN_CURSO] |
 | Reemplazar el directorio de SLEP por comuna | Cuando haya una versión nueva [D37-1, Riesgos y cómo se actualiza] | El archivo, su nombre en tres lugares y los valores esperados de la batería de la vista [D37-1, Riesgos y cómo se actualiza] |
@@ -1255,7 +1229,7 @@ Mantenimiento periódico:
 
 ### 14.2 Índice de decisiones
 
-49 de los 123 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 136 filas, 62 con registro y 74 sin él [libro de decisiones].
+59 de los 138 identificadores que citan el backlog y los traspasos tienen registro. El índice trae además los registrados que nadie cita: son 143 filas, 64 con registro y 79 sin él [medido: recuento de los identificadores de `50_documentacion/traspasos/` y del backlog contra este índice].
 
 | Identificador | Fecha | Tipo | Estado | Archivo |
 |---|---|---|---|---|
@@ -1322,6 +1296,7 @@ Mantenimiento periódico:
 | D40-5 | 2026-12-31 | metodológica | vigente | 20261231_decision_porcentajes_un_decimal.md |
 | D40-6 | 2026-12-31 | metodológica | vigente | 20261231_decision_marcas_2014.md |
 | D40-7 | 2026-12-31 | metodológica | vigente | 20261231_decision_marcas_2018.md |
+| sin_id:documentacion_aprobada | 2026-12-31 | operación | vigente | 20261231_decision_documentacion_aprobada.md |
 | D-s24-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
 | D-s24-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v24 |
@@ -1396,6 +1371,11 @@ Mantenimiento periódico:
 | D36-6 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v36 |
 | D36-7 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v36 |
 | D36-8 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v36 |
+| D38-1 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v38 |
+| D38-2 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v38 |
+| D38-3 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v38 |
+| D38-4 | no registrada | no registrado | reemplazada por sin_id:documentacion_aprobada | sin registro; citada en traspaso v38 |
+| D38-5 | no registrada | no registrado | no registrado | sin registro; citada en traspaso v38 |
 
 ### 14.3 Diccionario de datos
 
@@ -1569,14 +1549,15 @@ Los escribe el paso 30, y `README.md` no trae su esquema [30_procesamiento/30_co
 
 | Campo | Contenido |
 |---|---|
-| Versión y revisión | Documento v1, revisión 1.0 [manifiesto] |
-| Fecha | 2026-12-22 [manifiesto] |
-| Commit documentado | `a0403e7` [medido: git log -1 --format=%h a0403e7] |
-| Pauta y habilidad | Pauta de documentación técnica, versión 0.1; habilidad de documentación de proyectos, versión 0.3 [manifiesto] |
+| Versión y revisión | Documento v1, revisión 1.1, aprobada el 2026-12-31 [manifiesto] |
+| Fecha | 2026-12-22, generación; 2026-12-31, revisión [manifiesto] |
+| Commit documentado | `a0403e7` en la generación y `73557d7` en la revisión [medido: git log -1 --format=%h a0403e7; medido: git log -1 --format=%h 73557d7] |
+| Pauta y habilidad | Pauta de documentación técnica, versión 0.1 en la generación y 0.3 en la revisión; habilidad de documentación de proyectos, versión 0.3 [manifiesto] |
 | Vía | Generación completa desde los registros y el código, con verificación independiente [manifiesto] |
 | Secciones | 16 de 16 [manifiesto] |
-| Scripts con ficha | 18 de 18, más las tres plantillas HTML [manifiesto; §8]; 20 con la actualización parcial |
-| Decisiones metodológicas con ficha | 13 de 13 seleccionadas [libro de decisiones; §9] |
-| Identificadores con registro | 49 de 123 citados [libro de decisiones] |
+| Scripts con ficha | 22 de 22, más las tres plantillas HTML [§8; medido: git ls-files 00_build.R 00_escanear_proyecto.R 10_utils/*.R 30_procesamiento/*.R] |
+| Decisiones metodológicas con ficha | 14 de 14: las 13 seleccionadas, con D40-6 en lugar de D37-7, y D40-7 [libro de decisiones; §9] |
+| Identificadores con registro | 59 de 138 citados [§14.2] |
 | Con qué se generó | Consta en el manifiesto de la generación [manifiesto] |
-| Actualización parcial | 2026-12-29: la lectura del directorio oficial, en las secciones 4, 5, 6, 8, 11, 13 y 14.2, con la ficha de `10_utils/10_leer_canonico.R`; y las comunas que postergaron su traspaso, con la ficha de `10_utils/10_postergaciones.R`, y el límite del catálogo en el año en curso; el resto sigue documentando el commit de arriba [D39-1; D39-2; D39-3] |
+| Actualización parcial | 2026-12-29: la lectura del directorio oficial, en las secciones 4, 5, 6, 8, 11, 13 y 14.2, con la ficha de `10_utils/10_leer_canonico.R`; y las comunas que postergaron su traspaso, con la ficha de `10_utils/10_postergaciones.R`, y el límite del catálogo en el año en curso. Entre el 2026-12-30 y el 2026-12-31, también lo que cambiaron las decisiones D40-1 a D40-7 [D39-1; D39-2; D39-3; D40-1; D40-2; D40-7] |
+| Revisión del equipo | 2026-12-31: las correcciones y las respuestas del equipo, en las secciones 0, 1, 3, 6, 8, 9 y 10; el estado del proyecto al cierre de la sesión 40, en las secciones 0, 2, 4, 6, 11, 12, 13 y 14.2; y el retiro de la suite de documentación, en las secciones 4, 5, 8, 9 y 13 [20261231_decision_documentacion_aprobada.md] |

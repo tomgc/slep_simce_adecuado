@@ -35,7 +35,7 @@ El sitio permite comparar territorios, separados por grupo socioeconómico (GSE)
 
 El Área espera que conocer esta distribución permita identificar los avances y los desafíos de las comunidades educativas en el desarrollo de las habilidades que propone el currículum nacional. La sección 9 distingue qué parte de ese aporte está demostrada y qué parte no se ha evaluado. <!-- G-002 -->
 
-El sitio se ha presentado a todas las áreas del servicio, comenzando por las jefaturas de la Subdirección de Apoyo Técnico Pedagógico (SATP) y el equipo de mejora continua. <!-- G-201 -->
+El sitio se ha presentado a todas las áreas del servicio. <!-- G-201 -->
 
 La guía se dirige a tres grupos de lectores:
 

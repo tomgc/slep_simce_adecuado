@@ -16,8 +16,7 @@ otros equipos. Si algo no te representa, márcalo aquí: la guía se corrige com
 > se distribuyen en los niveles de logro que mide el Simce y cómo ha cambiado esa distribución en el tiempo. Con esa información,
 > los equipos pueden reconocer avances e identificar desafíos para orientar el apoyo de manera precisa y pertinente.
 >
-> El sitio se ha presentado a todas las áreas del servicio, comenzando por las jefaturas de la Subdirección de Apoyo Técnico
-> Pedagógico (SATP) y el equipo de mejora continua.
+> El sitio se ha presentado a todas las áreas del servicio.
 
 ## 2. Cómo no se usa (texto literal, sección 7)
 
