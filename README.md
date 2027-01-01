@@ -358,10 +358,11 @@ establecimientos apartados, y el md5 del parquet.
 
 - La política del proyecto y sus convenciones canónicas no se versionan: viven
   fuera del repositorio (ver `.gitignore`).
-- [`50_documentacion/suite/`](50_documentacion/suite/): suite de documentación
-  del pipeline actual, en cuatro HTML autocontenidos (`*_standalone.html`:
-  documentación general, documentación del proyecto y arquitectura general y
-  técnica), que genera `50_documentacion/suite/documentar.R`.
+- [`50_documentacion/activa/guia_uso_v1.md`](50_documentacion/activa/guia_uso_v1.md):
+  guía de uso, para quien consulta el sitio: qué muestra, cómo se lee cada
+  cifra y cómo usarla en una conversación.
+- [`50_documentacion/activa/documentacion_tecnica_v1.md`](50_documentacion/activa/documentacion_tecnica_v1.md):
+  documentación técnica, para quien mantiene o reproduce el proyecto.
 - [`50_documentacion/activa/publicacion_github_pages.md`](50_documentacion/activa/publicacion_github_pages.md):
   cómo se publican las dos páginas en GitHub Pages.
 - [`50_documentacion/activa/backlog_acumulativo.md`](50_documentacion/activa/backlog_acumulativo.md):
